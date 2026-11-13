@@ -20,6 +20,9 @@ dependencies:
   cupertino_icons: ^1.0.6
   google_sign_in: ^6.2.1       # Google OAuth login
   uuid: ^4.3.3                 # Generate guest UUIDs
+  pedometer: ^4.0.2            # Real-time hardware step counter sensor
+  permission_handler: ^11.3.1  # Activity recognition & notification permissions
+  flutter_local_notifications: ^17.2.2 # Fixed notification bar for live stats
 
 dev_dependencies:
   flutter_test:

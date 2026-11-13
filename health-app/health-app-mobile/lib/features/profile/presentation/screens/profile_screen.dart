@@ -4,8 +4,29 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/models/user_model.dart';
 import '../../../../core/providers/theme_provider.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/health_card.dart';
 import '../../../../app/app_theme.dart';
+
+final persistentNotificationProvider =
+    StateNotifierProvider<PersistentNotificationNotifier, bool>((ref) {
+  return PersistentNotificationNotifier();
+});
+
+class PersistentNotificationNotifier extends StateNotifier<bool> {
+  PersistentNotificationNotifier() : super(true) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    state = await NotificationService().isPersistentNotificationEnabled();
+  }
+
+  Future<void> toggle(bool value) async {
+    state = value;
+    await NotificationService().setPersistentNotificationEnabled(value);
+  }
+}
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -98,6 +119,33 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                   selected: {theme},
                   onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).setTheme(s.first),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // ── Notification Bar & Live Tracking Settings ────────────────────
+          HealthCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Live Tracking & Notifications', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryGreen.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.notifications_active_rounded, color: AppTheme.primaryGreen, size: 22),
+                  ),
+                  title: const Text('Live Status in Notification Bar', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  subtitle: const Text('Show live steps, calories & distance on lock screen (ON by default)', style: TextStyle(fontSize: 12)),
+                  value: ref.watch(persistentNotificationProvider),
+                  onChanged: (val) => ref.read(persistentNotificationProvider.notifier).toggle(val),
                 ),
               ],
             ),

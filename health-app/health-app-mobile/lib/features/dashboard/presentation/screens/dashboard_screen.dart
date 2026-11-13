@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/step_tracker_service.dart';
 import '../../../../core/widgets/metric_card.dart';
 import '../../../../core/widgets/health_card.dart';
 import '../../../../core/utils/formatters.dart';
@@ -33,6 +34,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashAsync = ref.watch(dashboardProvider);
+    final stepState = ref.watch(stepTrackerProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -57,57 +59,72 @@ class DashboardScreen extends ConsumerWidget {
         child: dashAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),
-          data: (data) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Wellness score card
-              _WellnessScoreCard(score: (data['wellnessScore'] as num?)?.toInt() ?? 78),
-              const SizedBox(height: 16),
+          data: (data) {
+            // Live sensor values take priority over stale cache
+            final liveSteps = stepState.todaySteps > 0
+                ? stepState.todaySteps
+                : ((data['steps']?['value'] as num?)?.toInt() ?? 0);
+            final liveCalories = stepState.activeCalories > 0
+                ? stepState.activeCalories
+                : ((data['calories']?['active'] as num?)?.toDouble() ?? 0);
+            final liveDistanceKm = stepState.distanceKm > 0
+                ? stepState.distanceKm
+                : ((data['distance']?['value'] as num?)?.toDouble() ?? 0.0);
+            final progressPercent = stepState.todaySteps > 0
+                ? stepState.progressPercent
+                : ((data['steps']?['progress'] as num?)?.toDouble() ?? 0.0);
 
-              // Metrics Grid
-              GridView.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 1.05,
-                children: [
-                  MetricCard(
-                    title: 'Steps',
-                    value: Formatters.steps((data['steps']?['value'] as num?)?.toInt() ?? 0),
-                    subtitle: 'Goal: ${Formatters.steps((data['steps']?['goal'] as num?)?.toInt() ?? 10000)}',
-                    icon: Icons.directions_walk_rounded,
-                    color: AppTheme.primaryGreen,
-                    progress: (data['steps']?['progress'] as num?)?.toDouble() ?? 0,
-                    onTap: () => context.go('/activity'),
-                  ),
-                  MetricCard(
-                    title: 'Calories',
-                    value: Formatters.calories((data['calories']?['active'] as num?)?.toDouble() ?? 0),
-                    subtitle: 'Active kcal',
-                    icon: Icons.local_fire_department_rounded,
-                    color: AppTheme.activityColor,
-                    onTap: () => context.go('/activity'),
-                  ),
-                  MetricCard(
-                    title: 'Water',
-                    value: Formatters.water((data['water']?['consumed'] as num?)?.toInt() ?? 0),
-                    subtitle: 'Goal: ${Formatters.water((data['water']?['goal'] as num?)?.toInt() ?? 2500)}',
-                    icon: Icons.water_drop_rounded,
-                    color: AppTheme.hydrationColor,
-                    progress: (data['water']?['progress'] as num?)?.toDouble() ?? 0,
-                    onTap: () => context.push('/hydration'),
-                  ),
-                  MetricCard(
-                    title: 'Distance',
-                    value: '${data['distance']?['value'] ?? 0} km',
-                    icon: Icons.route_rounded,
-                    color: const Color(0xFF38A169),
-                    onTap: () => context.go('/activity'),
-                  ),
-                ],
-              ),
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                // Wellness score card
+                _WellnessScoreCard(score: (data['wellnessScore'] as num?)?.toInt() ?? 78),
+                const SizedBox(height: 16),
+
+                // Metrics Grid
+                GridView.count(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 1.05,
+                  children: [
+                    MetricCard(
+                      title: 'Steps',
+                      value: Formatters.steps(liveSteps),
+                      subtitle: 'Goal: ${Formatters.steps((data['steps']?['goal'] as num?)?.toInt() ?? 10000)}',
+                      icon: Icons.directions_walk_rounded,
+                      color: AppTheme.primaryGreen,
+                      progress: progressPercent,
+                      onTap: () => context.go('/activity'),
+                    ),
+                    MetricCard(
+                      title: 'Calories',
+                      value: Formatters.calories(liveCalories),
+                      subtitle: 'Active kcal',
+                      icon: Icons.local_fire_department_rounded,
+                      color: AppTheme.activityColor,
+                      onTap: () => context.go('/activity'),
+                    ),
+                    MetricCard(
+                      title: 'Water',
+                      value: Formatters.water((data['water']?['consumed'] as num?)?.toInt() ?? 0),
+                      subtitle: 'Goal: ${Formatters.water((data['water']?['goal'] as num?)?.toInt() ?? 2500)}',
+                      icon: Icons.water_drop_rounded,
+                      color: AppTheme.hydrationColor,
+                      progress: (data['water']?['progress'] as num?)?.toDouble() ?? 0,
+                      onTap: () => context.push('/hydration'),
+                    ),
+                    MetricCard(
+                      title: 'Distance',
+                      value: '${liveDistanceKm.toStringAsFixed(2)} km',
+                      icon: Icons.route_rounded,
+                      color: const Color(0xFF38A169),
+                      onTap: () => context.go('/activity'),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 16),
 
               // Sleep card
@@ -163,8 +180,8 @@ class DashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 80),
             ],
-          ),
-        ),
+          );
+    }  ),
       ),
     );
   }

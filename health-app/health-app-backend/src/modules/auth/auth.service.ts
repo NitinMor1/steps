@@ -61,6 +61,7 @@ export class AuthService {
 
   // ── Google Sign-In / Sign-Up ────────────────────────────────────────────
   async googleAuth(dto: GoogleAuthDto) {
+    this.logger.log(`📥 Received Google Auth request (guestId: ${dto.guestId || 'none'})`);
     const googleClientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
     let googleId: string;
     let email: string;
@@ -69,6 +70,7 @@ export class AuthService {
 
     if (googleClientId) {
       try {
+        this.logger.log(`Verifying Google ID token against audience: ${googleClientId}`);
         const ticket = await this.googleClient.verifyIdToken({
           idToken: dto.idToken,
           audience: googleClientId,
@@ -81,13 +83,14 @@ export class AuthService {
         email = payload.email;
         name = payload.name || name;
         picture = payload.picture || null;
+        this.logger.log(`✅ Google token verified for user: ${email} (${googleId})`);
       } catch (err) {
-        this.logger.error(`Google token verification failed: ${err.message}`);
+        this.logger.error(`❌ Google token verification failed: ${err.message}`);
         throw new UnauthorizedException('Google token verification failed');
       }
     } else {
       // Fallback for local testing if GOOGLE_CLIENT_ID is not configured yet
-      this.logger.warn('GOOGLE_CLIENT_ID not set; using development fallback for Google token');
+      this.logger.warn('⚠️ GOOGLE_CLIENT_ID not set; using development fallback for Google token');
       googleId = `google_dev_${dto.idToken.substring(0, 10)}`;
       email = `dev_${googleId}@gmail.com`;
     }

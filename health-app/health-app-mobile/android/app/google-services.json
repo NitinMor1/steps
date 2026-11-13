@@ -12,7 +12,20 @@
           "package_name": "com.nitin.mor"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "341664137958-70nvv1e6vn7t0shg64nhs53soqjlqqcf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nitin.mor",
+            "certificate_hash": "29b7f01fbc2b1619931fb39110118c26a07c86e7"
+          }
+        },
+        {
+          "client_id": "341664137958-dqa1momq65fnojcf60v603mnb644sosj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCHtBqeevAWuhzq63pRrELN_H8nrRBGT30"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "341664137958-dqa1momq65fnojcf60v603mnb644sosj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

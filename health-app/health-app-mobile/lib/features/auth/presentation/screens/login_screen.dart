@@ -68,6 +68,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   // ── Google Sign-In ───────────────────────────────────────────────────────
   Future<void> _loginWithGoogle() async {
     setState(() => _googleLoading = true);
+    print('================ [GOOGLE SIGN-IN STARTED] ================');
+    print('🔍 Configured Web Client ID: "${AppConstants.googleWebClientId}"');
+
     try {
       final googleSignIn = GoogleSignIn(
         scopes: ['email', 'profile'],
@@ -76,16 +79,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             : null,
       );
 
+      print('🚀 Launching Google Sign-In sheet/dialog...');
       final GoogleSignInAccount? account = await googleSignIn.signIn();
+
       if (account == null) {
-        // User cancelled the sign-in dialog
+        print('⚠️ Google Sign-In was cancelled by the user.');
+        print('===========================================================');
         return;
       }
 
+      print('✅ Google Account selected:');
+      print('   - Name: ${account.displayName}');
+      print('   - Email: ${account.email}');
+      print('   - ID: ${account.id}');
+      print('   - Photo: ${account.photoUrl}');
+
+      print('🔑 Requesting Google auth tokens (idToken, accessToken)...');
       final GoogleSignInAuthentication auth = await account.authentication;
       final String? idToken = auth.idToken;
+      final String? accessToken = auth.accessToken;
+
+      print('   - idToken retrieved: ${idToken != null && idToken.isNotEmpty ? "YES (${idToken.substring(0, idToken.length > 25 ? 25 : idToken.length)}...)" : "NO (null or empty)"}');
+      print('   - accessToken retrieved: ${accessToken != null && accessToken.isNotEmpty ? "YES" : "NO"}');
 
       if (idToken == null || idToken.isEmpty) {
+        print('❌ Error: idToken is null or empty. Ensure Web Client ID is configured in AppConstants.');
         _showError('Could not retrieve Google ID token. Please ensure Web Client ID is configured.');
         return;
       }
@@ -93,24 +111,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // Check if user was previously a guest so we can link / migrate records
       final currentUser = ref.read(authProvider).valueOrNull;
       final guestId = (currentUser != null && currentUser.isGuest) ? currentUser.id : null;
+      print('👤 Current user guest status: isGuest=${currentUser?.isGuest}, guestId=$guestId');
 
       final dio = ref.read(dioProvider);
+      print('🌐 Sending POST to /auth/google with idToken and guestId...');
       final response = await dio.post('/auth/google', data: {
         'idToken': idToken,
         if (guestId != null) 'guestId': guestId,
       });
 
+      print('📥 Response from /auth/google (status: ${response.statusCode}):');
+      print('   ${response.data}');
+
       final data = _extractData(response.data);
+      print('💾 Storing JWT access & refresh tokens locally...');
       await ref.read(authProvider.notifier).loginWithGoogle(
             accessToken: data['accessToken']?.toString() ?? '',
             refreshToken: data['refreshToken']?.toString() ?? '',
             userJson: Map<String, dynamic>.from(data['user'] as Map? ?? data),
           );
 
+      print('🎉 Google Login complete! Navigating to /dashboard');
+      print('===========================================================');
       if (mounted) context.go('/dashboard');
     } on DioException catch (e) {
+      print('❌ DioException during /auth/google call:');
+      print('   - Status code: ${e.response?.statusCode}');
+      print('   - Response data: ${e.response?.data}');
+      print('   - Message: ${e.message}');
+      print('===========================================================');
       _showError(_parseError(e));
-    } catch (e) {
+    } catch (e, stack) {
+      print('❌ Exception during Google Sign-In: $e');
+      print('StackTrace: $stack');
+      print('===========================================================');
       _showError('Google Sign-In failed: $e');
     } finally {
       if (mounted) setState(() => _googleLoading = false);

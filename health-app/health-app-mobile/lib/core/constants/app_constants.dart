@@ -16,6 +16,6 @@ class AppConstants {
   // Required so that google_sign_in returns an idToken for backend verification.
   static const String googleWebClientId = String.fromEnvironment(
     'GOOGLE_WEB_CLIENT_ID',
-    defaultValue: '', // Paste your Web Client ID here or pass via --dart-define
+    defaultValue: '341664137958-dqa1momq65fnojcf60v603mnb644sosj.apps.googleusercontent.com',
   );
 }

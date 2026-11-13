@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../constants/app_constants.dart';
+import '../providers/auth_provider.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(BaseOptions(
@@ -16,7 +17,7 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (options, handler) async {
       final token = await storage.read(key: 'access_token');
-      if (token != null) {
+      if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
 
@@ -49,6 +50,65 @@ final dioProvider = Provider<Dio>((ref) {
       print('│ Message: ${error.message}');
       print('│ Response: ${error.response?.data}');
       print('└─────────────────────────────────────────');
+
+      // 🔄 AUTOMATIC 401 TOKEN REFRESH & RETRY
+      final isUnauthorized = error.response?.statusCode == 401;
+      final isAuthEndpoint = error.requestOptions.path.contains('/auth/login') ||
+          error.requestOptions.path.contains('/auth/register') ||
+          error.requestOptions.path.contains('/auth/refresh') ||
+          error.requestOptions.path.contains('/auth/google');
+
+      if (isUnauthorized && !isAuthEndpoint) {
+        final refreshToken = await storage.read(key: 'refresh_token');
+        if (refreshToken != null && refreshToken.isNotEmpty) {
+          try {
+            print('🔄 [DIO] Access token expired. Attempting token refresh...');
+            final refreshDio = Dio(BaseOptions(
+              baseUrl: AppConstants.defaultBaseUrl,
+              headers: {'Content-Type': 'application/json'},
+            ));
+
+            final refreshResponse = await refreshDio.post(
+              '/auth/refresh',
+              data: {'refreshToken': refreshToken},
+            );
+
+            if (refreshResponse.statusCode == 200 || refreshResponse.statusCode == 201) {
+              final resData = refreshResponse.data;
+              final data = (resData is Map && resData['data'] is Map)
+                  ? Map<String, dynamic>.from(resData['data'] as Map)
+                  : (resData is Map ? Map<String, dynamic>.from(resData) : {});
+
+              final newAccessToken = data['accessToken']?.toString();
+              final newRefreshToken = data['refreshToken']?.toString();
+
+              if (newAccessToken != null && newAccessToken.isNotEmpty) {
+                print('✅ [DIO] Token refresh successful. Retrying original request...');
+                await storage.write(key: 'access_token', value: newAccessToken);
+                if (newRefreshToken != null) {
+                  await storage.write(key: 'refresh_token', value: newRefreshToken);
+                }
+
+                // Update authNotifier with new tokens
+                ref.read(authProvider.notifier).saveTokens(
+                      newAccessToken,
+                      newRefreshToken ?? refreshToken,
+                    );
+
+                // Update failed request headers and retry
+                final retryOptions = error.requestOptions;
+                retryOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+
+                final clonedResponse = await dio.fetch(retryOptions);
+                return handler.resolve(clonedResponse);
+              }
+            }
+          } catch (refreshErr) {
+            print('❌ [DIO] Token refresh failed: $refreshErr. Logging out...');
+            await ref.read(authProvider.notifier).logout();
+          }
+        }
+      }
 
       return handler.next(error);
     },
