@@ -35,7 +35,11 @@ let AuthService = class AuthService {
             },
         });
         const tokens = await this.generateTokens(user.id, user.email);
-        return { user: { id: user.id, email: user.email, name: dto.name }, ...tokens };
+        return {
+            user: { id: user.id, email: user.email, name: dto.name },
+            ...tokens,
+            guestId: dto.guestId,
+        };
     }
     async login(dto) {
         const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
@@ -46,6 +50,48 @@ let AuthService = class AuthService {
             throw new common_1.UnauthorizedException('Invalid email or password');
         const tokens = await this.generateTokens(user.id, user.email);
         return { user: { id: user.id, email: user.email }, ...tokens };
+    }
+    async googleAuth(dto) {
+        const googleId = `google_stub_${dto.idToken.substring(0, 10)}`;
+        const email = `stub_${googleId}@gmail.com`;
+        const name = 'Google User';
+        const picture = null;
+        let user = await this.prisma.user.findFirst({
+            where: { authAccounts: { some: { provider: 'GOOGLE', providerUserId: googleId } } },
+            include: { profile: true },
+        });
+        if (!user) {
+            const byEmail = await this.prisma.user.findUnique({ where: { email } });
+            if (byEmail) {
+                await this.prisma.authAccount.create({
+                    data: { userId: byEmail.id, provider: 'GOOGLE', providerUserId: googleId },
+                });
+                user = byEmail;
+            }
+            else {
+                user = await this.prisma.user.create({
+                    data: {
+                        email,
+                        isVerified: true,
+                        authAccounts: { create: { provider: 'GOOGLE', providerUserId: googleId } },
+                        profile: { create: { name: name ?? 'Google User', avatarUrl: picture } },
+                        preferences: { create: {} },
+                    },
+                    include: { profile: true },
+                });
+            }
+        }
+        const tokens = await this.generateTokens(user.id, user.email);
+        return {
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.profile?.name ?? name,
+                avatarUrl: user.profile?.avatarUrl ?? picture,
+            },
+            ...tokens,
+            guestId: dto.guestId,
+        };
     }
     async refreshTokens(refreshToken) {
         const stored = await this.prisma.refreshToken.findUnique({ where: { token: refreshToken } });

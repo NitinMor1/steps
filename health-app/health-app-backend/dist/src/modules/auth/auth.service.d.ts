@@ -3,12 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { GoogleAuthDto } from './dto/google-auth.dto';
 export declare class AuthService {
     private prisma;
     private jwtService;
     private configService;
     constructor(prisma: PrismaService, jwtService: JwtService, configService: ConfigService);
     register(dto: RegisterDto): Promise<{
+        guestId: string;
         accessToken: string;
         refreshToken: string;
         tokenType: string;
@@ -25,6 +27,18 @@ export declare class AuthService {
         user: {
             id: string;
             email: string;
+        };
+    }>;
+    googleAuth(dto: GoogleAuthDto): Promise<{
+        guestId: string;
+        accessToken: string;
+        refreshToken: string;
+        tokenType: string;
+        user: {
+            id: string;
+            email: string;
+            name: any;
+            avatarUrl: any;
         };
     }>;
     refreshTokens(refreshToken: string): Promise<{
