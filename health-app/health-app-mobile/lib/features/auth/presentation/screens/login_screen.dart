@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/models/user_model.dart';
@@ -67,16 +69,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _loginWithGoogle() async {
     setState(() => _googleLoading = true);
     try {
-      // TODO: Integrate google_sign_in package
-      // final googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
-      // final account = await googleSignIn.signIn();
-      // final auth = await account?.authentication;
-      // final idToken = auth?.idToken;
-      //
-      // Then POST idToken to /auth/google → get accessToken + refreshToken
-      //
-      // For now: show coming soon snackbar
-      _showInfo('Google Sign-In coming soon! Use email or guest for now.');
+      final googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+        serverClientId: AppConstants.googleWebClientId.isNotEmpty
+            ? AppConstants.googleWebClientId
+            : null,
+      );
+
+      final GoogleSignInAccount? account = await googleSignIn.signIn();
+      if (account == null) {
+        // User cancelled the sign-in dialog
+        return;
+      }
+
+      final GoogleSignInAuthentication auth = await account.authentication;
+      final String? idToken = auth.idToken;
+
+      if (idToken == null || idToken.isEmpty) {
+        _showError('Could not retrieve Google ID token. Please ensure Web Client ID is configured.');
+        return;
+      }
+
+      // Check if user was previously a guest so we can link / migrate records
+      final currentUser = ref.read(authProvider).valueOrNull;
+      final guestId = (currentUser != null && currentUser.isGuest) ? currentUser.id : null;
+
+      final dio = ref.read(dioProvider);
+      final response = await dio.post('/auth/google', data: {
+        'idToken': idToken,
+        if (guestId != null) 'guestId': guestId,
+      });
+
+      final data = _extractData(response.data);
+      await ref.read(authProvider.notifier).loginWithGoogle(
+            accessToken: data['accessToken']?.toString() ?? '',
+            refreshToken: data['refreshToken']?.toString() ?? '',
+            userJson: Map<String, dynamic>.from(data['user'] as Map? ?? data),
+          );
+
+      if (mounted) context.go('/dashboard');
+    } on DioException catch (e) {
+      _showError(_parseError(e));
+    } catch (e) {
+      _showError('Google Sign-In failed: $e');
     } finally {
       if (mounted) setState(() => _googleLoading = false);
     }

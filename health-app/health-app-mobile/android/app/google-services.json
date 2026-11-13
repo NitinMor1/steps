@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "341664137958",
+    "project_id": "steptracker-70aed",
+    "storage_bucket": "steptracker-70aed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:341664137958:android:477d84e1ff6b0fb076b127",
+        "android_client_info": {
+          "package_name": "com.nitin.mor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHtBqeevAWuhzq63pRrELN_H8nrRBGT30"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

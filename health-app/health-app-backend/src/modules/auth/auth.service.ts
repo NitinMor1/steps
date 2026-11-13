@@ -1,24 +1,26 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { OAuth2Client } from 'google-auth-library';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 
-// Google token verification (using google-auth-library — add to package.json when ready)
-// import { OAuth2Client } from 'google-auth-library';
-
 @Injectable()
 export class AuthService {
-  // private googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+  private readonly logger = new Logger(AuthService.name);
+  private googleClient: OAuth2Client;
 
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private configService: ConfigService,
-  ) {}
+  ) {
+    const googleClientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
+    this.googleClient = new OAuth2Client(googleClientId);
+  }
 
   // ── Email Registration ──────────────────────────────────────────────────
   async register(dto: RegisterDto) {
@@ -59,20 +61,36 @@ export class AuthService {
 
   // ── Google Sign-In / Sign-Up ────────────────────────────────────────────
   async googleAuth(dto: GoogleAuthDto) {
-    // 1. Verify the Google ID token
-    // const ticket = await this.googleClient.verifyIdToken({
-    //   idToken: dto.idToken,
-    //   audience: process.env.GOOGLE_CLIENT_ID,
-    // });
-    // const payload = ticket.getPayload();
-    // const { sub: googleId, email, name, picture } = payload;
+    const googleClientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
+    let googleId: string;
+    let email: string;
+    let name: string = 'Google User';
+    let picture: string | null = null;
 
-    // ── STUB for development (remove when google-auth-library is added) ──
-    const googleId = `google_stub_${dto.idToken.substring(0, 10)}`;
-    const email = `stub_${googleId}@gmail.com`;
-    const name = 'Google User';
-    const picture = null;
-    // ────────────────────────────────────────────────────────────────────
+    if (googleClientId) {
+      try {
+        const ticket = await this.googleClient.verifyIdToken({
+          idToken: dto.idToken,
+          audience: googleClientId,
+        });
+        const payload = ticket.getPayload();
+        if (!payload || !payload.sub || !payload.email) {
+          throw new UnauthorizedException('Invalid Google token payload');
+        }
+        googleId = payload.sub;
+        email = payload.email;
+        name = payload.name || name;
+        picture = payload.picture || null;
+      } catch (err) {
+        this.logger.error(`Google token verification failed: ${err.message}`);
+        throw new UnauthorizedException('Google token verification failed');
+      }
+    } else {
+      // Fallback for local testing if GOOGLE_CLIENT_ID is not configured yet
+      this.logger.warn('GOOGLE_CLIENT_ID not set; using development fallback for Google token');
+      googleId = `google_dev_${dto.idToken.substring(0, 10)}`;
+      email = `dev_${googleId}@gmail.com`;
+    }
 
     // 2. Find or create user
     let user = await this.prisma.user.findFirst({

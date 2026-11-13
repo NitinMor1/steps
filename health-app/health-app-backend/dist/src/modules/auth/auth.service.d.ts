@@ -8,6 +8,8 @@ export declare class AuthService {
     private prisma;
     private jwtService;
     private configService;
+    private readonly logger;
+    private googleClient;
     constructor(prisma: PrismaService, jwtService: JwtService, configService: ConfigService);
     register(dto: RegisterDto): Promise<{
         guestId: string;

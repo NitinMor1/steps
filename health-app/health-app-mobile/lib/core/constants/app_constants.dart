@@ -11,4 +11,11 @@ class AppConstants {
   );
 
   static const String appName = 'HealthApp';
+
+  // OAuth 2.0 Web Client ID from Google Cloud Console / Firebase Console
+  // Required so that google_sign_in returns an idToken for backend verification.
+  static const String googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '', // Paste your Web Client ID here or pass via --dart-define
+  );
 }

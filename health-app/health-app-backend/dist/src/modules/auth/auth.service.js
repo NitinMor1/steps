@@ -8,6 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var AuthService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthService = void 0;
 const common_1 = require("@nestjs/common");
@@ -15,11 +16,15 @@ const jwt_1 = require("@nestjs/jwt");
 const config_1 = require("@nestjs/config");
 const prisma_service_1 = require("../../database/prisma.service");
 const bcrypt = require("bcrypt");
-let AuthService = class AuthService {
+const google_auth_library_1 = require("google-auth-library");
+let AuthService = AuthService_1 = class AuthService {
     constructor(prisma, jwtService, configService) {
         this.prisma = prisma;
         this.jwtService = jwtService;
         this.configService = configService;
+        this.logger = new common_1.Logger(AuthService_1.name);
+        const googleClientId = this.configService.get('GOOGLE_CLIENT_ID');
+        this.googleClient = new google_auth_library_1.OAuth2Client(googleClientId);
     }
     async register(dto) {
         const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
@@ -52,10 +57,36 @@ let AuthService = class AuthService {
         return { user: { id: user.id, email: user.email }, ...tokens };
     }
     async googleAuth(dto) {
-        const googleId = `google_stub_${dto.idToken.substring(0, 10)}`;
-        const email = `stub_${googleId}@gmail.com`;
-        const name = 'Google User';
-        const picture = null;
+        const googleClientId = this.configService.get('GOOGLE_CLIENT_ID');
+        let googleId;
+        let email;
+        let name = 'Google User';
+        let picture = null;
+        if (googleClientId) {
+            try {
+                const ticket = await this.googleClient.verifyIdToken({
+                    idToken: dto.idToken,
+                    audience: googleClientId,
+                });
+                const payload = ticket.getPayload();
+                if (!payload || !payload.sub || !payload.email) {
+                    throw new common_1.UnauthorizedException('Invalid Google token payload');
+                }
+                googleId = payload.sub;
+                email = payload.email;
+                name = payload.name || name;
+                picture = payload.picture || null;
+            }
+            catch (err) {
+                this.logger.error(`Google token verification failed: ${err.message}`);
+                throw new common_1.UnauthorizedException('Google token verification failed');
+            }
+        }
+        else {
+            this.logger.warn('GOOGLE_CLIENT_ID not set; using development fallback for Google token');
+            googleId = `google_dev_${dto.idToken.substring(0, 10)}`;
+            email = `dev_${googleId}@gmail.com`;
+        }
         let user = await this.prisma.user.findFirst({
             where: { authAccounts: { some: { provider: 'GOOGLE', providerUserId: googleId } } },
             include: { profile: true },
@@ -127,7 +158,7 @@ let AuthService = class AuthService {
     }
 };
 exports.AuthService = AuthService;
-exports.AuthService = AuthService = __decorate([
+exports.AuthService = AuthService = AuthService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         jwt_1.JwtService,
