@@ -22,7 +22,12 @@ let GoalsController = class GoalsController {
     constructor(goalsService) {
         this.goalsService = goalsService;
     }
-    findAll(user) { return this.goalsService.findAll(user.id); }
+    findAll(user) {
+        return this.goalsService.findAll(user.id);
+    }
+    setStepGoal(user, body) {
+        return this.goalsService.setStepGoal(user.id, Number(body.target));
+    }
 };
 exports.GoalsController = GoalsController;
 __decorate([
@@ -32,6 +37,14 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], GoalsController.prototype, "findAll", null);
+__decorate([
+    (0, common_1.Patch)('steps'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], GoalsController.prototype, "setStepGoal", null);
 exports.GoalsController = GoalsController = __decorate([
     (0, swagger_1.ApiTags)('goals'),
     (0, swagger_1.ApiBearerAuth)(),

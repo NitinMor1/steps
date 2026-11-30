@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/register_screen.dart';
@@ -18,42 +18,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     initialLocation: '/splash',
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final isLoading = authState.isLoading;
       if (isLoading) return null; // wait until auth resolves
 
       final user = authState.valueOrNull;
       final hasSession = user != null; // guest OR signed-in
-      final isSignedIn = hasSession && user.isGuest == false; // real account only
 
       final isAuthRoute = state.matchedLocation.startsWith('/auth');
-      final isPublicRoute = isAuthRoute ||
-          state.matchedLocation == '/splash' ||
-          state.matchedLocation == '/onboarding';
+      final isSplash = state.matchedLocation == '/splash';
+      final isOnboarding = state.matchedLocation == '/onboarding';
 
-      // No session at all -> redirect to onboarding for protected routes
-      if (!hasSession && !isPublicRoute) return '/onboarding';
-
-      // Only block auth routes for SIGNED-IN (non-guest) users.
-      // Guests must be allowed to visit /auth/login to upgrade their account.
-      if (isSignedIn && isAuthRoute && state.matchedLocation != '/splash') {
-        return '/dashboard';
+      // When user has a session (guest or signed-in) and hits auth routes,
+      // redirect to /onboarding if this user hasn't finished, or /dashboard if completed
+      if (hasSession && isAuthRoute) {
+        final prefs = await SharedPreferences.getInstance();
+        final userKey = 'has_completed_onboarding_${user.id}';
+        final hasCompleted = prefs.getBool(userKey) ?? false;
+        return hasCompleted ? '/dashboard' : '/onboarding';
       }
 
-      // Block onboarding/splash if already has any session
-      if (hasSession &&
-          (state.matchedLocation == '/onboarding' ||
-              state.matchedLocation == '/splash')) {
-        return '/dashboard';
+      // If user has no session at all and tries to access protected pages, send to login
+      if (!hasSession && !isAuthRoute && !isSplash && !isOnboarding) {
+        return '/auth/login';
       }
 
       return null;
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/auth/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/auth/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [

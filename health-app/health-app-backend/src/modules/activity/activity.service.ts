@@ -43,10 +43,11 @@ export class ActivityService {
     return this.prisma.activitySummary.upsert({
       where: { userId_date: { userId, date } },
       update: {
-        steps: data.steps ?? 0,
-        distanceMeters: data.distanceMeters ?? 0,
-        activeCalories: data.activeCalories ?? 0,
-        activeMinutes: data.activeMinutes ?? 0,
+        ...(data.steps !== undefined && { steps: Number(data.steps) }),
+        ...(data.distanceMeters !== undefined && { distanceMeters: Number(data.distanceMeters) }),
+        ...(data.activeCalories !== undefined && { activeCalories: Number(data.activeCalories) }),
+        ...(data.restingCalories !== undefined && { restingCalories: Number(data.restingCalories) }),
+        ...(data.activeMinutes !== undefined && { activeMinutes: Number(data.activeMinutes) }),
       },
       create: {
         userId,

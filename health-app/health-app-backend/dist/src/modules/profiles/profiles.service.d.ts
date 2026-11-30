@@ -1,6 +1,7 @@
 import { PrismaService } from '../../database/prisma.service';
 export declare class ProfilesService {
     private prisma;
+    private readonly logger;
     constructor(prisma: PrismaService);
     getProfile(userId: string): Promise<{
         id: string;

@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +13,10 @@ import 'notification_service.dart';
 import 'local_health_storage.dart';
 import '../network/dio_client.dart';
 import '../providers/auth_provider.dart';
+import '../constants/app_constants.dart';
+
+const _stepTrackingChannel = MethodChannel('com.nitin.mor/step_tracking');
+const _stepTrackingEvents = EventChannel('com.nitin.mor/step_tracking/events');
 
 class StepTrackingState {
   final int todaySteps;
@@ -46,6 +53,7 @@ class StepTrackingState {
     int? stepGoal,
     bool? isTracking,
     String? error,
+    bool clearError = false,
   }) {
     return StepTrackingState(
       todaySteps: todaySteps ?? this.todaySteps,
@@ -56,14 +64,18 @@ class StepTrackingState {
       activeMinutes: activeMinutes ?? this.activeMinutes,
       stepGoal: stepGoal ?? this.stepGoal,
       isTracking: isTracking ?? this.isTracking,
-      error: error ?? this.error,
+      error: clearError ? null : (error ?? this.error),
     );
   }
 }
 
-class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
+class StepTrackerNotifier extends StateNotifier<StepTrackingState>
+    with WidgetsBindingObserver {
   final Ref _ref;
   StreamSubscription<StepCount>? _stepCountSubscription;
+  StreamSubscription<dynamic>? _nativeStepSubscription;
+  Future<void> _stepEventQueue = Future<void>.value();
+  Future<void> _nativeSnapshotQueue = Future<void>.value();
   Timer? _midnightCheckTimer;
   BiometricProfile _profile = const BiometricProfile();
 
@@ -71,11 +83,42 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
   static const String _kSavedTodaySteps = 'pedometer_today_steps';
   static const String _kLastRawSensorSteps = 'pedometer_last_raw_sensor_steps';
   static const String _kSavedStepGoal = 'pedometer_step_goal';
+  static const String _kSavedHeightCm = 'user_height_cm';
+  static const String _kSavedWeightKg = 'user_weight_kg';
+  static const String _kSavedAge = 'user_age';
+  static const String _kSavedGender = 'user_gender';
 
   DateTime _lastSyncTime = DateTime.now().subtract(const Duration(minutes: 10));
 
   StepTrackerNotifier(this._ref) : super(const StepTrackingState()) {
+    WidgetsBinding.instance.addObserver(this);
+    _ref.listen(authProvider, (previous, next) {
+      if (next.hasValue) _syncNativeCredentials();
+    });
     _init();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!this.state.isTracking) {
+      startTracking();
+    } else {
+      _refreshFromNative();
+    }
+  }
+
+  Future<void> _refreshFromNative() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final snapshot = await _stepTrackingChannel
+          .invokeMapMethod<String, dynamic>('getSnapshot');
+      if (snapshot != null) await _applyNativeSnapshot(snapshot);
+      await _syncNativeCredentials();
+      await _syncWithCloudOrLocal();
+    } catch (error) {
+      debugPrint('Could not refresh background step count: $error');
+    }
   }
 
   Future<void> _init() async {
@@ -90,6 +133,19 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
     final todayStr = _getTodayDateString();
     final savedDay = prefs.getString(_kLastDayKey) ?? todayStr;
     final savedGoal = prefs.getInt(_kSavedStepGoal) ?? 10000;
+
+    final height = prefs.getDouble(_kSavedHeightCm) ?? 170.0;
+    final weight = prefs.getDouble(_kSavedWeightKg) ?? 70.0;
+    final age = prefs.getInt(_kSavedAge) ?? 28;
+    final genderStr = prefs.getString(_kSavedGender) ?? 'male';
+    _profile = BiometricProfile(
+      heightCm: height,
+      weightKg: weight,
+      age: age,
+      gender: genderStr == 'female'
+          ? UserGender.female
+          : (genderStr == 'male' ? UserGender.male : UserGender.other),
+    );
 
     int currentTodaySteps = 0;
 
@@ -112,12 +168,6 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
 
     // Immediately restore persistent notification showing previous steps on phone reboot / app launch
     await NotificationService().init();
-    await NotificationService().updateLiveStatsNotification(
-      steps: state.todaySteps,
-      calories: state.activeCalories,
-      distanceKm: state.distanceKm,
-      stepGoal: state.stepGoal,
-    );
   }
 
   /// 2. Midnight checker runs every 30 seconds to archive yesterday and start day fresh at 12:00 AM
@@ -145,13 +195,6 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
 
       _updateCalculations(0);
 
-      // Reset live notification bar to 0 for the fresh day
-      await NotificationService().updateLiveStatsNotification(
-        steps: 0,
-        calories: 0.0,
-        distanceKm: 0.0,
-        stepGoal: state.stepGoal,
-      );
     }
   }
 
@@ -191,7 +234,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
   Future<void> startTracking() async {
     try {
       final status = await Permission.activityRecognition.request();
-      if (status.isDenied || status.isPermanentlyDenied) {
+      if (status.isDenied || status.isPermanentlyDenied || status.isRestricted) {
         state = state.copyWith(
           error: 'Activity Recognition permission is required to track steps automatically.',
           isTracking: false,
@@ -200,22 +243,110 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
       }
 
       await NotificationService().init();
-
       _stepCountSubscription?.cancel();
-      _stepCountSubscription = Pedometer.stepCountStream.listen(
-        _onStepCount,
-        onError: _onStepCountError,
-        cancelOnError: false,
-      );
+      _stepCountSubscription = null;
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await _nativeStepSubscription?.cancel();
+        _nativeStepSubscription = _stepTrackingEvents.receiveBroadcastStream().listen(
+          _queueNativeSnapshot,
+          onError: _onNativeStepChannelError,
+          cancelOnError: false,
+        );
 
-      state = state.copyWith(isTracking: true, error: null);
+        final prefs = await SharedPreferences.getInstance();
+        await _stepTrackingChannel.invokeMethod<void>('startTracking', {
+          'todaySteps': state.todaySteps,
+          'lastRawSensorSteps': prefs.getInt(_kLastRawSensorSteps) ?? -1,
+          'lastDay': prefs.getString(_kLastDayKey) ?? _getTodayDateString(),
+          'stepGoal': state.stepGoal,
+          'baseUrl': AppConstants.defaultBaseUrl,
+        });
+
+        final snapshot = await _stepTrackingChannel
+            .invokeMapMethod<String, dynamic>('getSnapshot');
+        if (snapshot != null) await _applyNativeSnapshot(snapshot);
+        await _syncNativeCredentials();
+      } else {
+        _stepCountSubscription = Pedometer.stepCountStream.listen(
+          _queueStepCount,
+          onError: _onStepCountError,
+          cancelOnError: false,
+        );
+        state = state.copyWith(isTracking: true, clearError: true);
+      }
     } catch (e) {
       state = state.copyWith(error: 'Failed to initialize step counter: $e', isTracking: false);
     }
   }
 
+  Future<void> _applyNativeSnapshot(dynamic event) async {
+    if (event is! Map) return;
+    final snapshot = Map<String, dynamic>.from(event);
+    final steps = (snapshot['todaySteps'] as num?)?.toInt() ?? state.todaySteps;
+    final rawSteps = (snapshot['rawSensorSteps'] as num?)?.toInt();
+    final date = snapshot['date']?.toString() ?? _getTodayDateString();
+    final goal = (snapshot['stepGoal'] as num?)?.toInt() ?? state.stepGoal;
+    final sensorReady = snapshot['sensorReady'] == true;
+    final sensorAvailable = snapshot['sensorAvailable'] == true;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kLastDayKey, date);
+    await prefs.setInt(_kSavedTodaySteps, steps);
+    if (rawSteps != null && rawSteps >= 0) {
+      await prefs.setInt(_kLastRawSensorSteps, rawSteps);
+    }
+
+    _updateCalculations(steps, goal: goal);
+    if (sensorReady && !sensorAvailable) {
+      state = state.copyWith(
+        isTracking: false,
+        error: 'This phone does not provide a step counter sensor.',
+      );
+    } else {
+      state = state.copyWith(isTracking: sensorAvailable, clearError: true);
+    }
+  }
+
+  void _queueNativeSnapshot(dynamic event) {
+    _nativeSnapshotQueue = _nativeSnapshotQueue
+        .then((_) => _applyNativeSnapshot(event))
+        .catchError((Object error) {
+          debugPrint('Could not apply native step update: $error');
+        });
+  }
+
+  Future<void> _syncNativeCredentials() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final auth = _ref.read(authProvider);
+    if (auth.isLoading) return;
+    final user = auth.valueOrNull;
+    if (user == null || user.isGuest) {
+      await _stepTrackingChannel.invokeMethod<void>('updateCredentials', {
+        'clearCredentials': true,
+        'baseUrl': AppConstants.defaultBaseUrl,
+      });
+      return;
+    }
+
+    const secureStorage = FlutterSecureStorage();
+    final accessToken = await secureStorage.read(key: 'access_token');
+    final refreshToken = await secureStorage.read(key: 'refresh_token');
+    if (accessToken == null || accessToken.isEmpty) return;
+    await _stepTrackingChannel.invokeMethod<void>('updateCredentials', {
+      'accessToken': accessToken,
+      'refreshToken': refreshToken,
+      'baseUrl': AppConstants.defaultBaseUrl,
+    });
+  }
+
   /// 3. Resilient Step Counter Engine: Handles Normal Steps & Phone Reboots Seamlessly
-  void _onStepCount(StepCount event) async {
+  void _queueStepCount(StepCount event) {
+    _stepEventQueue = _stepEventQueue
+        .then((_) => _onStepCount(event))
+        .catchError((Object error) => _onStepCountError(error));
+  }
+
+  Future<void> _onStepCount(StepCount event) async {
     final currentSensorSteps = event.steps;
     final prefs = await SharedPreferences.getInstance();
     final todayStr = _getTodayDateString();
@@ -271,6 +402,28 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
   void _onStepCountError(dynamic error) {
     debugPrint('Pedometer error: $error');
     state = state.copyWith(error: 'Step counter sensor error: $error');
+  }
+
+  void _onNativeStepChannelError(dynamic error) {
+    debugPrint('Native step tracking channel error: $error');
+    if (error is MissingPluginException &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        _stepCountSubscription == null) {
+      // This fallback keeps foreground counting usable if an old APK is still
+      // installed. Background tracking requires rebuilding with MainActivity's
+      // native EventChannel registration.
+      _stepCountSubscription = Pedometer.stepCountStream.listen(
+        _queueStepCount,
+        onError: _onStepCountError,
+        cancelOnError: false,
+      );
+      state = state.copyWith(
+        isTracking: true,
+        error: 'Android step tracking needs the latest app build. Foreground counting is active for now.',
+      );
+      return;
+    }
+    _onStepCountError(error);
   }
 
   void _updateCalculations(int steps, {int? goal}) {
@@ -329,17 +482,47 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState> {
     await prefs.setInt(_kSavedStepGoal, goal);
     state = state.copyWith(stepGoal: goal);
 
-    await NotificationService().updateLiveStatsNotification(
-      steps: state.todaySteps,
-      calories: state.activeCalories,
-      distanceKm: state.distanceKm,
-      stepGoal: state.stepGoal,
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _stepTrackingChannel.invokeMethod<void>('setStepGoal', {
+        'stepGoal': goal,
+      });
+    } else {
+      await NotificationService().updateLiveStatsNotification(
+        steps: state.todaySteps,
+        calories: state.activeCalories,
+        distanceKm: state.distanceKm,
+        stepGoal: state.stepGoal,
+      );
+    }
+  }
+
+  BiometricProfile get biometricProfile => _profile;
+
+  Future<void> updateBiometrics({
+    required double heightCm,
+    required double weightKg,
+    required int age,
+    required UserGender gender,
+  }) async {
+    _profile = BiometricProfile(
+      heightCm: heightCm,
+      weightKg: weightKg,
+      age: age,
+      gender: gender,
     );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_kSavedHeightCm, heightCm);
+    await prefs.setDouble(_kSavedWeightKg, weightKg);
+    await prefs.setInt(_kSavedAge, age);
+    await prefs.setString(_kSavedGender, gender.name);
+    _updateCalculations(state.todaySteps);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _stepCountSubscription?.cancel();
+    _nativeStepSubscription?.cancel();
     _midnightCheckTimer?.cancel();
     super.dispose();
   }

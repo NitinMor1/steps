@@ -103,11 +103,16 @@ export class AuthService {
 
     if (!user) {
       // Check if email exists (linking accounts)
-      const byEmail = await this.prisma.user.findUnique({ where: { email } });
+      const byEmail = await this.prisma.user.findUnique({
+        where: { email },
+        include: { profile: true },
+      });
       if (byEmail) {
-        // Link Google account to existing email account
-        await this.prisma.authAccount.create({
-          data: { userId: byEmail.id, provider: 'GOOGLE', providerUserId: googleId },
+        // Link Google account to existing email account safely
+        await this.prisma.authAccount.upsert({
+          where: { provider_providerUserId: { provider: 'GOOGLE', providerUserId: googleId } },
+          update: { userId: byEmail.id },
+          create: { userId: byEmail.id, provider: 'GOOGLE', providerUserId: googleId },
         });
         user = byEmail as any;
       } else {

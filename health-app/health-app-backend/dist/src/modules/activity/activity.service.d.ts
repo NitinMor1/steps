@@ -6,8 +6,8 @@ export declare class ActivityService {
         id: string;
         updatedAt: Date;
         userId: string;
-        date: Date;
         steps: number;
+        date: Date;
         distanceMeters: number;
         activeCalories: number;
         activeMinutes: number;
@@ -23,8 +23,8 @@ export declare class ActivityService {
         id: string;
         updatedAt: Date;
         userId: string;
-        date: Date;
         steps: number;
+        date: Date;
         distanceMeters: number;
         activeCalories: number;
         activeMinutes: number;
@@ -40,8 +40,8 @@ export declare class ActivityService {
         id: string;
         updatedAt: Date;
         userId: string;
-        date: Date;
         steps: number;
+        date: Date;
         distanceMeters: number;
         activeCalories: number;
         activeMinutes: number;

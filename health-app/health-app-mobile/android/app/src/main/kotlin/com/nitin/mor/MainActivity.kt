@@ -1,5 +1,106 @@
 package com.nitin.mor
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    private val methodChannelName = "com.nitin.mor/step_tracking"
+    private val eventChannelName = "com.nitin.mor/step_tracking/events"
+    private var stepReceiver: BroadcastReceiver? = null
+    private var stepEventSink: EventChannel.EventSink? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, methodChannelName)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "startTracking" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_START
+                                putExtra("todaySteps", call.argument<Int>("todaySteps") ?: 0)
+                                putExtra("lastRawSensorSteps", call.argument<Int>("lastRawSensorSteps") ?: -1)
+                                putExtra("lastDay", call.argument<String>("lastDay") ?: "")
+                                putExtra("stepGoal", call.argument<Int>("stepGoal") ?: 10000)
+                                putExtra("baseUrl", call.argument<String>("baseUrl") ?: "")
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
+                        "updateCredentials" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_UPDATE_CREDENTIALS
+                                putExtra("accessToken", call.argument<String>("accessToken"))
+                                putExtra("refreshToken", call.argument<String>("refreshToken"))
+                                putExtra("baseUrl", call.argument<String>("baseUrl") ?: "")
+                                putExtra("clearCredentials", call.argument<Boolean>("clearCredentials") ?: false)
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
+                        "setStepGoal" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_SET_GOAL
+                                putExtra("stepGoal", call.argument<Int>("stepGoal") ?: 10000)
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
+                        "getSnapshot" -> result.success(StepCounterForegroundService.snapshot(this))
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("STEP_TRACKING_ERROR", error.message, null)
+                }
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, eventChannelName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    stepEventSink = events
+                    if (stepReceiver == null) stepReceiver = object : BroadcastReceiver() {
+                        override fun onReceive(context: Context?, intent: Intent?) {
+                            stepEventSink?.success(StepCounterForegroundService.snapshot(this@MainActivity))
+                        }
+                    }
+                    val filter = IntentFilter(StepCounterForegroundService.ACTION_STEP_UPDATE)
+                    if (stepReceiver != null && !receiverRegistered) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            registerReceiver(stepReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            registerReceiver(stepReceiver, filter)
+                        }
+                        receiverRegistered = true
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    stepEventSink = null
+                }
+            })
+    }
+
+    override fun onDestroy() {
+        if (receiverRegistered) {
+            stepReceiver?.let {
+                try { unregisterReceiver(it) } catch (_: IllegalArgumentException) { }
+            }
+        }
+        receiverRegistered = false
+        stepEventSink = null
+        stepReceiver = null
+        super.onDestroy()
+    }
+
+    private var receiverRegistered = false
+}

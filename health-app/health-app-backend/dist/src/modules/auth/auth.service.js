@@ -95,10 +95,15 @@ let AuthService = AuthService_1 = class AuthService {
             include: { profile: true },
         });
         if (!user) {
-            const byEmail = await this.prisma.user.findUnique({ where: { email } });
+            const byEmail = await this.prisma.user.findUnique({
+                where: { email },
+                include: { profile: true },
+            });
             if (byEmail) {
-                await this.prisma.authAccount.create({
-                    data: { userId: byEmail.id, provider: 'GOOGLE', providerUserId: googleId },
+                await this.prisma.authAccount.upsert({
+                    where: { provider_providerUserId: { provider: 'GOOGLE', providerUserId: googleId } },
+                    update: { userId: byEmail.id },
+                    create: { userId: byEmail.id, provider: 'GOOGLE', providerUserId: googleId },
                 });
                 user = byEmail;
             }

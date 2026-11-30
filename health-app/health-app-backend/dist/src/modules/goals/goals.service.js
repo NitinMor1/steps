@@ -23,6 +23,25 @@ let GoalsService = class GoalsService {
             { id: '2', metric: 'WATER', target: 2500, unit: 'ml' },
         ];
     }
+    async setStepGoal(userId, target) {
+        const existing = await this.prisma.healthGoal.findFirst({
+            where: { userId, metric: 'STEPS', isActive: true },
+        });
+        if (existing) {
+            return this.prisma.healthGoal.update({
+                where: { id: existing.id },
+                data: { target },
+            });
+        }
+        return this.prisma.healthGoal.create({
+            data: {
+                userId,
+                metric: 'STEPS',
+                target,
+                unit: 'STEPS',
+            },
+        });
+    }
 };
 exports.GoalsService = GoalsService;
 exports.GoalsService = GoalsService = __decorate([

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
 
@@ -22,54 +23,118 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     // Eagerly warm up step tracking and persistent notification bar immediately
     ref.read(stepTrackerProvider);
 
-    await Future.delayed(const Duration(milliseconds: 1200));
+    await Future.delayed(const Duration(milliseconds: 1400));
     if (!mounted) return;
 
+    final prefs = await SharedPreferences.getInstance();
     // Wait for auth state to load
     final authState = ref.read(authProvider);
     final user = authState.valueOrNull;
+    final isSignedIn = user != null && user.isGuest == false;
 
-    if (user != null) {
-      // Has session (guest OR logged-in) → go to dashboard
-      context.go('/dashboard');
+    final userKey = user != null ? 'has_completed_onboarding_${user.id}' : 'has_completed_onboarding';
+    final hasCompletedOnboarding = prefs.getBool(userKey) ?? false;
+
+    if (isSignedIn) {
+      if (!hasCompletedOnboarding) {
+        context.go('/onboarding');
+      } else {
+        context.go('/dashboard');
+      }
     } else {
-      // No session at all → show onboarding
-      context.go('/onboarding');
+      // Not logged in or guest → show login screen
+      context.go('/auth/login');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.primary,
+      backgroundColor: const Color(0xFF181A20),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(24),
+            // Footprints Purple Icon
+            SizedBox(
+              width: 90,
+              height: 90,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 18,
+                    top: 14,
+                    child: Transform.rotate(
+                      angle: -0.15,
+                      child: Container(
+                        width: 26,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF7B39FD),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF7B39FD).withOpacity(0.55),
+                              blurRadius: 20,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 18,
+                    top: 4,
+                    child: Transform.rotate(
+                      angle: 0.15,
+                      child: Container(
+                        width: 26,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFA573FF),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFA573FF).withOpacity(0.55),
+                              blurRadius: 20,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: const Icon(Icons.favorite_rounded, size: 48, color: Colors.white),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             const Text(
-              'HealthApp',
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white),
+              'TrackFit',
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                letterSpacing: -0.5,
+              ),
             ),
             const SizedBox(height: 8),
-            Text(
-              'Your Health. One Place.',
-              style: TextStyle(fontSize: 16, color: Colors.white.withOpacity(0.85)),
+            const Text(
+              'Smart Step & Health Tracker',
+              style: TextStyle(
+                fontSize: 15,
+                color: Color(0xFF9E9E9E),
+                letterSpacing: 0.2,
+              ),
             ),
             const SizedBox(height: 48),
             const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                color: Color(0xFF7B39FD),
+                strokeWidth: 2.8,
+              ),
             ),
           ],
         ),

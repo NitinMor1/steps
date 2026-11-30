@@ -21,7 +21,7 @@ class MainShell extends StatelessWidget {
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: const Color(0xFF070B0E),
+      backgroundColor: const Color(0xFF181A20),
       body: child,
       bottomNavigationBar: _FloatingGlassNavBar(
         selectedIndex: index,
@@ -75,10 +75,10 @@ class _FloatingGlassNavBar extends StatelessWidget {
           child: Container(
             height: 68,
             decoration: BoxDecoration(
-              color: const Color(0xFF101920).withOpacity(0.92),
+              color: const Color(0xFF1F222B).withOpacity(0.95),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: Colors.white.withOpacity(0.08),
+                color: const Color(0xFF262A34),
                 width: 1,
               ),
               boxShadow: [
@@ -146,18 +146,28 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const activeColor = Color(0xFF00E676);
-    const inactiveColor = Color(0xFF7A8B99);
+    const activeColor = Color(0xFF7B39FD);
+    const inactiveColor = Color(0xFF7E8494);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.12) : Colors.transparent,
+          color: isSelected ? activeColor.withOpacity(0.14) : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: activeColor.withOpacity(0.15),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -172,8 +182,8 @@ class _NavItem extends StatelessWidget {
               label,
               style: TextStyle(
                 color: isSelected ? activeColor : inactiveColor,
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontSize: 10.5,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
               ),
             ),
           ],
