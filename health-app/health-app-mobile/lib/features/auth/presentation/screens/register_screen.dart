@@ -115,11 +115,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: (v) => (v?.length ?? 0) < 8 ? 'Must be at least 8 characters' : null,
                 ),
                 const SizedBox(height: 32),
-                ElevatedButton(
-                  onPressed: _loading ? null : _register,
-                  child: _loading
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Create Account'),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _loading ? null : _register,
+                    child: _loading
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text('Create Account'),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Row(

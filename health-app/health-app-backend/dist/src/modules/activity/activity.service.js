@@ -54,7 +54,6 @@ let ActivityService = class ActivityService {
                 steps: data.steps ?? 0,
                 distanceMeters: data.distanceMeters ?? 0,
                 activeCalories: data.activeCalories ?? 0,
-                restingCalories: data.restingCalories ?? 0,
                 activeMinutes: data.activeMinutes ?? 0,
             },
             create: {
@@ -63,7 +62,6 @@ let ActivityService = class ActivityService {
                 steps: data.steps ?? 0,
                 distanceMeters: data.distanceMeters ?? 0,
                 activeCalories: data.activeCalories ?? 0,
-                restingCalories: data.restingCalories ?? 0,
                 activeMinutes: data.activeMinutes ?? 0,
             },
         });

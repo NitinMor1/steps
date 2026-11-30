@@ -16,6 +16,8 @@ class AppTheme {
   static const borderDark = Color(0xFF1B2E24);
 
   static const activityColor = Color(0xFFFF9100);
+  static const secondaryTeal = Color(0xFF00B0FF);
+  static const warningAmber = Color(0xFFFFAB00);
   static const hydrationColor = Color(0xFF00B0FF);
   static const sleepColor = Color(0xFFA855F7);
   static const errorColor = Color(0xFFE53E3E);
@@ -47,7 +49,7 @@ class AppTheme {
           style: ElevatedButton.styleFrom(
             backgroundColor: primaryGreen,
             foregroundColor: Colors.white,
-            minimumSize: const Size(double.infinity, 52),
+            minimumSize: const Size(64, 48),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
@@ -81,7 +83,7 @@ class AppTheme {
           style: ElevatedButton.styleFrom(
             backgroundColor: primaryGreenDark,
             foregroundColor: bgDark,
-            minimumSize: const Size(double.infinity, 52),
+            minimumSize: const Size(64, 48),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),

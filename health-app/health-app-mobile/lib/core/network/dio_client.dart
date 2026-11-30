@@ -9,7 +9,6 @@ final dioProvider = Provider<Dio>((ref) {
     baseUrl: AppConstants.defaultBaseUrl,
     connectTimeout: const Duration(seconds: 15),
     receiveTimeout: const Duration(seconds: 15),
-    headers: {'Content-Type': 'application/json'},
   ));
 
   const storage = FlutterSecureStorage();
@@ -19,6 +18,13 @@ final dioProvider = Provider<Dio>((ref) {
       final token = await storage.read(key: 'access_token');
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
+      }
+
+      // Only attach Content-Type if request has a body (avoids unnecessary browser CORS preflight on GET)
+      if (options.data != null) {
+        options.headers['Content-Type'] = 'application/json';
+      } else {
+        options.headers.remove('Content-Type');
       }
 
       // 🔵 REQUEST LOG
@@ -116,3 +122,7 @@ final dioProvider = Provider<Dio>((ref) {
 
   return dio;
 });
+
+/// Alias for dioProvider
+final dioClientProvider = dioProvider;
+

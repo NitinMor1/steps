@@ -225,7 +225,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Track your steps, water, nutrition & more',
+                'Track health. Challenge friends. Level up together.',
                 style: TextStyle(color: colorScheme.onSurface.withOpacity(0.6), fontSize: 14),
                 textAlign: TextAlign.center,
               ),
@@ -461,6 +461,7 @@ class _EmailForm extends StatelessWidget {
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
+            height: 50,
             child: ElevatedButton(
               onPressed: loading ? null : onLogin,
               child: loading

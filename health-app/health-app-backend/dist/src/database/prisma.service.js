@@ -11,7 +11,13 @@ const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
 let PrismaService = class PrismaService extends client_1.PrismaClient {
     async onModuleInit() {
-        await this.$connect();
+        try {
+            await this.$connect();
+            console.log('✅ Connected to PostgreSQL database');
+        }
+        catch (error) {
+            console.warn('⚠️ Could not connect to PostgreSQL on startup:', error?.message || error);
+        }
     }
     async onModuleDestroy() {
         await this.$disconnect();

@@ -8,11 +8,13 @@ export declare class ProfilesController {
         id: string;
         name: string;
         createdAt: Date;
+        title: string;
         updatedAt: Date;
         dob: Date | null;
         heightCm: number | null;
         gender: string | null;
         avatarUrl: string | null;
+        profileFrame: string;
         userId: string;
     }>;
     updateProfile(user: {
@@ -21,11 +23,13 @@ export declare class ProfilesController {
         id: string;
         name: string;
         createdAt: Date;
+        title: string;
         updatedAt: Date;
         dob: Date | null;
         heightCm: number | null;
         gender: string | null;
         avatarUrl: string | null;
+        profileFrame: string;
         userId: string;
     }>;
     getPreferences(user: {
@@ -36,14 +40,14 @@ export declare class ProfilesController {
         updatedAt: Date;
         userId: string;
         theme: string;
-        language: string;
-        timezone: string;
         distanceUnit: string;
-        weightUnit: string;
-        waterUnit: string;
         notificationsOn: boolean;
-        quietHoursStart: string | null;
-        quietHoursEnd: string | null;
+        morningBriefingEnabled: boolean;
+        friendAlertsEnabled: boolean;
+        battleRemindersEnabled: boolean;
+        dailySummaryEnabled: boolean;
+        morningBriefingTime: string;
+        dailySummaryTime: string;
     }>;
     updatePreferences(user: {
         id: string;
@@ -53,13 +57,13 @@ export declare class ProfilesController {
         updatedAt: Date;
         userId: string;
         theme: string;
-        language: string;
-        timezone: string;
         distanceUnit: string;
-        weightUnit: string;
-        waterUnit: string;
         notificationsOn: boolean;
-        quietHoursStart: string | null;
-        quietHoursEnd: string | null;
+        morningBriefingEnabled: boolean;
+        friendAlertsEnabled: boolean;
+        battleRemindersEnabled: boolean;
+        dailySummaryEnabled: boolean;
+        morningBriefingTime: string;
+        dailySummaryTime: string;
     }>;
 }

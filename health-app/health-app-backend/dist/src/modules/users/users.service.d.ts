@@ -7,11 +7,13 @@ export declare class UsersService {
             id: string;
             name: string;
             createdAt: Date;
+            title: string;
             updatedAt: Date;
             dob: Date | null;
             heightCm: number | null;
             gender: string | null;
             avatarUrl: string | null;
+            profileFrame: string;
             userId: string;
         };
         preferences: {
@@ -20,14 +22,14 @@ export declare class UsersService {
             updatedAt: Date;
             userId: string;
             theme: string;
-            language: string;
-            timezone: string;
             distanceUnit: string;
-            weightUnit: string;
-            waterUnit: string;
             notificationsOn: boolean;
-            quietHoursStart: string | null;
-            quietHoursEnd: string | null;
+            morningBriefingEnabled: boolean;
+            friendAlertsEnabled: boolean;
+            battleRemindersEnabled: boolean;
+            dailySummaryEnabled: boolean;
+            morningBriefingTime: string;
+            dailySummaryTime: string;
         };
         id: string;
         createdAt: Date;

@@ -55,6 +55,29 @@ class LocalHealthStorage {
     });
   }
 
+  /// Archive full daily summary when 12:00 AM midnight passes
+  Future<void> archiveDailySummary({
+    required String date,
+    required int steps,
+    required double distanceMeters,
+    required double calories,
+    required int activeMinutes,
+  }) async {
+    final list = _getList('daily_activity_history');
+    list.removeWhere((e) => e['date'] == date);
+    list.add({
+      'date': date,
+      'steps': steps,
+      'distanceMeters': distanceMeters,
+      'calories': calories,
+      'activeMinutes': activeMinutes,
+      'archivedAt': DateTime.now().toIso8601String(),
+    });
+    await _setList('daily_activity_history', list);
+  }
+
+  List<Map<String, dynamic>> getDailyHistory() => _getList('daily_activity_history');
+
   List<Map<String, dynamic>> getStepsLog() => _getList(_kStepsLog);
 
   // ── Water ─────────────────────────────────────────────────────────────────

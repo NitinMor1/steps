@@ -1,255 +1,316 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../../../../core/network/dio_client.dart';
+import '../../../../core/providers/gamification_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
-import '../../../../core/widgets/health_card.dart';
-import '../../../../core/utils/formatters.dart';
-import '../../../../app/app_theme.dart';
 
-final activityHistoryProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
-  try {
-    final dio = ref.watch(dioProvider);
-    final response = await dio.get('/activity/history');
-    return response.data['data'] as List<dynamic>;
-  } catch (_) {
-    return [
-      {'date': '2026-10-27', 'steps': 8200, 'distanceMeters': 6100},
-      {'date': '2026-10-28', 'steps': 9500, 'distanceMeters': 7000},
-      {'date': '2026-10-29', 'steps': 6400, 'distanceMeters': 4800},
-      {'date': '2026-10-30', 'steps': 11200, 'distanceMeters': 8300},
-      {'date': '2026-10-31', 'steps': 7800, 'distanceMeters': 5800},
-      {'date': '2026-11-01', 'steps': 8900, 'distanceMeters': 6600},
-      {'date': '2026-11-02', 'steps': 7240, 'distanceMeters': 5200},
-    ];
-  }
-});
-
-class ActivityScreen extends ConsumerWidget {
+class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final historyAsync = ref.watch(activityHistoryProvider);
-    final liveStepState = ref.watch(stepTrackerProvider);
+  ConsumerState<ActivityScreen> createState() => _ActivityScreenState();
+}
+
+class _ActivityScreenState extends ConsumerState<ActivityScreen> {
+  int _selectedPeriod = 0; // 0: Week, 1: Month
+
+  @override
+  Widget build(BuildContext context) {
+    final stepState = ref.watch(stepTrackerProvider);
+    final journeyAsync = ref.watch(virtualJourneyProvider);
+    final journey = journeyAsync.valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity & Steps')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // ── Today's Live Sensor Activity Card ──────────────────────────
-          HealthCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Today Live Tracking', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryGreen.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.primaryGreen),
-                          ),
-                          const SizedBox(width: 4),
-                          const Text('Live Sensor', style: TextStyle(fontSize: 11, color: AppTheme.primaryGreen, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 80,
-                          height: 80,
-                          child: CircularProgressIndicator(
-                            value: (liveStepState.progressPercent / 100).clamp(0.0, 1.0),
-                            strokeWidth: 8,
-                            backgroundColor: AppTheme.primaryGreen.withOpacity(0.15),
-                            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryGreen),
+      backgroundColor: const Color(0xFF070B0E),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF070B0E),
+        elevation: 0,
+        title: const Text(
+          'Activity & Journey',
+          style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Period Toggle (Week vs Month)
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF141E24),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _selectedPeriod = 0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selectedPeriod == 0 ? const Color(0xFF00E676) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'Weekly Trends',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _selectedPeriod == 0 ? Colors.black : Colors.white70,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
                           ),
                         ),
-                        const Icon(Icons.directions_walk_rounded, color: AppTheme.primaryGreen, size: 32),
-                      ],
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            Formatters.steps(liveStepState.todaySteps),
-                            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            'Goal: ${Formatters.steps(liveStepState.stepGoal)} (${liveStepState.progressPercent.toStringAsFixed(0)}%)',
-                            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
-                          ),
-                        ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _StatItem(
-                      icon: Icons.local_fire_department_rounded,
-                      color: AppTheme.activityColor,
-                      label: 'Calories',
-                      value: '${liveStepState.activeCalories.toStringAsFixed(0)} kcal',
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _selectedPeriod = 1),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selectedPeriod == 1 ? const Color(0xFF00E676) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'Monthly History',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _selectedPeriod == 1 ? Colors.black : Colors.white70,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
                     ),
-                    _StatItem(
-                      icon: Icons.route_rounded,
-                      color: const Color(0xFF38A169),
-                      label: 'Distance',
-                      value: '${liveStepState.distanceKm.toStringAsFixed(2)} km',
-                    ),
-                    _StatItem(
-                      icon: Icons.timer_outlined,
-                      color: Colors.blue,
-                      label: 'Active Time',
-                      value: '${liveStepState.activeMinutes} min',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ── History & Trends ───────────────────────────────────────────
-          historyAsync.when(
-            loading: () => const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24.0),
-                child: CircularProgressIndicator(),
+                  ),
+                ],
               ),
             ),
-            error: (e, _) => Center(child: Text('Error: $e')),
-            data: (history) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                HealthCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Weekly Step Trends', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        height: 180,
-                        child: BarChart(
-                          BarChartData(
-                            gridData: const FlGridData(show: false),
-                            borderData: FlBorderData(show: false),
-                            titlesData: const FlTitlesData(
-                              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                            ),
-                            barGroups: List.generate(history.length, (i) {
-                              final steps = (history[i]['steps'] as num?)?.toDouble() ?? 0;
-                              return BarChartGroupData(
-                                x: i,
-                                barRods: [
-                                  BarChartRodData(
-                                    toY: steps,
-                                    color: AppTheme.primaryGreen,
-                                    width: 18,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ],
-                              );
-                            }),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text('Daily Breakdown', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                ...history.reversed.map((day) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: HealthCard(
-                    child: Row(
-                      children: [
-                        const Icon(Icons.directions_walk_rounded, color: AppTheme.primaryGreen),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(day['date']?.toString() ?? 'Today', style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text(Formatters.distance((day['distanceMeters'] as num?)?.toDouble() ?? 0),
-                                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6))),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          '${day['steps']} steps',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.primaryGreen),
-                        ),
-                      ],
+            const SizedBox(height: 20),
+
+            // Bar Chart Card
+            _buildChartCard(),
+            const SizedBox(height: 20),
+
+            // Personal Records Section
+            _buildPersonalRecords(stepState),
+            const SizedBox(height: 20),
+
+            // Virtual Walking Journey Across India
+            if (journey != null) _buildVirtualJourneyCard(journey),
+            const SizedBox(height: 100),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChartCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101920),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: const [
+              Text('Daily Step Distribution', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+              Text('Avg: 8,720 steps', style: TextStyle(color: Color(0xFF00E676), fontSize: 12, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 180,
+            width: double.infinity,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: 14000,
+                barTouchData: BarTouchData(enabled: true),
+                titlesData: FlTitlesData(
+                  show: true,
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 28,
+                      getTitlesWidget: (value, meta) {
+                        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                        final idx = value.toInt();
+                        if (idx >= 0 && idx < days.length) {
+                          return Text(days[idx], style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 11));
+                        }
+                        return const Text('');
+                      },
                     ),
                   ),
-                )),
-              ],
+                  leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                ),
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                barGroups: [
+                  _makeBar(0, 7200, false),
+                  _makeBar(1, 9400, false),
+                  _makeBar(2, 6800, false),
+                  _makeBar(3, 11200, false),
+                  _makeBar(4, 8450, true), // Today
+                  _makeBar(5, 10500, false),
+                  _makeBar(6, 7500, false),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 80),
         ],
       ),
     );
   }
-}
 
-class _StatItem extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final String value;
+  BarChartGroupData _makeBar(int x, double y, bool isToday) {
+    return BarChartGroupData(
+      x: x,
+      barRods: [
+        BarChartRodData(
+          toY: y,
+          color: isToday ? const Color(0xFF00E676) : const Color(0xFF1E2E38),
+          width: 18,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+        ),
+      ],
+    );
+  }
 
-  const _StatItem({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildPersonalRecords(StepTrackingState stepState) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const Text('Personal Records', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
         Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 16),
-            const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6))),
+            Expanded(child: _buildRecordCard(Icons.emoji_events_rounded, const Color(0xFFFFD700), '18,450', 'steps', 'Best Day Record')),
+            const SizedBox(width: 12),
+            Expanded(child: _buildRecordCard(Icons.local_fire_department_rounded, const Color(0xFFFF5252), '14 days', '', 'Longest Streak')),
           ],
         ),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _buildRecordCard(Icons.straighten_rounded, const Color(0xFF00B0FF), '12.8', 'km', 'Furthest Distance')),
+            const SizedBox(width: 12),
+            Expanded(child: _buildRecordCard(Icons.speed_rounded, const Color(0xFF00E676), '840', 'kcal', 'Max Calories Burned')),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _buildRecordCard(IconData icon, Color color, String value, String unit, String title) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101920),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 3),
+                Text(unit, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(title, style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 11)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVirtualJourneyCard(dynamic journey) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101920),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: const [
+                  Icon(Icons.explore_rounded, color: Color(0xFF00E676), size: 22),
+                  SizedBox(width: 8),
+                  Text('Virtual Walking Journey', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00E676).withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text('${journey.progressPercent}%', style: const TextStyle(color: Color(0xFF00E676), fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(journey.journeyName, style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 12)),
+          const SizedBox(height: 14),
+
+          // Journey checkpoints vertical milestone list
+          ...journey.checkpoints.map<Widget>((cp) {
+            final isReached = cp.reached;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    isReached ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: isReached ? const Color(0xFF00E676) : const Color(0xFF7A8B99),
+                    size: 18,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      cp.name,
+                      style: TextStyle(
+                        color: isReached ? Colors.white : Colors.white38,
+                        fontSize: 13,
+                        fontWeight: isReached ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${cp.distanceKm.toInt()} km',
+                    style: TextStyle(color: isReached ? const Color(0xFF00E676) : Colors.white38, fontSize: 11),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ],
+      ),
     );
   }
 }

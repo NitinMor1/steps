@@ -2,38 +2,24 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const indianFoods = [
-  { name: 'Roti (Chapati)', calories: 71, protein: 2.7, carbs: 14.9, fat: 0.4, servingG: 40 },
-  { name: 'Dal (Cooked)', calories: 116, protein: 7.6, carbs: 20.1, fat: 0.4, servingG: 100 },
-  { name: 'Rice (Cooked)', calories: 130, protein: 2.7, carbs: 28.2, fat: 0.3, servingG: 100 },
-  { name: 'Paneer', calories: 265, protein: 18.3, carbs: 1.2, fat: 20.8, servingG: 100 },
-  { name: 'Poha', calories: 76, protein: 1.1, carbs: 17.3, fat: 0.1, servingG: 100 },
-  { name: 'Idli', calories: 39, protein: 2.0, carbs: 8.2, fat: 0.2, servingG: 39 },
-  { name: 'Dosa', calories: 168, protein: 3.9, carbs: 29.6, fat: 4.0, servingG: 86 },
-  { name: 'Paratha (Plain)', calories: 257, protein: 5.8, carbs: 36.1, fat: 10.0, servingG: 100 },
-  { name: 'Rajma (Cooked)', calories: 143, protein: 9.8, carbs: 26.0, fat: 0.5, servingG: 100 },
-  { name: 'Chole (Chickpea curry)', calories: 164, protein: 8.9, carbs: 27.4, fat: 2.6, servingG: 100 },
-  { name: 'Curd (Dahi)', calories: 61, protein: 3.1, carbs: 4.7, fat: 3.3, servingG: 100 },
-  { name: 'Sambar', calories: 55, protein: 3.2, carbs: 9.0, fat: 1.0, servingG: 100 },
-  { name: 'Upma', calories: 160, protein: 3.3, carbs: 25.6, fat: 5.1, servingG: 100 },
-  { name: 'Palak Paneer', calories: 174, protein: 9.9, carbs: 7.1, fat: 12.4, servingG: 100 },
-  { name: 'Chicken Curry', calories: 243, protein: 24.3, carbs: 6.2, fat: 13.5, servingG: 100 },
-  { name: 'Egg (Boiled)', calories: 77, protein: 6.3, carbs: 0.6, fat: 5.3, servingG: 50 },
-  { name: 'Banana', calories: 89, protein: 1.1, carbs: 22.8, fat: 0.3, servingG: 118 },
-  { name: 'Apple', calories: 52, protein: 0.3, carbs: 13.8, fat: 0.2, servingG: 182 },
-  { name: 'Milk (Full fat)', calories: 61, protein: 3.2, carbs: 4.8, fat: 3.3, servingG: 100 },
-  { name: 'Oats (Cooked)', calories: 71, protein: 2.5, carbs: 12.0, fat: 1.4, servingG: 100 }
+const badges = [
+  { slug: 'badge_5k', name: 'First 5K', description: 'Walked your first 5,000 daily steps', icon: 'directions_walk', category: 'MILESTONE' },
+  { slug: 'badge_10k', name: '10K Warrior', description: 'Walked 10,000 steps in a single day', icon: 'military_tech', category: 'MILESTONE' },
+  { slug: 'badge_streak', name: '7-Day Streak', description: 'Met your daily step goal 7 days in a row', icon: 'local_fire_department', category: 'CONSISTENCY' },
+  { slug: 'badge_weekend', name: 'Weekend Warrior', description: 'Crushed 20,000 steps over a single weekend', icon: 'flash_on', category: 'RECORD' },
+  { slug: 'badge_trophy', name: 'Battle Victor', description: 'Lead your team to victory in a squad clash', icon: 'emoji_events', category: 'BATTLE' },
+  { slug: 'badge_night', name: 'Night Walker', description: 'Logged 3,000+ steps under the stars', icon: 'bedtime', category: 'CONSISTENCY' },
 ];
 
 async function main() {
-  console.log('🌱 Seeding database...');
-  for (const food of indianFoods) {
-    const existing = await prisma.foodItem.findFirst({ where: { name: food.name } });
+  console.log('🌱 Seeding fitness badges...');
+  for (const badge of badges) {
+    const existing = await prisma.badge.findUnique({ where: { slug: badge.slug } });
     if (!existing) {
-      await prisma.foodItem.create({ data: food });
+      await prisma.badge.create({ data: badge });
     }
   }
-  console.log(`✅ Seeded ${indianFoods.length} food items`);
+  console.log(`✅ Seeded ${badges.length} fitness badges`);
 }
 
 main().catch(console.error).finally(() => prisma.$disconnect());

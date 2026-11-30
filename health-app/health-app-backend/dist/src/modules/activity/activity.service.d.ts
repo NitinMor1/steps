@@ -10,8 +10,8 @@ export declare class ActivityService {
         steps: number;
         distanceMeters: number;
         activeCalories: number;
-        restingCalories: number;
         activeMinutes: number;
+        hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
     } | {
         steps: number;
         distanceMeters: number;
@@ -27,8 +27,8 @@ export declare class ActivityService {
         steps: number;
         distanceMeters: number;
         activeCalories: number;
-        restingCalories: number;
         activeMinutes: number;
+        hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
     }[] | {
         date: string;
         steps: number;
@@ -44,7 +44,7 @@ export declare class ActivityService {
         steps: number;
         distanceMeters: number;
         activeCalories: number;
-        restingCalories: number;
         activeMinutes: number;
+        hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
     }>;
 }

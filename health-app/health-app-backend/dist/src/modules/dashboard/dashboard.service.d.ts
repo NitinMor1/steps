@@ -4,57 +4,51 @@ export declare class DashboardService {
     constructor(prisma: PrismaService);
     getToday(userId: string, date?: string): Promise<{
         date: string;
-        steps: {
-            value: number;
-            goal: number;
+        user: {
+            name: string;
+            level: number;
+            currentXp: number;
+            nextLevelXp: number;
+            coins: number;
+            streak: number;
+        };
+        metrics: {
+            steps: number;
+            stepGoal: number;
+            progressPercent: number;
+            caloriesBurned: number;
+            distanceKm: number;
+            activeMinutes: number;
+        };
+        morningSummary: {
+            greeting: string;
+            message: string;
+        };
+        dailyQuests: {
+            id: string;
+            title: string;
             progress: number;
-        };
-        distance: {
-            value: number;
-            unit: string;
-        };
-        calories: {
-            active: number;
-            resting: number;
-            unit: string;
-        };
-        water: {
-            consumed: number;
-            goal: number;
-            unit: string;
-            progress: number;
-        };
-        sleep: {
-            durationMinutes: number;
-            startedAt: Date;
-            endedAt: Date;
-        };
-        weight: {
-            value: number;
-            unit: string;
-        };
-        wellnessScore: number;
-        dataStatus: {
-            activity: string;
-            sleep: string;
+            isDone: boolean;
+            rewardXp: number;
+        }[];
+        friendsTicker: {
+            name: string;
+            steps: number;
+            status: string;
+        }[];
+        teamBattleSnippet: {
+            teamName: string;
+            opponentName: string;
+            teamSteps: number;
+            opponentSteps: number;
+            leadingBy: number;
+            status: string;
         };
     }>;
     getWellnessScore(userId: string): Promise<{
-        id: string;
-        createdAt: Date;
-        userId: string;
-        summary: string | null;
-        date: Date;
-        score: number | null;
-        breakdown: import("@prisma/client/runtime/library").JsonValue | null;
-    } | {
         score: number;
-        breakdown: {
-            activity: number;
-            hydration: number;
-            sleep: number;
-            habits: number;
-        };
-        summary: string;
+        grade: string;
+        title: string;
+        consistency: string;
     }>;
 }

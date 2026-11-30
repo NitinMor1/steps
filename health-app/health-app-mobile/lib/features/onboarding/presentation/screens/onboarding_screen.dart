@@ -17,22 +17,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   final _pages = [
     {
-      'title': 'Track Steps Automatically',
-      'subtitle': 'Zero manual work. Your phone and connected wearables sync your movement, distance and calories in real-time.',
+      'title': 'Track Steps & Movement',
+      'subtitle': 'Zero effort. Your phone automatically tracks your daily steps, calories burned, distance and active time.',
       'icon': Icons.directions_walk_rounded,
       'color': AppTheme.primaryGreen,
     },
     {
-      'title': 'Stay Hydrated Effortlessly',
-      'subtitle': 'Log water with one tap. Smart reminders keep you on track throughout your busy day.',
-      'icon': Icons.water_drop_rounded,
-      'color': AppTheme.hydrationColor,
+      'title': 'Compete in Squad Battles',
+      'subtitle': 'Join private communities, walk with friends, send cheers, and win live weekly group battles.',
+      'icon': Icons.groups_rounded,
+      'color': AppTheme.secondaryTeal,
     },
     {
-      'title': 'All-in-One Health Dashboard',
-      'subtitle': 'Steps, sleep, calories, heart rate, nutrition and AI-driven coaching all in one clean place.',
-      'icon': Icons.favorite_rounded,
-      'color': AppTheme.activityColor,
+      'title': 'Level Up & Unlock Rewards',
+      'subtitle': 'Earn XP, coins, achievement badges, and advance your virtual fitness journey across India.',
+      'icon': Icons.emoji_events_rounded,
+      'color': AppTheme.warningAmber,
     },
   ];
 
@@ -108,18 +108,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () {
-                      if (_currentPage < _pages.length - 1) {
-                        _pageController.nextPage(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                        );
-                      } else {
-                        context.go('/auth/login');
-                      }
-                    },
-                    child: Text(_currentPage == _pages.length - 1 ? 'Get Started' : 'Next'),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_currentPage < _pages.length - 1) {
+                          _pageController.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        } else {
+                          context.go('/auth/login');
+                        }
+                      },
+                      child: Text(_currentPage == _pages.length - 1 ? 'Get Started' : 'Next'),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   // Show "Continue as Guest" only on last onboarding page

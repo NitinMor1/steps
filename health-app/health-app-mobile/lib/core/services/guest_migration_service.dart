@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/dio_client.dart';
 import 'local_health_storage.dart';
+import '../../bootstrap.dart';
 
 /// Called right after a guest user signs in or registers.
 /// Reads all locally stored guest data and POSTs it to the backend
@@ -51,7 +52,5 @@ class MigrationResult {
 /// Provider — available throughout the app
 final guestMigrationProvider = Provider<GuestMigrationService>((ref) {
   final dio = ref.watch(dioProvider);
-  // LocalHealthStorage.init() is async; for simplicity use a lazy singleton
-  // In production, initialize at app boot and pass via override
-  throw UnimplementedError('Initialize with ProviderScope override at bootstrap');
+  return GuestMigrationService(dio, localHealthStorage);
 });

@@ -8,8 +8,9 @@ class MainShell extends StatelessWidget {
 
   int _currentIndex(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
-    if (location.startsWith('/activity')) return 1;
-    if (location.startsWith('/nutrition')) return 3;
+    if (location.startsWith('/community')) return 1;
+    if (location.startsWith('/challenges')) return 2;
+    if (location.startsWith('/activity')) return 3;
     if (location.startsWith('/profile')) return 4;
     return 0; // dashboard / home
   }
@@ -19,8 +20,8 @@ class MainShell extends StatelessWidget {
     final index = _currentIndex(context);
 
     return Scaffold(
-      extendBody: true, // lets content flow smoothly behind the floating glass dock
-      backgroundColor: const Color(0xFF070D0A),
+      extendBody: true,
+      backgroundColor: const Color(0xFF070B0E),
       body: child,
       bottomNavigationBar: _FloatingGlassNavBar(
         selectedIndex: index,
@@ -30,96 +31,19 @@ class MainShell extends StatelessWidget {
               context.go('/dashboard');
               break;
             case 1:
-              context.go('/activity');
+              context.go('/community');
               break;
             case 2:
-              // Quick action center FAB
-              _showQuickActionBottomSheet(context);
+              context.go('/challenges');
               break;
             case 3:
-              context.push('/nutrition');
+              context.go('/activity');
               break;
             case 4:
               context.go('/profile');
               break;
           }
         },
-      ),
-    );
-  }
-
-  void _showQuickActionBottomSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F1A15).withOpacity(0.95),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text('Quick Add', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _ModalAction(
-                  icon: Icons.water_drop_rounded,
-                  color: const Color(0xFF00B0FF),
-                  label: 'Log Water',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push('/hydration');
-                  },
-                ),
-                _ModalAction(
-                  icon: Icons.restaurant_rounded,
-                  color: const Color(0xFFFF9100),
-                  label: 'Log Meal',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push('/nutrition');
-                  },
-                ),
-                _ModalAction(
-                  icon: Icons.directions_walk_rounded,
-                  color: const Color(0xFF00E676),
-                  label: 'Start Walk',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/activity');
-                  },
-                ),
-                _ModalAction(
-                  icon: Icons.bedtime_rounded,
-                  color: const Color(0xFFA855F7),
-                  label: 'Sleep',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push('/sleep');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
       ),
     );
   }
@@ -136,106 +60,72 @@ class _FloatingGlassNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      height: 72,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          // Glass background pill
-          ClipRRect(
-            borderRadius: BorderRadius.circular(36),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0D1713).withOpacity(0.85),
-                  borderRadius: BorderRadius.circular(36),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.08),
-                    width: 1.0,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.4),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _NavItem(
-                      icon: Icons.home_rounded,
-                      label: 'Home',
-                      isSelected: selectedIndex == 0,
-                      onTap: () => onTap(0),
-                    ),
-                    _NavItem(
-                      icon: Icons.bar_chart_rounded,
-                      label: 'Activity',
-                      isSelected: selectedIndex == 1,
-                      onTap: () => onTap(1),
-                    ),
-                    // Placeholder for center FAB
-                    const SizedBox(width: 56),
-                    _NavItem(
-                      icon: Icons.lunch_dining_rounded,
-                      label: 'Nutrition',
-                      isSelected: selectedIndex == 3,
-                      onTap: () => onTap(3),
-                    ),
-                    _NavItem(
-                      icon: Icons.person_rounded,
-                      label: 'Profile',
-                      isSelected: selectedIndex == 4,
-                      onTap: () => onTap(4),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
 
-          // Center Raised Glowing Neon FAB
-          Positioned(
-            top: -10,
-            child: GestureDetector(
-              onTap: () => onTap(2),
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF00FF88), Color(0xFF00E676)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF00E676).withOpacity(0.45),
-                      blurRadius: 18,
-                      spreadRadius: 2,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                  border: Border.all(
-                    color: const Color(0xFF76FFB4),
-                    width: 2.0,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.add_rounded,
-                  color: Color(0xFF0A140F),
-                  size: 32,
-                ),
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        bottom: bottomPadding > 0 ? bottomPadding : 16,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            height: 68,
+            decoration: BoxDecoration(
+              color: const Color(0xFF101920).withOpacity(0.92),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.08),
+                width: 1,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.4),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _NavItem(
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  isSelected: selectedIndex == 0,
+                  onTap: () => onTap(0),
+                ),
+                _NavItem(
+                  icon: Icons.groups_rounded,
+                  label: 'Community',
+                  isSelected: selectedIndex == 1,
+                  onTap: () => onTap(1),
+                ),
+                _NavItem(
+                  icon: Icons.emoji_events_rounded,
+                  label: 'Challenges',
+                  isSelected: selectedIndex == 2,
+                  onTap: () => onTap(2),
+                ),
+                _NavItem(
+                  icon: Icons.bar_chart_rounded,
+                  label: 'Activity',
+                  isSelected: selectedIndex == 3,
+                  onTap: () => onTap(3),
+                ),
+                _NavItem(
+                  icon: Icons.person_rounded,
+                  label: 'Profile',
+                  isSelected: selectedIndex == 4,
+                  onTap: () => onTap(4),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -257,66 +147,37 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const activeColor = Color(0xFF00E676);
-    const inactiveColor = Color(0xFF6B7E76);
+    const inactiveColor = Color(0xFF7A8B99);
 
     return GestureDetector(
-      onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 24,
-            color: isSelected ? activeColor : inactiveColor,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? activeColor : inactiveColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModalAction extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ModalAction({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
       onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.14),
-              shape: BoxShape.circle,
-              border: Border.all(color: color.withOpacity(0.4)),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? activeColor.withOpacity(0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? activeColor : inactiveColor,
+              size: 24,
             ),
-            child: Icon(icon, color: color, size: 26),
-          ),
-          const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.white70)),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? activeColor : inactiveColor,
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
