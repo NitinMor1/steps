@@ -11,6 +11,8 @@ import '../features/social/presentation/screens/community_screen.dart';
 import '../features/gamification/presentation/screens/challenges_screen.dart';
 import '../features/activity/presentation/screens/activity_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
+import '../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../features/profile/presentation/screens/bmi_details_screen.dart';
 import '../core/providers/auth_provider.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -48,16 +50,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       GoRoute(path: '/auth/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/auth/register', builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(
+          path: '/auth/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(
+          path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [
-          GoRoute(path: '/dashboard', builder: (_, __) => const DashboardScreen()),
-          GoRoute(path: '/community', builder: (_, __) => const CommunityScreen()),
-          GoRoute(path: '/challenges', builder: (_, __) => const ChallengesScreen()),
-          GoRoute(path: '/activity', builder: (_, __) => const ActivityScreen()),
+          GoRoute(
+              path: '/dashboard', builder: (_, __) => const DashboardScreen()),
+          GoRoute(
+              path: '/community', builder: (_, __) => const CommunityScreen()),
+          GoRoute(
+              path: '/challenges',
+              builder: (_, __) => const ChallengesScreen()),
+          GoRoute(
+              path: '/activity', builder: (_, __) => const ActivityScreen()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
+          GoRoute(
+              path: '/profile/edit',
+              builder: (_, __) => const EditProfileScreen()),
+          GoRoute(
+              path: '/profile/bmi',
+              builder: (_, __) => const BmiDetailsScreen()),
         ],
       ),
     ],

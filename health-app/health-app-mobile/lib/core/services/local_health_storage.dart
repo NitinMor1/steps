@@ -153,11 +153,11 @@ class LocalHealthStorage {
   List<Map<String, dynamic>> getWorkoutLog() => _getList(_kWorkoutLog);
 
   // ── Weight ────────────────────────────────────────────────────────────────
-  Future<void> saveWeight({required double weightKg, double? bodyFat}) async {
+  Future<void> saveWeight({required double weightKg, double? bodyFat, DateTime? recordedAt}) async {
     await _append(_kWeightLog, {
       'weightKg': weightKg,
       'bodyFat': bodyFat,
-      'loggedAt': DateTime.now().toIso8601String(),
+      'loggedAt': (recordedAt ?? DateTime.now()).toIso8601String(),
     });
   }
 

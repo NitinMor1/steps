@@ -19,21 +19,6 @@ export class ActivityService {
       where: { userId, date: { gte: fromDate, lte: toDate } },
       orderBy: { date: 'asc' },
     });
-    if (records.length === 0) {
-      // Mock past 7 days for demo
-      return Array.from({ length: 7 }).map((_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (6 - i));
-        d.setHours(0, 0, 0, 0);
-        return {
-          date: d.toISOString().split('T')[0],
-          steps: 4000 + Math.floor(Math.random() * 6000),
-          distanceMeters: 3000 + Math.floor(Math.random() * 4500),
-          activeCalories: 200 + Math.floor(Math.random() * 300),
-          activeMinutes: 30 + Math.floor(Math.random() * 40),
-        };
-      });
-    }
     return records;
   }
 

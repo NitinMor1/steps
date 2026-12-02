@@ -1,0 +1,353 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/models/health_profile.dart';
+import '../../../../core/providers/health_profile_provider.dart';
+import '../../../../core/services/health_calculator.dart';
+
+const _bg = Color(0xFF181A20);
+const _surface = Color(0xFF22242D);
+const _purple = Color(0xFF9B6DFF);
+const _muted = Color(0xFF9E9EAA);
+
+class EditProfileScreen extends ConsumerWidget {
+  const EditProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(healthProfileProvider);
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(backgroundColor: _bg, title: const Text('Edit profile')),
+      body: profile.when(
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: _purple)),
+        error: (error, _) => Center(
+            child: Text('Could not load profile: $error',
+                style: const TextStyle(color: Colors.white70))),
+        data: (value) => _EditProfileForm(profile: value),
+      ),
+    );
+  }
+}
+
+class _EditProfileForm extends ConsumerStatefulWidget {
+  final HealthProfile profile;
+  const _EditProfileForm({required this.profile});
+
+  @override
+  ConsumerState<_EditProfileForm> createState() => _EditProfileFormState();
+}
+
+class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _height;
+  late final TextEditingController _weight;
+  late final TextEditingController _target;
+  late final TextEditingController _waist;
+  late final TextEditingController _bodyFat;
+  late DateTime? _dob;
+  late UserGender _gender;
+  late ActivityLevel _activityLevel;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = widget.profile;
+    _name = TextEditingController(text: profile.name);
+    _height = TextEditingController(text: profile.heightCm.toStringAsFixed(0));
+    _weight =
+        TextEditingController(text: profile.currentWeightKg.toStringAsFixed(1));
+    _target =
+        TextEditingController(text: profile.targetWeightKg.toStringAsFixed(1));
+    _waist =
+        TextEditingController(text: profile.waistCm?.toStringAsFixed(1) ?? '');
+    _bodyFat = TextEditingController(
+        text: profile.bodyFatPercent?.toStringAsFixed(1) ?? '');
+    _dob = profile.dateOfBirth;
+    _gender = profile.gender;
+    _activityLevel = profile.activityLevel;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _height.dispose();
+    _weight.dispose();
+    _target.dispose();
+    _waist.dispose();
+    _bodyFat.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+          children: [
+            _section(
+                'Personal details', 'Used to personalize your health profile.'),
+            const SizedBox(height: 16),
+            _textField(_name, 'Full name',
+                icon: Icons.person_outline_rounded,
+                requiredField: true,
+                maxLength: 70),
+            const SizedBox(height: 12),
+            _datePicker(),
+            const SizedBox(height: 12),
+            _dropdown<UserGender>(
+              label: 'Gender',
+              value: _gender,
+              items: UserGender.values,
+              labelOf: (value) =>
+                  value.name[0].toUpperCase() + value.name.substring(1),
+              onChanged: (value) => setState(() => _gender = value!),
+            ),
+            const SizedBox(height: 24),
+            _section('Body measurements',
+                'Update these whenever your measurements change.'),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                  child: _numericField(_height, 'Height', 'cm',
+                      min: 80, max: 250)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: _numericField(_weight, 'Current weight', 'kg',
+                      min: 20, max: 500))
+            ]),
+            const SizedBox(height: 12),
+            _numericField(_target, 'Target weight', 'kg', min: 20, max: 500),
+            const SizedBox(height: 12),
+            _dropdown<ActivityLevel>(
+              label: 'Activity level',
+              value: _activityLevel,
+              items: ActivityLevel.values,
+              labelOf: (value) => value.label,
+              onChanged: (value) => setState(() => _activityLevel = value!),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: _numericField(_waist, 'Waist (optional)', 'cm',
+                      min: 30, max: 250, optional: true)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: _numericField(_bodyFat, 'Body fat (optional)', '%',
+                      min: 2, max: 75, optional: true))
+            ]),
+            const SizedBox(height: 12),
+            const Text(
+                'Health estimates are informational and are not a medical diagnosis.',
+                style: TextStyle(color: _muted, fontSize: 11, height: 1.4)),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 54,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: _purple,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(17))),
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.check_rounded),
+                label: Text(_saving ? 'Saving…' : 'Save profile',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _section(String title, String subtitle) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12))
+      ]);
+
+  Widget _datePicker() => InkWell(
+        onTap: () async {
+          final now = DateTime.now();
+          final chosen = await showDatePicker(
+            context: context,
+            initialDate: _dob ?? DateTime(now.year - 25, now.month, now.day),
+            firstDate: DateTime(1900),
+            lastDate: now,
+            builder: (context, child) => Theme(
+                data: Theme.of(context).copyWith(
+                    colorScheme: const ColorScheme.dark(
+                        primary: _purple, surface: _surface)),
+                child: child!),
+          );
+          if (chosen != null) setState(() => _dob = chosen);
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white10)),
+          child: Row(children: [
+            const Icon(Icons.cake_outlined, color: _muted, size: 19),
+            const SizedBox(width: 11),
+            Expanded(
+                child: Text(
+                    _dob == null
+                        ? 'Date of birth'
+                        : '${_dob!.day.toString().padLeft(2, '0')}/${_dob!.month.toString().padLeft(2, '0')}/${_dob!.year}',
+                    style: TextStyle(
+                        color: _dob == null ? _muted : Colors.white,
+                        fontSize: 14))),
+            if (_dob != null)
+              Text('${_age(_dob!)} years',
+                  style: const TextStyle(
+                      color: _purple,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
+            const SizedBox(width: 8),
+            const Icon(Icons.calendar_month_outlined, color: _muted, size: 18)
+          ]),
+        ),
+      );
+
+  Widget _numericField(
+          TextEditingController controller, String label, String unit,
+          {required double min, required double max, bool optional = false}) =>
+      _textField(
+        controller,
+        label,
+        icon: Icons.straighten_rounded,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        suffix: unit,
+        validator: (value) {
+          final text = value?.trim() ?? '';
+          if (text.isEmpty && optional) return null;
+          final number = double.tryParse(text);
+          if (number == null || number < min || number > max)
+            return 'Enter ${min.toInt()}–${max.toInt()} $unit';
+          return null;
+        },
+      );
+
+  Widget _textField(TextEditingController controller, String label,
+          {required IconData icon,
+          String? suffix,
+          bool requiredField = false,
+          int? maxLength,
+          TextInputType? keyboardType,
+          String? Function(String?)? validator}) =>
+      TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        maxLength: maxLength,
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: _muted, fontSize: 13),
+          prefixIcon: Icon(icon, color: _muted, size: 19),
+          suffixText: suffix,
+          suffixStyle: const TextStyle(color: _muted),
+          filled: true,
+          fillColor: _surface,
+          counterText: '',
+          border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Colors.white10)),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _purple)),
+          errorStyle: const TextStyle(color: Color(0xFFFF8A80), fontSize: 10),
+        ),
+        validator: validator ??
+            (value) => requiredField && (value == null || value.trim().isEmpty)
+                ? 'Please enter your name'
+                : null,
+      );
+
+  Widget _dropdown<T>(
+          {required String label,
+          required T value,
+          required List<T> items,
+          required String Function(T) labelOf,
+          required ValueChanged<T?> onChanged}) =>
+      DropdownButtonFormField<T>(
+        value: value,
+        dropdownColor: _surface,
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+        decoration: InputDecoration(
+            labelText: label,
+            labelStyle: const TextStyle(color: _muted, fontSize: 13),
+            filled: true,
+            fillColor: _surface,
+            prefixIcon: const Icon(Icons.tune_rounded, color: _muted, size: 19),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Colors.white10))),
+        items: items
+            .map((item) =>
+                DropdownMenuItem(value: item, child: Text(labelOf(item))))
+            .toList(),
+        onChanged: onChanged,
+      );
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_dob == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please add your date of birth.')));
+      return;
+    }
+    setState(() => _saving = true);
+    final updated = widget.profile.copyWith(
+      name: _name.text.trim(),
+      dateOfBirth: _dob,
+      heightCm: double.parse(_height.text),
+      currentWeightKg: double.parse(_weight.text),
+      targetWeightKg: double.parse(_target.text),
+      gender: _gender,
+      activityLevel: _activityLevel,
+      waistCm: double.tryParse(_waist.text),
+      bodyFatPercent: double.tryParse(_bodyFat.text),
+      clearWaist: _waist.text.trim().isEmpty,
+      clearBodyFat: _bodyFat.text.trim().isEmpty,
+    );
+    final synced =
+        await ref.read(healthProfileProvider.notifier).saveProfile(updated);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(synced
+            ? 'Profile updated.'
+            : 'Saved on this device. Cloud sync will retry when available.')));
+    Navigator.of(context).pop();
+  }
+}
+
+int _age(DateTime dob) {
+  final now = DateTime.now();
+  var age = now.year - dob.year;
+  if (now.month < dob.month || (now.month == dob.month && now.day < dob.day))
+    age--;
+  return age;
+}

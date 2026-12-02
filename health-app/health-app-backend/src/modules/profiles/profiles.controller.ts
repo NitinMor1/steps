@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -19,6 +19,16 @@ export class ProfilesController {
   @Patch('profile')
   updateProfile(@CurrentUser() user: { id: string }, @Body() data: any) {
     return this.profilesService.updateProfile(user.id, data);
+  }
+
+  @Get('weights')
+  getWeightRecords(@CurrentUser() user: { id: string }) {
+    return this.profilesService.getWeightRecords(user.id);
+  }
+
+  @Post('weights')
+  addWeightRecord(@CurrentUser() user: { id: string }, @Body() data: any) {
+    return this.profilesService.addWeightRecord(user.id, data);
   }
 
   @Get('preferences')

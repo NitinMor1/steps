@@ -1,428 +1,785 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../core/models/health_profile.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
+import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
 
-class ProfileScreen extends ConsumerStatefulWidget {
+const _pageBg = Color(0xFF181A20);
+const _cardBg = Color(0xFF22242D);
+const _muted = Color(0xFF9E9EAA);
+const _purple = Color(0xFF9B6DFF);
+
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  @override
-  Widget build(BuildContext context) {
-    final user = ref.watch(authProvider).valueOrNull;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(healthProfileProvider);
+    final stepState = ref.watch(stepTrackerProvider);
     final statsAsync = ref.watch(gamificationStatsProvider);
     final badgesAsync = ref.watch(badgesProvider);
-    final stepState = ref.watch(stepTrackerProvider);
-
-    final stats = statsAsync.valueOrNull;
-    final badges = badgesAsync.valueOrNull ?? [];
+    final user = ref.watch(authProvider).valueOrNull;
+    final weekAsync = ref.watch(activityHistoryProvider(7));
+    final lifetimeAsync = ref.watch(activityHistoryProvider(3650));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070B0E),
+      backgroundColor: _pageBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF070B0E),
-        elevation: 0,
-        title: const Text('Fitness Profile', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+        backgroundColor: _pageBg,
+        title: const Text('Profile',
+            style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, color: Colors.white70),
-            onPressed: () => _showSettingsDialog(context),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        child: Column(
-          children: [
-            // ── Avatar & Level Card ─────────────────────────────────────────
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF14241E), Color(0xFF0F1A15)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFF00E676).withOpacity(0.3)),
-              ),
-              child: Column(
-                children: [
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF00E676), width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E676).withOpacity(0.3),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: const CircleAvatar(
-                          backgroundColor: Color(0xFF1E2E38),
-                          child: Icon(Icons.person, color: Color(0xFF00E676), size: 48),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFAB00),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'LEVEL ${stats?.level ?? 12}',
-                            style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    user?.name ?? 'Fitness Champion',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    stats?.title ?? '10K Warrior • Squad MVP',
-                    style: const TextStyle(color: Color(0xFF00E676), fontSize: 13, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // XP Bar
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: stats?.xpProgress ?? 0.69,
-                      minHeight: 10,
-                      backgroundColor: const Color(0xFF1E2E38),
-                      valueColor: const AlwaysStoppedAnimation(Color(0xFF00E676)),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${stats?.currentXp ?? 3450} XP', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-                      Text('Next: ${stats?.nextLevelXp ?? 5000} XP', style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Wallet & Streak Stats
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildProfileStat('🪙 Coins', '${stats?.coins ?? 480}'),
-                      _buildProfileStat('🔥 Streak', '${stats?.currentStreak ?? 7} Days'),
-                      _buildProfileStat('🏆 Trophies', '6 Won'),
-                    ],
-                  ),
-                ],
+          if (profileAsync.valueOrNull != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: TextButton.icon(
+                onPressed: () => context.push('/profile/edit'),
+                icon: const Icon(Icons.edit_outlined, size: 17),
+                label: const Text('Edit'),
+                style: TextButton.styleFrom(foregroundColor: _purple),
               ),
             ),
-            const SizedBox(height: 20),
+        ],
+      ),
+      body: profileAsync.when(
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: _purple)),
+        error: (error, _) => _ErrorState(
+            message: 'Could not load profile: $error',
+            onRetry: () => ref.invalidate(healthProfileProvider)),
+        data: (profile) {
+          final week = weekAsync.valueOrNull ?? const <ActivityDay>[];
+          final lifetime = lifetimeAsync.valueOrNull ?? const <ActivityDay>[];
+          final avgSteps = week.isEmpty
+              ? stepState.todaySteps
+              : (week.fold<int>(0, (sum, day) => sum + day.steps) / week.length)
+                  .round();
+          final totalDistanceKm =
+              lifetime.fold<double>(0, (sum, day) => sum + day.distanceMeters) /
+                  1000;
+          final averageCalories = week.isEmpty
+              ? stepState.activeCalories
+              : week.fold<double>(0, (sum, day) => sum + day.calories) /
+                  week.length;
+          final bmi = profile.heightCm > 0
+              ? profile.currentWeightKg /
+                  ((profile.heightCm / 100) * (profile.heightCm / 100))
+              : 0.0;
+          final stats = statsAsync.valueOrNull;
 
-            // ── Avatar Customizer & Outfits ─────────────────────────────────
-            _buildAvatarCustomizerCard(context, stats?.coins ?? 480),
-            const SizedBox(height: 20),
-
-            // ── Achievement Badge Collection ────────────────────────────────
-            _buildBadgeShowcase(badges),
-            const SizedBox(height: 20),
-
-            // ── Personal Goals & Settings ───────────────────────────────────
-            _buildGoalsCard(context, stepState.stepGoal),
-            const SizedBox(height: 20),
-
-            // ── Guest Upgrade Banner (if guest) ───────────────────────────
-            if (user?.isGuest == true) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [const Color(0xFF00E676).withOpacity(0.18), const Color(0xFF00B0FF).withOpacity(0.08)],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFF00E676).withOpacity(0.4)),
-                ),
-                child: Row(
+          return RefreshIndicator(
+            color: _purple,
+            onRefresh: () async {
+              ref.invalidate(healthProfileProvider);
+              ref.invalidate(gamificationStatsProvider);
+              ref.invalidate(badgesProvider);
+              ref.invalidate(activityHistoryProvider(7));
+              ref.invalidate(activityHistoryProvider(3650));
+            },
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 132),
+              children: [
+                _ProfileHeader(
+                    profile: profile, level: stats?.level, title: stats?.title),
+                const SizedBox(height: 22),
+                const _SectionHeading(
+                    title: 'Health overview',
+                    subtitle: 'Your latest body and activity metrics'),
+                const SizedBox(height: 14),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.32,
                   children: [
-                    const Icon(Icons.cloud_upload_outlined, color: Color(0xFF00E676), size: 28),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text('Guest Account', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                          SizedBox(height: 2),
-                          Text('Sign in to sync your steps, squads & XP across devices.', style: TextStyle(color: Color(0xFF7A8B99), fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00E676),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: () => context.go('/auth/login'),
-                      child: const Text('Upgrade', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
+                    _ProfileMetric(
+                        title: 'Body mass index',
+                        value: bmi.toStringAsFixed(1),
+                        unit: 'BMI',
+                        icon: Icons.monitor_weight_outlined,
+                        tint: _purple,
+                        onTap: () => context.push('/profile/bmi')),
+                    _ProfileMetric(
+                        title: 'Current weight',
+                        value: profile.currentWeightKg.toStringAsFixed(1),
+                        unit: 'kg',
+                        icon: Icons.scale_outlined,
+                        tint: const Color(0xFF58B7FF)),
+                    _ProfileMetric(
+                        title: 'Target weight',
+                        value: profile.targetWeightKg.toStringAsFixed(1),
+                        unit: 'kg',
+                        icon: Icons.flag_outlined,
+                        tint: const Color(0xFFB892FF)),
+                    _ProfileMetric(
+                        title: 'Avg. daily steps',
+                        value: _format(avgSteps),
+                        unit: 'steps · 7 days',
+                        icon: Icons.directions_walk_outlined,
+                        tint: const Color(0xFF61D6AB),
+                        loading: weekAsync.isLoading),
+                    _ProfileMetric(
+                        title: 'Avg. calories',
+                        value: averageCalories.toStringAsFixed(0),
+                        unit: 'kcal / day',
+                        icon: Icons.local_fire_department_outlined,
+                        tint: const Color(0xFFFF9A67),
+                        loading: weekAsync.isLoading),
+                    _ProfileMetric(
+                        title: 'Walking distance',
+                        value: totalDistanceKm.toStringAsFixed(1),
+                        unit: 'km · logged',
+                        icon: Icons.route_outlined,
+                        tint: const Color(0xFF58B7FF),
+                        loading: lifetimeAsync.isLoading),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                _StepGoalCard(goal: stepState.stepGoal),
+                const SizedBox(height: 24),
+                _AchievementSection(
+                    badgesAsync: badgesAsync,
+                    level: stats?.level ?? 1,
+                    xp: stats?.currentXp ?? 0,
+                    nextXp: stats?.nextLevelXp ?? 500,
+                    streak: stats?.currentStreak ?? 0),
+                if (user?.isGuest == true) ...[
+                  const SizedBox(height: 20),
+                  _GuestUpgradeCard(onTap: () => context.go('/auth/login')),
+                ],
+                const SizedBox(height: 20),
+                _AccountCard(onLogout: () async {
+                  await ref.read(authProvider.notifier).logout();
+                  if (context.mounted) context.go('/auth/login');
+                }),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+String _format(int value) => value.toString().replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+
+class _ProfileHeader extends StatelessWidget {
+  final HealthProfile profile;
+  final int? level;
+  final String? title;
+  const _ProfileHeader({required this.profile, this.level, this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final ageGender = [
+      if (profile.age != null) '${profile.age} years',
+      profile.gender.name[0].toUpperCase() + profile.gender.name.substring(1)
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+            colors: [Color(0xFF30264A), Color(0xFF242630)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: _purple.withOpacity(0.18)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 34,
+                backgroundColor: const Color(0xFF41375C),
+                backgroundImage: profile.avatarUrl == null
+                    ? null
+                    : NetworkImage(profile.avatarUrl!),
+                child: profile.avatarUrl == null
+                    ? const Icon(Icons.person_rounded,
+                        color: Colors.white, size: 34)
+                    : null,
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(profile.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(ageGender,
+                        style: const TextStyle(
+                            color: Color(0xFFC0BBCD), fontSize: 13)),
+                    if (title != null) ...[
+                      const SizedBox(height: 7),
+                      Text(title!,
+                          style: const TextStyle(
+                              color: Color(0xFFB892FF),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600)),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              if (level != null) _LevelPill(level: level!),
             ],
-
-            // ── Logout / Account ────────────────────────────────────────────
-            ListTile(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              tileColor: const Color(0xFF101920),
-              leading: const Icon(Icons.logout_rounded, color: Color(0xFFFF5252)),
-              title: const Text('Log Out', style: TextStyle(color: Color(0xFFFF5252), fontWeight: FontWeight.bold)),
-              onTap: () async {
-                await ref.read(authProvider.notifier).logout();
-                if (context.mounted) {
-                  context.go('/auth/login');
-                }
-              },
+          ),
+          const SizedBox(height: 20),
+          const Divider(color: Colors.white12, height: 1),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                  child: _HeaderDatum(
+                      label: 'HEIGHT',
+                      value: '${profile.heightCm.toStringAsFixed(0)} cm')),
+              Expanded(
+                  child: _HeaderDatum(
+                      label: 'CURRENT',
+                      value:
+                          '${profile.currentWeightKg.toStringAsFixed(1)} kg')),
+              Expanded(
+                  child: _HeaderDatum(
+                      label: 'TARGET',
+                      value:
+                          '${profile.targetWeightKg.toStringAsFixed(1)} kg')),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _InfoPill(
+                    icon: Icons.bolt_rounded,
+                    label: profile.activityLevel.label),
+                if (profile.waistCm != null)
+                  _InfoPill(
+                      icon: Icons.straighten_rounded,
+                      label: 'Waist ${profile.waistCm!.toStringAsFixed(0)} cm'),
+                if (profile.bodyFatPercent != null)
+                  _InfoPill(
+                      icon: Icons.pie_chart_outline,
+                      label:
+                          'Body fat ${profile.bodyFatPercent!.toStringAsFixed(1)}%'),
+              ],
             ),
-            const SizedBox(height: 100),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LevelPill extends StatelessWidget {
+  final int level;
+  const _LevelPill({required this.level});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+            color: const Color(0xFF3B3152),
+            borderRadius: BorderRadius.circular(12)),
+        child: Text('LV $level',
+            style: const TextStyle(
+                color: Color(0xFFD8C9FF),
+                fontSize: 11,
+                fontWeight: FontWeight.w800)),
+      );
+}
+
+class _HeaderDatum extends StatelessWidget {
+  final String label;
+  final String value;
+  const _HeaderDatum({required this.label, required this.value});
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: const TextStyle(
+                  color: _muted,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8)),
+          const SizedBox(height: 5),
+          Text(value,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700)),
+        ],
+      );
+}
+
+class _InfoPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _InfoPill({required this.icon, required this.label});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.07),
+            borderRadius: BorderRadius.circular(12)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: const Color(0xFFC9B4FF)),
+          const SizedBox(width: 6),
+          Text(label,
+              style: const TextStyle(
+                  color: Color(0xFFD8D5E0),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500))
+        ]),
+      );
+}
+
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  const _SectionHeading({required this.title, this.subtitle});
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700)),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(subtitle!,
+                style: const TextStyle(color: _muted, fontSize: 12)),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileStat(String label, String value) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 11)),
-      ],
-    );
-  }
-
-  Widget _buildAvatarCustomizerCard(BuildContext context, int coins) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF101920),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: const [
-                  Icon(Icons.checkroom_rounded, color: Color(0xFFFFD700), size: 22),
-                  SizedBox(width: 8),
-                  Text('Avatar Outfits & Gear', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              Text('$coins 🪙 Available', style: const TextStyle(color: Color(0xFFFFD700), fontSize: 12, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const Text('Unlock unique skins, footwear and glowing profile auras with earned coins.', style: TextStyle(color: Color(0xFF7A8B99), fontSize: 11)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: _buildGearItem('Cyber Runner', 'Equipped', true)),
-              const SizedBox(width: 8),
-              Expanded(child: _buildGearItem('Gold Visor', 'Equipped', true)),
-              const SizedBox(width: 8),
-              Expanded(child: _buildGearItem('Neon Aura', '200 🪙', false)),
-            ],
-          ),
         ],
-      ),
-    );
-  }
+      );
+}
 
-  Widget _buildGearItem(String title, String status, bool isEquipped) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      decoration: BoxDecoration(
-        color: isEquipped ? const Color(0xFF14241E) : const Color(0xFF141E24),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: isEquipped ? const Color(0xFF00E676).withOpacity(0.4) : Colors.white10),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.shield_outlined, color: isEquipped ? const Color(0xFF00E676) : Colors.white54, size: 20),
-          const SizedBox(height: 6),
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold), maxLines: 1),
-          const SizedBox(height: 2),
-          Text(status, style: TextStyle(color: isEquipped ? const Color(0xFF00E676) : const Color(0xFFFFD700), fontSize: 10)),
-        ],
-      ),
-    );
-  }
+class _ProfileMetric extends StatelessWidget {
+  final String title;
+  final String value;
+  final String unit;
+  final IconData icon;
+  final Color tint;
+  final bool loading;
+  final VoidCallback? onTap;
+  const _ProfileMetric(
+      {required this.title,
+      required this.value,
+      required this.unit,
+      required this.icon,
+      required this.tint,
+      this.loading = false,
+      this.onTap});
 
-  Widget _buildBadgeShowcase(List<dynamic> badges) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF101920),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Achievement Collection', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 14),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: badges.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              childAspectRatio: 0.85,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-            ),
-            itemBuilder: (context, i) {
-              final b = badges[i];
-              final isUnlocked = b.unlocked;
-              return Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isUnlocked ? const Color(0xFF14241E) : const Color(0xFF141E24),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: isUnlocked ? const Color(0xFF00E676).withOpacity(0.3) : Colors.white10),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      isUnlocked ? Icons.military_tech : Icons.lock_outline_rounded,
-                      color: isUnlocked ? const Color(0xFFFFD700) : Colors.white30,
-                      size: 28,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      b.name,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isUnlocked ? Colors.white : Colors.white38,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+  @override
+  Widget build(BuildContext context) => Material(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withOpacity(0.045))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(children: [
+                  Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                          color: tint.withOpacity(0.13),
+                          borderRadius: BorderRadius.circular(11)),
+                      child: Icon(icon, color: tint, size: 18)),
+                  const Spacer(),
+                  if (onTap != null)
+                    const Icon(Icons.arrow_outward_rounded,
+                        color: Colors.white38, size: 16)
+                ]),
+                const SizedBox(height: 10),
+                if (loading)
+                  const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: _purple))
+                else
+                  Text(value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 23,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.6)),
+                const SizedBox(height: 3),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: Color(0xFFDBD9E1),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600)),
+                Text(unit,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _muted, fontSize: 10)),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _StepGoalCard extends ConsumerWidget {
+  final int goal;
+  const _StepGoalCard({required this.goal});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+            color: _cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.05))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Daily step target',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text('Adjust this target whenever you need.',
+                style: TextStyle(color: _muted, fontSize: 12)),
+            const SizedBox(height: 8),
+            Row(children: [
+              const Icon(Icons.directions_walk_rounded,
+                  color: _purple, size: 19),
+              const SizedBox(width: 8),
+              Text('${_format(goal)} steps',
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
+              const Spacer(),
+              TextButton(
+                  onPressed: () => ref
+                      .read(stepTrackerProvider.notifier)
+                      .setStepGoal((goal + 500).clamp(4000, 20000)),
+                  child: const Text('+500'))
+            ]),
+            Slider(
+                value: goal.toDouble().clamp(4000, 20000),
+                min: 4000,
+                max: 20000,
+                divisions: 32,
+                activeColor: _purple,
+                onChanged: (value) => ref
+                    .read(stepTrackerProvider.notifier)
+                    .setStepGoal(value.round())),
+          ],
+        ),
+      );
+}
+
+class _AchievementSection extends StatelessWidget {
+  final AsyncValue<List<dynamic>> badgesAsync;
+  final int level;
+  final int xp;
+  final int nextXp;
+  final int streak;
+  const _AchievementSection(
+      {required this.badgesAsync,
+      required this.level,
+      required this.xp,
+      required this.nextXp,
+      required this.streak});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+            color: _cardBg,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Colors.white.withOpacity(0.05))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Expanded(
+                  child: _SectionHeading(
+                      title: 'Achievements',
+                      subtitle: 'Milestones earned on your journey')),
+              Icon(Icons.emoji_events_rounded, color: Colors.amber.shade300)
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                  child: _AchievementStat(label: 'LEVEL', value: '$level')),
+              Expanded(
+                  child:
+                      _AchievementStat(label: 'STREAK', value: '$streak days')),
+              Expanded(
+                  child: _AchievementStat(label: 'XP', value: '$xp / $nextXp'))
+            ]),
+            const SizedBox(height: 15),
+            ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                    value: nextXp <= 0 ? 0 : (xp / nextXp).clamp(0.0, 1.0),
+                    minHeight: 6,
+                    backgroundColor: Colors.white10,
+                    valueColor: const AlwaysStoppedAnimation(_purple))),
+            const SizedBox(height: 18),
+            badgesAsync.when(
+              loading: () => const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: CircularProgressIndicator(color: _purple))),
+              error: (error, _) => _InlineState(
+                  message: 'Achievements could not be loaded.',
+                  icon: Icons.cloud_off_outlined),
+              data: (badges) {
+                if (badges.isEmpty)
+                  return const _InlineState(
+                      message: 'Your first milestone is waiting.',
+                      icon: Icons.emoji_events_outlined);
+                final unlocked =
+                    badges.where((badge) => badge.unlocked == true).length;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Expanded(
+                          child: Text('Badge collection',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700))),
+                      Text('$unlocked / ${badges.length} unlocked',
+                          style: const TextStyle(color: _muted, fontSize: 11))
+                    ]),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 116,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: badges.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final badge = badges[index];
+                          final isUnlocked = badge.unlocked == true;
+                          return InkWell(
+                            onTap: () =>
+                                _showBadgeDetails(context, badge, isUnlocked),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              width: 106,
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                  color: isUnlocked
+                                      ? const Color(0xFF302A3C)
+                                      : const Color(0xFF282A32),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: isUnlocked
+                                          ? _purple.withOpacity(0.25)
+                                          : Colors.white10)),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                      isUnlocked
+                                          ? _badgeIcon(badge.icon)
+                                          : Icons.lock_outline_rounded,
+                                      color: isUnlocked
+                                          ? const Color(0xFFC4A8FF)
+                                          : Colors.white38,
+                                      size: 26),
+                                  const SizedBox(height: 8),
+                                  Text(badge.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                          color: isUnlocked
+                                              ? Colors.white
+                                              : Colors.white54,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
+                );
+              },
+            ),
+          ],
+        ),
+      );
+}
 
-  Widget _buildGoalsCard(BuildContext context, int stepGoal) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF101920),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Step Goal & Personal Targets', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Daily Step Target', style: TextStyle(color: Color(0xFF7A8B99), fontSize: 13)),
-              Text('$stepGoal steps', style: const TextStyle(color: Color(0xFF00E676), fontWeight: FontWeight.bold, fontSize: 14)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Slider(
-            value: stepGoal.toDouble().clamp(4000.0, 20000.0),
-            min: 4000,
-            max: 20000,
-            divisions: 16,
-            activeColor: const Color(0xFF00E676),
-            inactiveColor: const Color(0xFF1E2E38),
-            onChanged: (val) {
-              ref.read(stepTrackerProvider.notifier).setStepGoal(val.toInt());
-            },
-          ),
-        ],
-      ),
-    );
-  }
+class _AchievementStat extends StatelessWidget {
+  final String label;
+  final String value;
+  const _AchievementStat({required this.label, required this.value});
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            style: const TextStyle(
+                color: _muted,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7)),
+        const SizedBox(height: 4),
+        Text(value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))
+      ]);
+}
 
-  void _showSettingsDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF101920),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Smart Notification Settings', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              SwitchListTile(
-                value: true,
-                onChanged: (_) {},
-                activeColor: const Color(0xFF00E676),
-                title: const Text('Morning Health Briefing (8:00 AM)', style: TextStyle(color: Colors.white, fontSize: 13)),
-              ),
-              SwitchListTile(
-                value: true,
-                onChanged: (_) {},
-                activeColor: const Color(0xFF00E676),
-                title: const Text('Friend Overtake Updates ("Rahul passed you")', style: TextStyle(color: Colors.white, fontSize: 13)),
-              ),
-              SwitchListTile(
-                value: true,
-                onChanged: (_) {},
-                activeColor: const Color(0xFF00E676),
-                title: const Text('Squad Battle Reminders (7:00 PM)', style: TextStyle(color: Colors.white, fontSize: 13)),
-              ),
-              SwitchListTile(
-                value: true,
-                onChanged: (_) {},
-                activeColor: const Color(0xFF00E676),
-                title: const Text('Evening Summary (9:00 PM)', style: TextStyle(color: Colors.white, fontSize: 13)),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+void _showBadgeDetails(BuildContext context, dynamic badge, bool unlocked) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: const Color(0xFF252630),
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(unlocked ? _badgeIcon(badge.icon) : Icons.lock_outline_rounded,
+            color: unlocked ? const Color(0xFFC4A8FF) : Colors.white38,
+            size: 38),
+        const SizedBox(height: 12),
+        Text(badge.name,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text(badge.description,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _muted, fontSize: 13, height: 1.4)),
+        const SizedBox(height: 14),
+        Text(unlocked ? 'Unlocked' : 'Not unlocked yet',
+            style: TextStyle(
+                color: unlocked ? const Color(0xFFB892FF) : Colors.white54,
+                fontWeight: FontWeight.w600)),
+      ]),
+    ),
+  );
+}
+
+IconData _badgeIcon(String name) => switch (name) {
+      'directions_walk' => Icons.directions_walk_rounded,
+      'local_fire_department' => Icons.local_fire_department_rounded,
+      'bedtime' => Icons.nightlight_round,
+      'emoji_events' => Icons.emoji_events_rounded,
+      'bolt' => Icons.bolt_rounded,
+      _ => Icons.military_tech_rounded,
+    };
+
+class _GuestUpgradeCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _GuestUpgradeCard({required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xFF29253A),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: const Padding(
+                padding: EdgeInsets.all(16),
+                child: Row(children: [
+                  Icon(Icons.cloud_upload_outlined, color: _purple),
+                  SizedBox(width: 12),
+                  Expanded(
+                      child: Text('Create an account to sync your progress',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13))),
+                  Icon(Icons.arrow_forward_ios_rounded,
+                      color: Colors.white54, size: 15)
+                ]))),
+      );
+}
+
+class _AccountCard extends StatelessWidget {
+  final VoidCallback onLogout;
+  const _AccountCard({required this.onLogout});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+            color: _cardBg, borderRadius: BorderRadius.circular(18)),
+        child: ListTile(
+            leading: const Icon(Icons.logout_rounded, color: Color(0xFFFF7777)),
+            title: const Text('Log out',
+                style: TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w600)),
+            trailing: const Icon(Icons.chevron_right_rounded, color: _muted),
+            onTap: onLogout),
+      );
+}
+
+class _InlineState extends StatelessWidget {
+  final String message;
+  final IconData icon;
+  const _InlineState({required this.message, required this.icon});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, color: _muted, size: 18),
+        const SizedBox(width: 8),
+        Flexible(
+            child: Text(message,
+                style: const TextStyle(color: _muted, fontSize: 12)))
+      ]));
+}
+
+class _ErrorState extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorState({required this.message, required this.onRetry});
+  @override
+  Widget build(BuildContext context) => Center(
+      child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 12),
+            TextButton(onPressed: onRetry, child: const Text('Try again'))
+          ])));
 }
