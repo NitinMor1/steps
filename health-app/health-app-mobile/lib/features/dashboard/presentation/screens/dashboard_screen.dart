@@ -73,90 +73,290 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Widget build(BuildContext context) {
     final stepState = ref.watch(stepTrackerProvider);
     final user = ref.watch(authProvider).valueOrNull;
-    final gamificationAsync = ref.watch(gamificationStatsProvider);
-    final questsAsync = ref.watch(dailyQuestsProvider);
-    final friendsAsync = ref.watch(friendsProvider);
-    final battleAsync = ref.watch(groupBattleProvider);
     final notificationsAsync = ref.watch(smartFeedProvider);
-
-    // Live real-time step tracking data
-    final displaySteps = stepState.todaySteps;
-    final displayGoal = stepState.stepGoal > 0 ? stepState.stepGoal : 10000;
-    final displayCalories = stepState.activeCalories.toInt();
-    final displayDistance = stepState.distanceKm;
-    final displayActiveMins = stepState.activeMinutes;
-    final double progressPercent = stepState.progressPercent;
+    final goal = stepState.stepGoal > 0 ? stepState.stepGoal : 10000;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF06090D),
-      body: Stack(
-        children: [
-          // ── Ambient Neon Mesh Glow Orbs (Aurora Background) ──────────────
-          _buildAmbientGlowBackground(),
-
-          // ── Main Scrollable Dashboard Content ─────────────────────────────
-          SafeArea(
-            bottom: false,
-            child: RefreshIndicator(
-              color: const Color(0xFF00F59B),
-              backgroundColor: const Color(0xFF101920),
-              onRefresh: () async {
-                ref.invalidate(gamificationStatsProvider);
-                ref.invalidate(dailyQuestsProvider);
-                ref.invalidate(friendsProvider);
-                ref.invalidate(groupBattleProvider);
-              },
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(
-                  left: 18,
-                  right: 18,
-                  top: 14,
-                  bottom: 120,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ── 1. Top Gamified Luxury Header ────────────────────────
-                    _buildTopBar(context, user, gamificationAsync, notificationsAsync),
-                    if (stepState.error != null) ...[
-                      const SizedBox(height: 12),
-                      _buildStepTrackingNotice(stepState.error!),
-                    ],
-                    const SizedBox(height: 18),
-
-                    // ── 2. Time-Aware Aurora Health Briefing ──────────────────
-                    _buildDynamicBriefing(displaySteps, displayCalories, displayGoal),
-                    const SizedBox(height: 22),
-
-                    // ── 3. Flagship Hero Step Ring & Metric Glass Pods ────────
-                    _buildHeroStepCard(
-                      displaySteps,
-                      displayGoal,
-                      progressPercent,
-                      displayCalories,
-                      displayDistance,
-                      displayActiveMins,
-                    ),
-                    const SizedBox(height: 22),
-
-                    // ── 4. Weekly Consistency Matrix (Mon–Sun) ────────────────
-                    _buildWeeklyStreakStrip(displaySteps, displayGoal),
-                    const SizedBox(height: 24),
-
-                    // ── 5. Friends Live Ticker & Social Cheer ─────────────────
-                    _buildFriendsTicker(context, friendsAsync),
-                    const SizedBox(height: 24),
-
-                    // ── 6. Daily Quests with Animated Claim Button ───────────
-                    _buildDailyQuests(context, questsAsync),
-                    const SizedBox(height: 24),
-
-                    // ── 7. Live Squad Clash (Team vs Team Arena) ─────────────
-                    _buildBattleSnippet(context, battleAsync),
-                  ],
-                ),
+      backgroundColor: const Color(0xFF181A20),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          color: const Color(0xFF9B6DFF),
+          backgroundColor: const Color(0xFF242630),
+          onRefresh: () async => ref.invalidate(smartFeedProvider),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 132),
+            children: [
+              _buildHomeHeader(context, user, notificationsAsync),
+              if (stepState.error != null) ...[
+                const SizedBox(height: 20),
+                _buildStepTrackingNotice(stepState.error!),
+              ],
+              const SizedBox(height: 30),
+              _buildHomeStepCard(
+                  stepState.todaySteps, goal, stepState.progressPercent),
+              const SizedBox(height: 26),
+              const Text('Today\'s activity',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                      child: _buildHomeStat(
+                          Icons.route_rounded,
+                          'Distance',
+                          stepState.distanceKm.toStringAsFixed(1),
+                          'km',
+                          const Color(0xFF58B7FF))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _buildHomeStat(
+                          Icons.local_fire_department_rounded,
+                          'Calories',
+                          stepState.activeCalories.toInt().toString(),
+                          'kcal',
+                          const Color(0xFFFF9A67))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _buildHomeStat(
+                          Icons.timer_outlined,
+                          'Active',
+                          stepState.activeMinutes.toString(),
+                          'min',
+                          const Color(0xFFB892FF))),
+                ],
               ),
+              const SizedBox(height: 26),
+              _buildHomeEncouragement(stepState.todaySteps, goal),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeHeader(BuildContext context, dynamic user,
+      AsyncValue<dynamic> notificationsAsync) {
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: () => context.go('/profile'),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+                color: const Color(0xFF292B35),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withOpacity(0.08))),
+            child: const Icon(Icons.person_rounded,
+                color: Color(0xFFB892FF), size: 25),
+          ),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_getTimeGreeting(),
+                  style:
+                      const TextStyle(color: Color(0xFF9E9EAA), fontSize: 13)),
+              const SizedBox(height: 3),
+              Text(user?.name ?? 'Welcome back',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: const Color(0xFF292B35),
+          borderRadius: BorderRadius.circular(15),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(15),
+            onTap: () => _showNotificationSheet(context, notificationsAsync),
+            child: const SizedBox(
+                width: 46,
+                height: 46,
+                child: Icon(Icons.notifications_none_rounded,
+                    color: Colors.white, size: 22)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHomeStepCard(int steps, int goal, double progress) {
+    final ratio = (progress / 100).clamp(0.0, 1.0);
+    final remaining = (goal - steps).clamp(0, goal);
+    String format(int value) => value.toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]},');
+
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+            colors: [Color(0xFF30264A), Color(0xFF242630)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: const Color(0xFF9B6DFF).withOpacity(0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                  child: Text('STEP COUNT',
+                      style: TextStyle(
+                          color: Color(0xFFC9B4FF),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2))),
+              IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Edit daily goal',
+                  onPressed: () => _showEditGoalBottomSheet(context, goal),
+                  icon: const Icon(Icons.tune_rounded,
+                      color: Colors.white70, size: 20)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                  child: Text(format(steps),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 48,
+                          fontWeight: FontWeight.w700,
+                          height: 1.05,
+                          letterSpacing: -1.5))),
+              const Padding(
+                  padding: EdgeInsets.only(bottom: 7),
+                  child: Text('steps',
+                      style:
+                          TextStyle(color: Color(0xFFB7B4C3), fontSize: 14))),
+            ],
+          ),
+          const SizedBox(height: 18),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 9,
+                backgroundColor: Colors.white.withOpacity(0.10),
+                valueColor: const AlwaysStoppedAnimation(Color(0xFFAA82FF))),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                  child: Text(
+                      remaining == 0
+                          ? 'Daily goal complete'
+                          : '${format(remaining)} steps to your goal',
+                      style: const TextStyle(
+                          color: Color(0xFFE7E1F2),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500))),
+              Text('${progress.toInt()}%',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text('Daily goal: ${format(goal)} steps',
+              style: const TextStyle(color: Color(0xFFAAA5B8), fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeStat(
+      IconData icon, String label, String value, String unit, Color color) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 126),
+      padding: const EdgeInsets.fromLTRB(12, 14, 10, 13),
+      decoration: BoxDecoration(
+          color: const Color(0xFF22242D),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withOpacity(0.055))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(height: 14),
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('$label · $unit',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFF9E9EAA), fontSize: 10.5)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeEncouragement(int steps, int goal) {
+    final complete = steps >= goal;
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+          color: const Color(0xFF22242D),
+          borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+                color: const Color(0xFF9B6DFF).withOpacity(0.14),
+                borderRadius: BorderRadius.circular(14)),
+            child: Icon(
+                complete ? Icons.check_rounded : Icons.directions_walk_rounded,
+                color: const Color(0xFFB892FF)),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    complete
+                        ? 'You reached your goal'
+                        : 'A little movement goes a long way',
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(
+                    complete
+                        ? 'Great work today. Keep your momentum going.'
+                        : 'Take a short walk and build your daily streak.',
+                    style: const TextStyle(
+                        color: Color(0xFF9E9EAA), fontSize: 11.5, height: 1.3)),
+              ],
             ),
           ),
         ],
@@ -166,33 +366,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   Widget _buildStepTrackingNotice(String message) {
     final needsSettings = message.toLowerCase().contains('permission');
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF321F2B),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF6B3547)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.directions_walk_rounded,
-                color: Color(0xFFFF8A80), size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF321F2B),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF6B3547)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.directions_walk_rounded,
+              color: Color(0xFFFF8A80), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
-            if (needsSettings)
-              TextButton(
-                onPressed: openAppSettings,
-                child: const Text('Settings'),
-              ),
-          ],
-        ),
+          ),
+          if (needsSettings)
+            TextButton(
+              onPressed: openAppSettings,
+              child: const Text('Settings'),
+            ),
+        ],
       ),
     );
   }
@@ -321,7 +518,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     colors: [Color(0xFF1E313D), Color(0xFF0E181F)],
                   ),
                 ),
-                child: const Icon(Icons.person, color: Color(0xFF00F59B), size: 24),
+                child: const Icon(Icons.person,
+                    color: Color(0xFF00F59B), size: 24),
               ),
 
               // Level Pill Badge
@@ -329,7 +527,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 bottom: -4,
                 right: -4,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFFD700), Color(0xFFFF9100)],
@@ -385,7 +584,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   // Streak Flame Capsule
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
@@ -458,7 +658,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.monetization_on, color: Color(0xFFFFD700), size: 16),
+                const Icon(Icons.monetization_on,
+                    color: Color(0xFFFFD700), size: 16),
                 const SizedBox(width: 5),
                 Text(
                   '$coins',
@@ -480,7 +681,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           icon: Stack(
             clipBehavior: Clip.none,
             children: [
-              const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 24),
+              const Icon(Icons.notifications_none_rounded,
+                  color: Colors.white, size: 24),
               Positioned(
                 right: 0,
                 top: 0,
@@ -595,7 +797,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(6),
@@ -708,10 +911,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             duration: const Duration(milliseconds: 1000),
                             curve: Curves.easeOutCubic,
                             builder: (context, animatedValue, _) {
-                              final formatted = animatedValue.toString().replaceAllMapped(
-                                    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                                    (Match m) => '${m[1]},',
-                                  );
+                              final formatted =
+                                  animatedValue.toString().replaceAllMapped(
+                                        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                                        (Match m) => '${m[1]},',
+                                      );
                               return Text(
                                 formatted,
                                 style: const TextStyle(
@@ -727,10 +931,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                           // Goal Pill with Edit Button
                           GestureDetector(
-                            onTap: () => _showEditGoalBottomSheet(context, goal),
+                            onTap: () =>
+                                _showEditGoalBottomSheet(context, goal),
                             child: Container(
                               margin: const EdgeInsets.only(top: 4),
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 3),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF16232B),
                                 borderRadius: BorderRadius.circular(12),
@@ -751,7 +957,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.edit_rounded, color: Color(0xFF00F59B), size: 12),
+                                  const Icon(Icons.edit_rounded,
+                                      color: Color(0xFF00F59B), size: 12),
                                 ],
                               ),
                             ),
@@ -760,7 +967,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                           // Achieved Percentage Pill
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 3.5),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
@@ -770,7 +978,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               ),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFF00F59B).withOpacity(0.35),
+                                color:
+                                    const Color(0xFF00F59B).withOpacity(0.35),
                                 width: 1,
                               ),
                             ),
@@ -968,7 +1177,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF5252).withOpacity(0.14),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFF5252).withOpacity(0.35)),
+                  border: Border.all(
+                      color: const Color(0xFFFF5252).withOpacity(0.35)),
                 ),
                 child: const Text(
                   '7-Day Streak Active',
@@ -1025,7 +1235,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       child: isToday
                           ? const Text('🔥', style: TextStyle(fontSize: 18))
                           : hitGoal
-                              ? const Icon(Icons.check_rounded, color: Color(0xFF00F59B), size: 20)
+                              ? const Icon(Icons.check_rounded,
+                                  color: Color(0xFF00F59B), size: 20)
                               : Text(
                                   days[i][0],
                                   style: const TextStyle(
@@ -1040,7 +1251,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   Text(
                     days[i],
                     style: TextStyle(
-                      color: isToday ? const Color(0xFF00F59B) : const Color(0xFF7A8B99),
+                      color: isToday
+                          ? const Color(0xFF00F59B)
+                          : const Color(0xFF7A8B99),
                       fontSize: 11,
                       fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
                     ),
@@ -1055,7 +1268,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   // ── 5. Friends Live Ticker with One-Tap Cheers ─────────────────────────────
-  Widget _buildFriendsTicker(BuildContext context, AsyncValue<dynamic> friendsAsync) {
+  Widget _buildFriendsTicker(
+      BuildContext context, AsyncValue<dynamic> friendsAsync) {
     final friends = friendsAsync.valueOrNull ?? [];
 
     return Column(
@@ -1095,7 +1309,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         SizedBox(
           height: 112,
           child: friends.isEmpty
-              ? const Center(child: Text('No friends active yet', style: TextStyle(color: Colors.white54)))
+              ? const Center(
+                  child: Text('No friends active yet',
+                      style: TextStyle(color: Colors.white54)))
               : ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: friends.length,
@@ -1120,7 +1336,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         boxShadow: isFirst
                             ? [
                                 BoxShadow(
-                                  color: const Color(0xFFFFD700).withOpacity(0.1),
+                                  color:
+                                      const Color(0xFFFFD700).withOpacity(0.1),
                                   blurRadius: 10,
                                 ),
                               ]
@@ -1157,7 +1374,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF00F59B),
                                         shape: BoxShape.circle,
-                                        border: Border.all(color: const Color(0xFF0F161C), width: 1),
+                                        border: Border.all(
+                                            color: const Color(0xFF0F161C),
+                                            width: 1),
                                       ),
                                     ),
                                   ),
@@ -1176,7 +1395,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 ),
                               ),
                               if (isFirst)
-                                const Text('👑', style: TextStyle(fontSize: 14)),
+                                const Text('👑',
+                                    style: TextStyle(fontSize: 14)),
                             ],
                           ),
                           Row(
@@ -1187,7 +1407,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 children: [
                                   Text(
                                     f.todaySteps.toString().replaceAllMapped(
-                                          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                                          RegExp(
+                                              r'(\d{1,3})(?=(\d{3})+(?!\d))'),
                                           (Match m) => '${m[1]},',
                                         ),
                                     style: const TextStyle(
@@ -1196,7 +1417,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  const Text('steps', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                                  const Text('steps',
+                                      style: TextStyle(
+                                          color: Colors.white38, fontSize: 10)),
                                 ],
                               ),
 
@@ -1205,10 +1428,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 onTap: () => _sendCheer(context, f.id, f.name),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 250),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4.5),
                                   decoration: BoxDecoration(
                                     color: isCheered
-                                        ? const Color(0xFF00F59B).withOpacity(0.2)
+                                        ? const Color(0xFF00F59B)
+                                            .withOpacity(0.2)
                                         : const Color(0xFF19252F),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
@@ -1221,7 +1446,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     isCheered ? '✓ Cheered' : '👏 Cheer',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: isCheered ? const Color(0xFF00F59B) : Colors.white70,
+                                      color: isCheered
+                                          ? const Color(0xFF00F59B)
+                                          : Colors.white70,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -1253,7 +1480,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             Expanded(
               child: Text(
                 'Sent High-Five to $friendName! (+5 Social XP)',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -1270,7 +1498,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   // ── 6. Daily Quests with Interactive Claim Button ─────────────────────────
-  Widget _buildDailyQuests(BuildContext context, AsyncValue<dynamic> questsAsync) {
+  Widget _buildDailyQuests(
+      BuildContext context, AsyncValue<dynamic> questsAsync) {
     final quests = questsAsync.valueOrNull ?? [];
 
     return Column(
@@ -1281,7 +1510,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           children: [
             Row(
               children: const [
-                Icon(Icons.military_tech_rounded, color: Color(0xFFFFD700), size: 18),
+                Icon(Icons.military_tech_rounded,
+                    color: Color(0xFFFFD700), size: 18),
                 SizedBox(width: 6),
                 Text(
                   'Daily Missions',
@@ -1338,8 +1568,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: isCompleted ? const Color(0xFF00F59B) : const Color(0xFF7A8B99),
+                    isCompleted
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: isCompleted
+                        ? const Color(0xFF00F59B)
+                        : const Color(0xFF7A8B99),
                     size: 20,
                   ),
                 ),
@@ -1356,13 +1590,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           color: isClaimed ? Colors.white54 : Colors.white,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          decoration: isClaimed ? TextDecoration.lineThrough : null,
+                          decoration:
+                              isClaimed ? TextDecoration.lineThrough : null,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         q.description,
-                        style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 11.5),
+                        style: const TextStyle(
+                            color: Color(0xFF7A8B99), fontSize: 11.5),
                       ),
                     ],
                   ),
@@ -1385,12 +1621,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               borderRadius: BorderRadius.circular(12),
                             ),
                             elevation: 6,
-                            shadowColor: const Color(0xFF00F59B).withOpacity(0.5),
+                            shadowColor:
+                                const Color(0xFF00F59B).withOpacity(0.5),
                           ),
                           onPressed: () => _claimQuest(context, q),
                           child: const Text(
                             'CLAIM',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+                            style: TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w900),
                           ),
                         ),
                       );
@@ -1398,9 +1636,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 9, vertical: 4.5),
                     decoration: BoxDecoration(
-                      color: isClaimed ? Colors.white10 : const Color(0xFFFFD700).withOpacity(0.14),
+                      color: isClaimed
+                          ? Colors.white10
+                          : const Color(0xFFFFD700).withOpacity(0.14),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: isClaimed
@@ -1411,7 +1652,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     child: Text(
                       isClaimed ? 'Claimed ✓' : '+${q.rewardXp} XP',
                       style: TextStyle(
-                        color: isClaimed ? Colors.white38 : const Color(0xFFFFD700),
+                        color: isClaimed
+                            ? Colors.white38
+                            : const Color(0xFFFFD700),
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1436,7 +1679,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         backgroundColor: const Color(0xFF121B22),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(26),
-          side: BorderSide(color: const Color(0xFF00F59B).withOpacity(0.4), width: 1.5),
+          side: BorderSide(
+              color: const Color(0xFF00F59B).withOpacity(0.4), width: 1.5),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1459,16 +1703,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               style: const TextStyle(color: Color(0xFF8B9BA8), fontSize: 13),
             ),
             const SizedBox(height: 20),
-
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFD700).withOpacity(0.18),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFFD700).withOpacity(0.4)),
+                    border: Border.all(
+                        color: const Color(0xFFFFD700).withOpacity(0.4)),
                   ),
                   child: Text(
                     '+${q.rewardXp} XP',
@@ -1480,11 +1725,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
                 const SizedBox(width: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFF00F59B).withOpacity(0.18),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF00F59B).withOpacity(0.4)),
+                    border: Border.all(
+                        color: const Color(0xFF00F59B).withOpacity(0.4)),
                   ),
                   child: Text(
                     '+${q.rewardCoins} 🪙 Coins',
@@ -1497,7 +1744,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ],
             ),
             const SizedBox(height: 22),
-
             SizedBox(
               width: double.infinity,
               height: 48,
@@ -1505,7 +1751,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF00F59B),
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   elevation: 6,
                 ),
                 onPressed: () => Navigator.pop(context),
@@ -1522,12 +1769,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   // ── 7. Live Squad Clash (Team vs Team Arena) ───────────────────────────────
-  Widget _buildBattleSnippet(BuildContext context, AsyncValue<dynamic> battleAsync) {
+  Widget _buildBattleSnippet(
+      BuildContext context, AsyncValue<dynamic> battleAsync) {
     final battle = battleAsync.valueOrNull;
     if (battle == null) return const SizedBox.shrink();
 
     final total = battle.teamA.weeklySteps + battle.teamB.weeklySteps;
-    final double rawRatio = total > 0 ? (battle.teamA.weeklySteps / total) : 0.5;
+    final double rawRatio =
+        total > 0 ? (battle.teamA.weeklySteps / total) : 0.5;
     final int flexA = (rawRatio * 100).toInt().clamp(5, 95);
     final int flexB = 100 - flexA;
 
@@ -1543,7 +1792,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFFF3D71).withOpacity(0.4), width: 1),
+          border: Border.all(
+              color: const Color(0xFFFF3D71).withOpacity(0.4), width: 1),
           boxShadow: [
             BoxShadow(
               color: const Color(0xFFFF3D71).withOpacity(0.08),
@@ -1566,7 +1816,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         color: const Color(0xFFFF3D71).withOpacity(0.2),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.shield_rounded, color: Color(0xFFFF3D71), size: 16),
+                      child: const Icon(Icons.shield_rounded,
+                          color: Color(0xFFFF3D71), size: 16),
                     ),
                     const SizedBox(width: 8),
                     const Text(
@@ -1616,11 +1867,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                 // VS Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFF3D71).withOpacity(0.2),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFF3D71).withOpacity(0.4)),
+                    border: Border.all(
+                        color: const Color(0xFFFF3D71).withOpacity(0.4)),
                   ),
                   child: const Text(
                     'VS',
@@ -1773,13 +2026,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                       ),
                       onPressed: () {
-                        ref.read(stepTrackerProvider.notifier).setStepGoal(tempGoal.toInt());
+                        ref
+                            .read(stepTrackerProvider.notifier)
+                            .setStepGoal(tempGoal.toInt());
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
                               'Target updated to ${tempGoal.toInt()} steps!',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             backgroundColor: const Color(0xFF14241E),
                             behavior: SnackBarBehavior.floating,
@@ -1788,7 +2044,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       },
                       child: const Text(
                         'Save Target',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 15),
                       ),
                     ),
                   ),
@@ -1809,11 +2066,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         backgroundColor: const Color(0xFF121B22),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(26),
-          side: BorderSide(color: const Color(0xFFFFD700).withOpacity(0.3), width: 1.5),
+          side: BorderSide(
+              color: const Color(0xFFFFD700).withOpacity(0.3), width: 1.5),
         ),
         title: Row(
           children: [
-            const Icon(Icons.monetization_on, color: Color(0xFFFFD700), size: 24),
+            const Icon(Icons.monetization_on,
+                color: Color(0xFFFFD700), size: 24),
             const SizedBox(width: 8),
             Text(
               '$coins Coins Available',
@@ -1836,12 +2095,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             SizedBox(height: 14),
             Text(
               'Use coins in your Profile to unlock:',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+              style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13),
             ),
             SizedBox(height: 6),
             Text(
               '• Cyber Runner skins\n• Neon profile auras\n• Legendary titles & accessories',
-              style: TextStyle(color: Color(0xFF00F59B), fontSize: 12.5, height: 1.4),
+              style: TextStyle(
+                  color: Color(0xFF00F59B), fontSize: 12.5, height: 1.4),
             ),
           ],
         ),
@@ -1854,13 +2117,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF00F59B),
               foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () {
               Navigator.pop(context);
               context.go('/profile');
             },
-            child: const Text('Visit Wardrobe', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text('Visit Wardrobe',
+                style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -1868,7 +2133,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   // ── Notification Bottom Sheet ──────────────────────────────────────────────
-  void _showNotificationSheet(BuildContext context, AsyncValue<dynamic> notificationsAsync) {
+  void _showNotificationSheet(
+      BuildContext context, AsyncValue<dynamic> notificationsAsync) {
     final alerts = notificationsAsync.valueOrNull ?? [];
     showModalBottomSheet(
       context: context,
@@ -1905,7 +2171,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: alerts.length,
-                  separatorBuilder: (_, __) => const Divider(color: Colors.white10),
+                  separatorBuilder: (_, __) =>
+                      const Divider(color: Colors.white10),
                   itemBuilder: (context, i) {
                     final item = alerts[i];
                     return ListTile(
@@ -1913,7 +2180,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       leading: CircleAvatar(
                         backgroundColor: const Color(0xFF1A2630),
                         child: Icon(
-                          item.type == 'FRIEND_UPDATE' ? Icons.person : Icons.notifications_active,
+                          item.type == 'FRIEND_UPDATE'
+                              ? Icons.person
+                              : Icons.notifications_active,
                           color: const Color(0xFF00F59B),
                           size: 18,
                         ),
@@ -1928,11 +2197,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                       subtitle: Text(
                         item.body,
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12),
                       ),
                       trailing: Text(
                         item.time,
-                        style: const TextStyle(color: Colors.white38, fontSize: 10),
+                        style: const TextStyle(
+                            color: Colors.white38, fontSize: 10),
                       ),
                     );
                   },
