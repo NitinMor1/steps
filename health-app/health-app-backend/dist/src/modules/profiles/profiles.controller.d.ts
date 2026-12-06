@@ -12,6 +12,11 @@ export declare class ProfilesController {
         updatedAt: Date;
         dob: Date | null;
         heightCm: number | null;
+        currentWeightKg: number | null;
+        targetWeightKg: number | null;
+        activityLevel: string | null;
+        waistCm: number | null;
+        bodyFatPercent: number | null;
         gender: string | null;
         avatarUrl: string | null;
         profileFrame: string;
@@ -27,10 +32,35 @@ export declare class ProfilesController {
         updatedAt: Date;
         dob: Date | null;
         heightCm: number | null;
+        currentWeightKg: number | null;
+        targetWeightKg: number | null;
+        activityLevel: string | null;
+        waistCm: number | null;
+        bodyFatPercent: number | null;
         gender: string | null;
         avatarUrl: string | null;
         profileFrame: string;
         userId: string;
+    }>;
+    getWeightRecords(user: {
+        id: string;
+    }): Promise<{
+        id: string;
+        createdAt: Date;
+        bodyFatPercent: number | null;
+        userId: string;
+        weightKg: number;
+        recordedAt: Date;
+    }[]>;
+    addWeightRecord(user: {
+        id: string;
+    }, data: any): Promise<{
+        id: string;
+        createdAt: Date;
+        bodyFatPercent: number | null;
+        userId: string;
+        weightKg: number;
+        recordedAt: Date;
     }>;
     getPreferences(user: {
         id: string;

@@ -6,9 +6,12 @@ export class DashboardService {
   constructor(private prisma: PrismaService) {}
 
   async getToday(userId: string, date?: string) {
-    const targetDate = date ? new Date(date) : new Date();
-    const dateStart = new Date(targetDate);
-    dateStart.setHours(0, 0, 0, 0);
+    const target = date ? new Date(date) : new Date();
+    const y = target.getFullYear();
+    const m = String(target.getMonth() + 1).padStart(2, '0');
+    const d = String(target.getDate()).padStart(2, '0');
+    const datePart = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : `${y}-${m}-${d}`;
+    const dateStart = new Date(`${datePart}T00:00:00.000Z`);
 
     const [activity, goals, gamification, profile] = await Promise.all([
       this.prisma.activitySummary.findUnique({

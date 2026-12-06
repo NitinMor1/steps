@@ -32,6 +32,17 @@ class MainActivity : FlutterActivity() {
                                 putExtra("lastDay", call.argument<String>("lastDay") ?: "")
                                 putExtra("stepGoal", call.argument<Int>("stepGoal") ?: 10000)
                                 putExtra("baseUrl", call.argument<String>("baseUrl") ?: "")
+                                putExtra("heightCm", call.argument<Double>("heightCm") ?: 170.0)
+                                putExtra("weightKg", call.argument<Double>("weightKg") ?: 70.0)
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
+                        "updateBiometrics" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_UPDATE_BIOMETRICS
+                                putExtra("heightCm", call.argument<Double>("heightCm") ?: 170.0)
+                                putExtra("weightKg", call.argument<Double>("weightKg") ?: 70.0)
                             }
                             ContextCompat.startForegroundService(this, intent)
                             result.success(null)
@@ -56,6 +67,14 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         }
                         "getSnapshot" -> result.success(StepCounterForegroundService.snapshot(this))
+                        "getDailyHistory" -> result.success(StepCounterForegroundService.dailyHistory(this))
+                        "syncNow" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_SYNC_NOW
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {

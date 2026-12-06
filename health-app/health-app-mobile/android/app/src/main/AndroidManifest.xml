@@ -37,6 +37,7 @@
         <service
             android:name=".StepCounterForegroundService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="health" />
         <receiver
             android:name=".StepTrackingBootReceiver"
@@ -45,6 +46,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.nitin.mor.action.RESTART_STEP_SERVICE" />
             </intent-filter>
         </receiver>
         <meta-data

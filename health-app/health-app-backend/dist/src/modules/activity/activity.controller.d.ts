@@ -15,6 +15,7 @@ export declare class ActivityController {
         activeMinutes: number;
         hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
     } | {
+        date: Date;
         steps: number;
         distanceMeters: number;
         activeCalories: number;
@@ -33,12 +34,6 @@ export declare class ActivityController {
         activeCalories: number;
         activeMinutes: number;
         hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
-    }[] | {
-        date: string;
-        steps: number;
-        distanceMeters: number;
-        activeCalories: number;
-        activeMinutes: number;
     }[]>;
     sync(user: {
         id: string;

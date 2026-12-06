@@ -2,6 +2,7 @@ import { PrismaService } from '../../database/prisma.service';
 export declare class ActivityService {
     private prisma;
     constructor(prisma: PrismaService);
+    private toDateOnly;
     getToday(userId: string): Promise<{
         id: string;
         updatedAt: Date;
@@ -13,6 +14,7 @@ export declare class ActivityService {
         activeMinutes: number;
         hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
     } | {
+        date: Date;
         steps: number;
         distanceMeters: number;
         activeCalories: number;
@@ -29,12 +31,6 @@ export declare class ActivityService {
         activeCalories: number;
         activeMinutes: number;
         hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
-    }[] | {
-        date: string;
-        steps: number;
-        distanceMeters: number;
-        activeCalories: number;
-        activeMinutes: number;
     }[]>;
     syncSummary(userId: string, data: any): Promise<{
         id: string;

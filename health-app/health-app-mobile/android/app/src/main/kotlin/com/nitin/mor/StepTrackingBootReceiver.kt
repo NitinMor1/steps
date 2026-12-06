@@ -9,9 +9,17 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 
 class StepTrackingBootReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_RESTART_STEP_SERVICE = "com.nitin.mor.action.RESTART_STEP_SERVICE"
+    }
+
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent?.action != Intent.ACTION_MY_PACKAGE_REPLACED
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED &&
+            action != "android.intent.action.QUICKBOOT_POWERON" &&
+            action != "com.htc.intent.action.QUICKBOOT_POWERON" &&
+            action != ACTION_RESTART_STEP_SERVICE
         ) return
 
         val prefs = context.getSharedPreferences("step_counter_service", Context.MODE_PRIVATE)

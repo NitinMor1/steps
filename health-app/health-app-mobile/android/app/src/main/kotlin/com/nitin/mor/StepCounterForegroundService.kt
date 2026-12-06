@@ -1,12 +1,15 @@
 package com.nitin.mor
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
@@ -17,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
@@ -25,34 +29,143 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 class StepCounterForegroundService : Service(), SensorEventListener {
     companion object {
         const val ACTION_START = "com.nitin.mor.action.START_STEP_TRACKING"
         const val ACTION_UPDATE_CREDENTIALS = "com.nitin.mor.action.UPDATE_STEP_CREDENTIALS"
+        const val ACTION_UPDATE_BIOMETRICS = "com.nitin.mor.action.UPDATE_STEP_BIOMETRICS"
         const val ACTION_SET_GOAL = "com.nitin.mor.action.SET_STEP_GOAL"
+        const val ACTION_SYNC_NOW = "com.nitin.mor.action.SYNC_STEP_NOW"
         const val ACTION_STEP_UPDATE = "com.nitin.mor.action.STEP_UPDATE"
 
         private const val CHANNEL_ID = "live_step_tracking_channel"
         private const val NOTIFICATION_ID = 888
         private const val PREFS = "step_counter_service"
+        private const val KEY_DAILY_HISTORY = "daily_history_json"
+        private const val KEY_PENDING_SYNC = "pending_sync_json"
+        private val stateLock = Any()
 
         fun snapshot(context: Context): Map<String, Any> {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            ensureCurrentDay(prefs)
             val today = localDate()
             return mapOf(
                 "todaySteps" to prefs.getInt("today_steps", 0),
                 "rawSensorSteps" to prefs.getLong("last_raw_steps", -1L).toInt(),
-                "date" to prefs.getString("date", today).orEmpty(),
+                "date" to (prefs.getString("date", today) ?: today),
                 "stepGoal" to prefs.getInt("step_goal", 10000),
                 "sensorAvailable" to prefs.getBoolean("sensor_available", false),
                 "sensorReady" to prefs.getBoolean("sensor_ready", false),
                 "isTracking" to prefs.getBoolean("tracking", false),
             )
+        }
+
+        fun dailyHistory(context: Context): List<Map<String, Any>> {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            ensureCurrentDay(prefs)
+            val historyObj = readJsonObject(prefs, KEY_DAILY_HISTORY)
+            val result = mutableListOf<Map<String, Any>>()
+            val keys = historyObj.keys()
+            while (keys.hasNext()) {
+                val dateKey = keys.next()
+                val item = historyObj.optJSONObject(dateKey) ?: continue
+                result.add(
+                    mapOf(
+                        "date" to dateKey,
+                        "steps" to item.optInt("steps", 0),
+                        "distanceMeters" to item.optDouble("distanceMeters", 0.0),
+                        "activeCalories" to item.optDouble("activeCalories", 0.0),
+                        "activeMinutes" to item.optInt("activeMinutes", 0),
+                    ),
+                )
+            }
+            return result.sortedBy { it["date"] as String }
+        }
+
+        private fun ensureCurrentDay(prefs: SharedPreferences): Pair<String, Int>? {
+            synchronized(stateLock) {
+                val today = localDate()
+                val savedDay = prefs.getString("date", null)
+                if (savedDay == null) {
+                    prefs.edit().putString("date", today).commit()
+                    return null
+                }
+                if (savedDay == today) return null
+
+                val oldSteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
+                archiveDayLocked(prefs, savedDay, oldSteps)
+                if (oldSteps > 0) {
+                    enqueuePendingSyncLocked(prefs, savedDay, oldSteps)
+                }
+                prefs.edit()
+                    .putString("date", today)
+                    .putInt("today_steps", 0)
+                    .commit()
+                return savedDay to oldSteps
+            }
+        }
+
+        private fun archiveDayLocked(prefs: SharedPreferences, date: String, steps: Int) {
+            val heightCm = prefs.getFloat("height_cm", 170f).toDouble()
+            val weightKg = prefs.getFloat("weight_kg", 70f).toDouble()
+            val distM = calculateDistanceMeters(steps, heightCm)
+            val cal = calculateActiveCalories(distM / 1000.0, weightKg)
+            val activeMins = (steps / 100.0).roundToInt()
+
+            val historyObj = readJsonObject(prefs, KEY_DAILY_HISTORY)
+            val existing = historyObj.optJSONObject(date)
+            val bestSteps = max(existing?.optInt("steps", 0) ?: 0, steps)
+            val entry = JSONObject()
+                .put("date", date)
+                .put("steps", bestSteps)
+                .put("distanceMeters", calculateDistanceMeters(bestSteps, heightCm))
+                .put("activeCalories", calculateActiveCalories(calculateDistanceMeters(bestSteps, heightCm) / 1000.0, weightKg))
+                .put("activeMinutes", (bestSteps / 100.0).roundToInt())
+            historyObj.put(date, entry)
+
+            // Keep at most 60 days in native prefs
+            val sortedDates = mutableListOf<String>()
+            val keys = historyObj.keys()
+            while (keys.hasNext()) sortedDates.add(keys.next())
+            sortedDates.sort()
+            while (sortedDates.size > 60) {
+                historyObj.remove(sortedDates.removeAt(0))
+            }
+
+            prefs.edit().putString(KEY_DAILY_HISTORY, historyObj.toString()).commit()
+        }
+
+        private fun enqueuePendingSyncLocked(prefs: SharedPreferences, date: String, steps: Int) {
+            val pending = readJsonObject(prefs, KEY_PENDING_SYNC)
+            val existing = pending.optInt(date, 0)
+            pending.put(date, max(existing, steps))
+            prefs.edit().putString(KEY_PENDING_SYNC, pending.toString()).commit()
+        }
+
+        private fun readJsonObject(prefs: SharedPreferences, key: String): JSONObject {
+            val raw = prefs.getString(key, null) ?: return JSONObject()
+            return try {
+                JSONObject(raw)
+            } catch (_: Exception) {
+                JSONObject()
+            }
+        }
+
+        private fun calculateDistanceMeters(steps: Int, heightCm: Double): Double {
+            if (steps <= 0) return 0.0
+            val strideMeters = (heightCm * 0.415) / 100.0
+            return steps * strideMeters
+        }
+
+        private fun calculateActiveCalories(distanceKm: Double, weightKg: Double): Double {
+            if (distanceKm <= 0.0) return 0.0
+            return distanceKm * weightKg * 0.75
         }
 
         private fun localDate(): String =
@@ -80,22 +193,57 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        ensureCurrentDay(prefs)
         startForegroundCompat(buildNotification())
 
         when (intent?.action) {
             ACTION_START -> {
-                if (!prefs.getBoolean("initialized", false)) {
-                    prefs.edit()
-                        .putInt("today_steps", intent.getIntExtra("todaySteps", 0).coerceAtLeast(0))
-                        .putLong("last_raw_steps", intent.getIntExtra("lastRawSensorSteps", -1).toLong())
-                        .putString("date", intent.getStringExtra("lastDay").takeUnless { it.isNullOrBlank() } ?: localDate())
-                        .putInt("step_goal", intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1))
-                        .putBoolean("initialized", true)
-                        .commit()
+                synchronized(stateLock) {
+                    val today = localDate()
+                    val incomingTodaySteps = intent.getIntExtra("todaySteps", 0).coerceAtLeast(0)
+                    val incomingRaw = intent.getIntExtra("lastRawSensorSteps", -1).toLong()
+                    val incomingGoal = intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1)
+                    val incomingHeight = intent.getDoubleExtra("heightCm", 170.0).toFloat()
+                    val incomingWeight = intent.getDoubleExtra("weightKg", 70.0).toFloat()
+
+                    val editor = prefs.edit()
+                        .putFloat("height_cm", incomingHeight)
+                        .putFloat("weight_kg", incomingWeight)
+                        .putBoolean("tracking_enabled", true)
+
+                    if (!prefs.getBoolean("initialized", false)) {
+                        val incomingDay = intent.getStringExtra("lastDay").takeUnless { it.isNullOrBlank() } ?: today
+                        editor
+                            .putInt("today_steps", if (incomingDay == today) incomingTodaySteps else 0)
+                            .putLong("last_raw_steps", incomingRaw)
+                            .putString("date", today)
+                            .putInt("step_goal", incomingGoal)
+                            .putBoolean("initialized", true)
+                    } else {
+                        val currentTodaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
+                        if (incomingTodaySteps > currentTodaySteps) {
+                            editor.putInt("today_steps", incomingTodaySteps)
+                        }
+                        if (intent.hasExtra("stepGoal")) {
+                            editor.putInt("step_goal", incomingGoal)
+                        }
+                    }
+
+                    val baseUrl = intent.getStringExtra("baseUrl").orEmpty()
+                    if (baseUrl.isNotBlank()) {
+                        editor.putString("base_url", baseUrl.trimEnd('/'))
+                    }
+                    editor.commit()
                 }
-                val baseUrl = intent.getStringExtra("baseUrl").orEmpty()
-                if (baseUrl.isNotBlank()) prefs.edit().putString("base_url", baseUrl.trimEnd('/')).apply()
-                prefs.edit().putBoolean("tracking_enabled", true).apply()
+                updateNotification()
+                broadcastSnapshot()
+            }
+            ACTION_UPDATE_BIOMETRICS -> {
+                prefs.edit()
+                    .putFloat("height_cm", intent.getDoubleExtra("heightCm", 170.0).toFloat())
+                    .putFloat("weight_kg", intent.getDoubleExtra("weightKg", 70.0).toFloat())
+                    .apply()
+                updateNotification()
             }
             ACTION_UPDATE_CREDENTIALS -> {
                 val baseUrl = intent.getStringExtra("baseUrl").orEmpty()
@@ -108,12 +256,18 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                     intent.getStringExtra("refreshToken")?.let { TokenVault.encrypt(this, it) }
                         ?.let { prefs.edit().putString("refresh_token_enc", it).apply() }
                 }
-                syncExecutor.execute { syncCurrentDay() }
+                syncExecutor.execute { syncAllPendingAndToday() }
             }
             ACTION_SET_GOAL -> {
                 prefs.edit().putInt("step_goal", intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1)).apply()
                 updateNotification()
                 broadcastSnapshot()
+            }
+            ACTION_SYNC_NOW -> {
+                syncExecutor.execute {
+                    sensorManager?.flush(this)
+                    syncAllPendingAndToday()
+                }
             }
         }
 
@@ -153,6 +307,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             this,
             stepSensor,
             SensorManager.SENSOR_DELAY_NORMAL,
+            0,
             sensorHandler,
         ) == true
         prefs.edit()
@@ -167,36 +322,45 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type != Sensor.TYPE_STEP_COUNTER || event.values.isEmpty()) return
         val rawSteps = event.values[0].toLong().coerceAtLeast(0)
-        val today = localDate()
-        val savedDay = prefs.getString("date", today) ?: today
-        var todaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
-        val previousRaw = prefs.getLong("last_raw_steps", -1L)
 
-        if (savedDay != today) {
-            val oldSteps = todaySteps
-            syncExecutor.execute { postStepSummary(savedDay, oldSteps) }
-            // Count the first new-day sensor event from the prior checkpoint. This can
-            // include a step immediately before midnight if Android delayed the event.
-            todaySteps = if (previousRaw >= 0L && rawSteps >= previousRaw) {
-                (rawSteps - previousRaw).toInt()
+        var rolledOverDay: Pair<String, Int>? = null
+        synchronized(stateLock) {
+            val today = localDate()
+            val savedDay = prefs.getString("date", today) ?: today
+            var todaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
+            val previousRaw = prefs.getLong("last_raw_steps", -1L)
+
+            if (savedDay != today) {
+                archiveDayLocked(prefs, savedDay, todaySteps)
+                if (todaySteps > 0) {
+                    enqueuePendingSyncLocked(prefs, savedDay, todaySteps)
+                }
+                rolledOverDay = savedDay to todaySteps
+                todaySteps = if (previousRaw >= 0L && rawSteps >= previousRaw) {
+                    (rawSteps - previousRaw).toInt()
+                } else {
+                    rawSteps.toInt()
+                }
+            } else if (previousRaw < 0L) {
+                // First use: establish a baseline; don't mistake steps from before tracking began for today's steps.
+            } else if (rawSteps >= previousRaw) {
+                todaySteps += (rawSteps - previousRaw).toInt()
             } else {
-                rawSteps.toInt()
+                // The hardware counter resets on device reboot.
+                todaySteps += rawSteps.toInt()
             }
-        } else if (previousRaw < 0L) {
-            // First use: establish a baseline; don't mistake steps from before tracking began for today's steps.
-        } else if (rawSteps >= previousRaw) {
-            todaySteps += (rawSteps - previousRaw).toInt()
-        } else {
-            // The hardware counter resets on device reboot.
-            todaySteps += rawSteps.toInt()
+
+            prefs.edit()
+                .putString("date", today)
+                .putInt("today_steps", todaySteps)
+                .putLong("last_raw_steps", rawSteps)
+                .putBoolean("initialized", true)
+                .commit()
         }
 
-        prefs.edit()
-            .putString("date", today)
-            .putInt("today_steps", todaySteps)
-            .putLong("last_raw_steps", rawSteps)
-            .putBoolean("initialized", true)
-            .commit()
+        if (rolledOverDay != null) {
+            syncExecutor.execute { syncAllPendingAndToday() }
+        }
         updateNotification()
         broadcastSnapshot()
     }
@@ -207,28 +371,78 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         if (syncTaskStarted) return
         syncTaskStarted = true
         syncExecutor.scheduleAtFixedRate(
-            { syncCurrentDay() },
+            {
+                try {
+                    val rolled = ensureCurrentDay(prefs)
+                    if (rolled != null) {
+                        updateNotification()
+                        broadcastSnapshot()
+                    }
+                    if (isRegistered) {
+                        sensorManager?.flush(this)
+                    }
+                    syncAllPendingAndToday()
+                } catch (e: Exception) {
+                    Log.w("StepCounterService", "Periodic sync tick error", e)
+                }
+            },
             1,
-            5,
+            2,
             TimeUnit.MINUTES,
         )
     }
 
-    private fun syncCurrentDay() {
-        val date = prefs.getString("date", localDate()) ?: localDate()
-        val steps = prefs.getInt("today_steps", 0)
-        postStepSummary(date, steps)
+    private fun syncAllPendingAndToday() {
+        val pendingDates: Map<String, Int>
+        val todayDate: String
+        val todaySteps: Int
+        synchronized(stateLock) {
+            ensureCurrentDay(prefs)
+            val pendingObj = readJsonObject(prefs, KEY_PENDING_SYNC)
+            val map = mutableMapOf<String, Int>()
+            val keys = pendingObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                map[k] = pendingObj.optInt(k, 0)
+            }
+            pendingDates = map
+            todayDate = prefs.getString("date", localDate()) ?: localDate()
+            todaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
+        }
+
+        for ((date, steps) in pendingDates) {
+            if (postStepSummary(date, steps)) {
+                synchronized(stateLock) {
+                    val pendingObj = readJsonObject(prefs, KEY_PENDING_SYNC)
+                    pendingObj.remove(date)
+                    prefs.edit().putString(KEY_PENDING_SYNC, pendingObj.toString()).commit()
+                }
+            }
+        }
+
+        postStepSummary(todayDate, todaySteps)
     }
 
-    private fun postStepSummary(date: String, steps: Int) {
-        val baseUrl = prefs.getString("base_url", null) ?: return
-        var accessToken = prefs.getString("access_token_enc", null)?.let { TokenVault.decrypt(this, it) } ?: return
+    private fun postStepSummary(date: String, steps: Int): Boolean {
+        val baseUrl = prefs.getString("base_url", null) ?: return false
+        var accessToken = prefs.getString("access_token_enc", null)?.let { TokenVault.decrypt(this, it) } ?: return false
         val refreshToken = prefs.getString("refresh_token_enc", null)?.let { TokenVault.decrypt(this, it) }
 
-        try {
-            var response = request("$baseUrl/activity/sync", accessToken, JSONObject()
-                .put("date", date)
-                .put("steps", steps))
+        val heightCm = prefs.getFloat("height_cm", 170f).toDouble()
+        val weightKg = prefs.getFloat("weight_kg", 70f).toDouble()
+        val distanceMeters = calculateDistanceMeters(steps, heightCm)
+        val activeCalories = calculateActiveCalories(distanceMeters / 1000.0, weightKg)
+        val activeMinutes = (steps / 100.0).roundToInt()
+
+        val payload = JSONObject()
+            .put("date", date)
+            .put("steps", steps)
+            .put("distanceMeters", distanceMeters)
+            .put("activeCalories", activeCalories)
+            .put("activeMinutes", activeMinutes)
+
+        return try {
+            var response = request("$baseUrl/activity/sync", accessToken, payload)
             if (response.first == 401 && !refreshToken.isNullOrBlank()) {
                 val refreshResponse = request("$baseUrl/auth/refresh", null, JSONObject().put("refreshToken", refreshToken))
                 if (refreshResponse.first in 200..299) {
@@ -244,17 +458,19 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                             prefs.edit().putString("refresh_token_enc", it).apply()
                         }
                         accessToken = newAccess
-                        response = request("$baseUrl/activity/sync", accessToken, JSONObject()
-                            .put("date", date)
-                            .put("steps", steps))
+                        response = request("$baseUrl/activity/sync", accessToken, payload)
                     }
                 }
             }
             if (response.first !in 200..299) {
                 Log.w("StepCounterService", "Step sync failed with HTTP ${response.first}")
+                false
+            } else {
+                true
             }
         } catch (error: Exception) {
             Log.w("StepCounterService", "Step sync deferred until network is available", error)
+            false
         }
     }
 
@@ -293,14 +509,31 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     }
 
     private fun buildNotification(message: String? = null): Notification {
+        ensureCurrentDay(prefs)
         val steps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
         val goal = prefs.getInt("step_goal", 10000).coerceAtLeast(1)
+        val heightCm = prefs.getFloat("height_cm", 170f).toDouble()
+        val weightKg = prefs.getFloat("weight_kg", 70f).toDouble()
+        val distKm = calculateDistanceMeters(steps, heightCm) / 1000.0
+        val calories = calculateActiveCalories(distKm, weightKg).roundToInt()
         val percent = ((steps.toDouble() / goal) * 100).toInt().coerceIn(0, 100)
+
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        val contentIntent = launchIntent?.let {
+            PendingIntent.getActivity(
+                this,
+                0,
+                it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle(message ?: "👣 $steps steps today")
-            .setContentText("$percent% of your daily goal")
+            .setContentText("$percent% of goal • ${String.format(Locale.US, "%.2f", distKm)} km • $calories kcal")
             .setSubText("Step tracking is active")
+            .setContentIntent(contentIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -316,8 +549,28 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         sendBroadcast(Intent(ACTION_STEP_UPDATE).setPackage(packageName))
     }
 
+    private fun scheduleServiceRestart() {
+        if (!prefs.getBoolean("tracking_enabled", false)) return
+        val restartIntent = Intent(this, StepTrackingBootReceiver::class.java).apply {
+            action = StepTrackingBootReceiver.ACTION_RESTART_STEP_SERVICE
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            this,
+            9001,
+            restartIntent,
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        alarmManager?.setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + 2000L,
+            pendingIntent,
+        )
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Keep tracking when the user swipes the app away from the recent-apps screen.
+        scheduleServiceRestart()
         super.onTaskRemoved(rootIntent)
     }
 

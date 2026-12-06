@@ -13,6 +13,11 @@ export declare class UsersController {
             updatedAt: Date;
             dob: Date | null;
             heightCm: number | null;
+            currentWeightKg: number | null;
+            targetWeightKg: number | null;
+            activityLevel: string | null;
+            waistCm: number | null;
+            bodyFatPercent: number | null;
             gender: string | null;
             avatarUrl: string | null;
             profileFrame: string;

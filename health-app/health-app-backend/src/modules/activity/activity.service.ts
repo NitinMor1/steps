@@ -5,16 +5,47 @@ import { PrismaService } from '../../database/prisma.service';
 export class ActivityService {
   constructor(private prisma: PrismaService) {}
 
+  private toDateOnly(dateInput?: string | Date): Date {
+    if (dateInput instanceof Date) {
+      const y = dateInput.getFullYear();
+      const m = String(dateInput.getMonth() + 1).padStart(2, '0');
+      const d = String(dateInput.getDate()).padStart(2, '0');
+      return new Date(`${y}-${m}-${d}T00:00:00.000Z`);
+    }
+    if (typeof dateInput === 'string' && dateInput.trim().length > 0) {
+      const datePart = dateInput.trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+        return new Date(`${datePart}T00:00:00.000Z`);
+      }
+      const parsed = new Date(dateInput);
+      if (!Number.isNaN(parsed.getTime())) {
+        return this.toDateOnly(parsed);
+      }
+    }
+    return this.toDateOnly(new Date());
+  }
+
   async getToday(userId: string) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const existing = await this.prisma.activitySummary.findUnique({ where: { userId_date: { userId, date: today } } });
-    return existing ?? { steps: 5200, distanceMeters: 3800, activeCalories: 260, restingCalories: 1400, activeMinutes: 45 };
+    const today = this.toDateOnly();
+    const existing = await this.prisma.activitySummary.findUnique({
+      where: { userId_date: { userId, date: today } },
+    });
+    return (
+      existing ?? {
+        date: today,
+        steps: 0,
+        distanceMeters: 0,
+        activeCalories: 0,
+        restingCalories: 0,
+        activeMinutes: 0,
+      }
+    );
   }
 
   async getHistory(userId: string, from?: string, to?: string) {
-    const fromDate = from ? new Date(from) : new Date(Date.now() - 7 * 86400000);
-    const toDate = to ? new Date(to) : new Date();
+    const defaultFrom = new Date(Date.now() - 30 * 86400000);
+    const fromDate = from ? this.toDateOnly(from) : this.toDateOnly(defaultFrom);
+    const toDate = to ? this.toDateOnly(to) : this.toDateOnly();
     const records = await this.prisma.activitySummary.findMany({
       where: { userId, date: { gte: fromDate, lte: toDate } },
       orderBy: { date: 'asc' },
@@ -23,24 +54,48 @@ export class ActivityService {
   }
 
   async syncSummary(userId: string, data: any) {
-    const date = new Date(data.date || Date.now());
-    date.setHours(0, 0, 0, 0);
+    const date = this.toDateOnly(data.date);
+    const existing = await this.prisma.activitySummary.findUnique({
+      where: { userId_date: { userId, date } },
+    });
+
+    const incomingSteps =
+      data.steps !== undefined ? Math.max(0, Math.round(Number(data.steps))) : undefined;
+    const steps =
+      incomingSteps !== undefined
+        ? Math.max(existing?.steps ?? 0, incomingSteps)
+        : existing?.steps ?? 0;
+
+    const distanceMeters =
+      data.distanceMeters !== undefined
+        ? Math.max(existing?.distanceMeters ?? 0, Number(data.distanceMeters))
+        : existing?.distanceMeters ?? Math.round(steps * 0.76 * 100) / 100;
+
+    const activeCalories =
+      data.activeCalories !== undefined
+        ? Math.max(existing?.activeCalories ?? 0, Number(data.activeCalories))
+        : existing?.activeCalories ?? Math.round(steps * 0.04 * 10) / 10;
+
+    const activeMinutes =
+      data.activeMinutes !== undefined
+        ? Math.max(existing?.activeMinutes ?? 0, Math.round(Number(data.activeMinutes)))
+        : existing?.activeMinutes ?? Math.round(steps / 100);
+
     return this.prisma.activitySummary.upsert({
       where: { userId_date: { userId, date } },
       update: {
-        ...(data.steps !== undefined && { steps: Number(data.steps) }),
-        ...(data.distanceMeters !== undefined && { distanceMeters: Number(data.distanceMeters) }),
-        ...(data.activeCalories !== undefined && { activeCalories: Number(data.activeCalories) }),
-        ...(data.restingCalories !== undefined && { restingCalories: Number(data.restingCalories) }),
-        ...(data.activeMinutes !== undefined && { activeMinutes: Number(data.activeMinutes) }),
+        steps,
+        distanceMeters,
+        activeCalories,
+        activeMinutes,
       },
       create: {
         userId,
         date,
-        steps: data.steps ?? 0,
-        distanceMeters: data.distanceMeters ?? 0,
-        activeCalories: data.activeCalories ?? 0,
-        activeMinutes: data.activeMinutes ?? 0,
+        steps,
+        distanceMeters,
+        activeCalories,
+        activeMinutes,
       },
     });
   }

@@ -28,6 +28,12 @@ let ProfilesController = class ProfilesController {
     updateProfile(user, data) {
         return this.profilesService.updateProfile(user.id, data);
     }
+    getWeightRecords(user) {
+        return this.profilesService.getWeightRecords(user.id);
+    }
+    addWeightRecord(user, data) {
+        return this.profilesService.addWeightRecord(user.id, data);
+    }
     getPreferences(user) {
         return this.profilesService.getPreferences(user.id);
     }
@@ -51,6 +57,21 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], ProfilesController.prototype, "updateProfile", null);
+__decorate([
+    (0, common_1.Get)('weights'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], ProfilesController.prototype, "getWeightRecords", null);
+__decorate([
+    (0, common_1.Post)('weights'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], ProfilesController.prototype, "addWeightRecord", null);
 __decorate([
     (0, common_1.Get)('preferences'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

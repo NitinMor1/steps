@@ -114,6 +114,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
       final snapshot = await _stepTrackingChannel
           .invokeMapMethod<String, dynamic>('getSnapshot');
       if (snapshot != null) await _applyNativeSnapshot(snapshot);
+      await _mergeNativeDailyHistory();
       await _syncNativeCredentials();
       await _syncWithCloudOrLocal();
     } catch (error) {
@@ -242,6 +243,13 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
         return;
       }
 
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final notifStatus = await Permission.notification.status;
+        if (!notifStatus.isGranted) {
+          await Permission.notification.request();
+        }
+      }
+
       await NotificationService().init();
       _stepCountSubscription?.cancel();
       _stepCountSubscription = null;
@@ -260,12 +268,16 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
           'lastDay': prefs.getString(_kLastDayKey) ?? _getTodayDateString(),
           'stepGoal': state.stepGoal,
           'baseUrl': AppConstants.defaultBaseUrl,
+          'heightCm': _profile.heightCm,
+          'weightKg': _profile.weightKg,
         });
 
         final snapshot = await _stepTrackingChannel
             .invokeMapMethod<String, dynamic>('getSnapshot');
         if (snapshot != null) await _applyNativeSnapshot(snapshot);
+        await _mergeNativeDailyHistory();
         await _syncNativeCredentials();
+        await _restoreTodayFromBackendIfNeeded();
       } else {
         _stepCountSubscription = Pedometer.stepCountStream.listen(
           _queueStepCount,
@@ -276,6 +288,80 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
       }
     } catch (e) {
       state = state.copyWith(error: 'Failed to initialize step counter: $e', isTracking: false);
+    }
+  }
+
+  Future<void> _mergeNativeDailyHistory() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final rawList = await _stepTrackingChannel
+          .invokeListMethod<dynamic>('getDailyHistory');
+      if (rawList == null || rawList.isEmpty) return;
+
+      final local = await LocalHealthStorage.init();
+      final existingByDate = {
+        for (final item in local.getDailyHistory())
+          if (item['date'] != null) item['date'].toString(): item,
+      };
+
+      for (final item in rawList) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final date = map['date']?.toString();
+        final steps = (map['steps'] as num?)?.toInt() ?? 0;
+        if (date == null || date.isEmpty || steps <= 0) continue;
+
+        final prevSteps = (existingByDate[date]?['steps'] as num?)?.toInt() ?? 0;
+        if (steps >= prevSteps) {
+          final distM = (map['distanceMeters'] as num?)?.toDouble() ??
+              HealthCalculator.calculateDistanceMeters(steps, _profile);
+          final cal = (map['activeCalories'] as num?)?.toDouble() ??
+              HealthCalculator.calculateActiveCalories(steps, _profile);
+          final mins = (map['activeMinutes'] as num?)?.toInt() ??
+              HealthCalculator.calculateActiveMinutes(steps);
+          await local.archiveDailySummary(
+            date: date,
+            steps: steps,
+            distanceMeters: distM,
+            calories: cal,
+            activeMinutes: mins,
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Could not merge native daily history: $e');
+    }
+  }
+
+  Future<void> _restoreTodayFromBackendIfNeeded() async {
+    final user = _ref.read(authProvider).valueOrNull;
+    if (user == null || user.isGuest) return;
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.get('/activity/today');
+      final raw = response.data;
+      final data = (raw is Map && raw['data'] is Map)
+          ? Map<String, dynamic>.from(raw['data'] as Map)
+          : (raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{});
+      final backendSteps = (data['steps'] as num?)?.toInt() ?? 0;
+      if (backendSteps > state.todaySteps) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(_kSavedTodaySteps, backendSteps);
+        _updateCalculations(backendSteps);
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          await _stepTrackingChannel.invokeMethod<void>('startTracking', {
+            'todaySteps': backendSteps,
+            'lastRawSensorSteps': prefs.getInt(_kLastRawSensorSteps) ?? -1,
+            'lastDay': _getTodayDateString(),
+            'stepGoal': state.stepGoal,
+            'baseUrl': AppConstants.defaultBaseUrl,
+            'heightCm': _profile.heightCm,
+            'weightKg': _profile.weightKg,
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Could not restore today steps from backend: $e');
     }
   }
 
@@ -290,6 +376,12 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     final sensorAvailable = snapshot['sensorAvailable'] == true;
 
     final prefs = await SharedPreferences.getInstance();
+    final previousDate = prefs.getString(_kLastDayKey);
+    final previousSteps = prefs.getInt(_kSavedTodaySteps) ?? 0;
+    if (previousDate != null && previousDate != date && previousSteps > 0) {
+      await _archiveDay(previousDate, previousSteps);
+    }
+
     await prefs.setString(_kLastDayKey, date);
     await prefs.setInt(_kSavedTodaySteps, steps);
     if (rawSteps != null && rawSteps >= 0) {
@@ -304,6 +396,11 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
       );
     } else {
       state = state.copyWith(isTracking: sensorAvailable, clearError: true);
+    }
+
+    if (DateTime.now().difference(_lastSyncTime).inMinutes >= 2) {
+      _lastSyncTime = DateTime.now();
+      await _syncWithCloudOrLocal();
     }
   }
 
@@ -516,6 +613,15 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     await prefs.setInt(_kSavedAge, age);
     await prefs.setString(_kSavedGender, gender.name);
     _updateCalculations(state.todaySteps);
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _stepTrackingChannel.invokeMethod<void>('updateBiometrics', {
+          'heightCm': heightCm,
+          'weightKg': weightKg,
+        });
+      } catch (_) {}
+    }
   }
 
   @override
