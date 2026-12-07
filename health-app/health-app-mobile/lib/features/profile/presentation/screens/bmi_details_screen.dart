@@ -98,6 +98,13 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
                 const SizedBox(height: 18),
                 if (adult) _PersonalDetailsCard(profile: profile, bmi: bmi),
                 const SizedBox(height: 18),
+                _NextGenHealthInsightsCard(
+                  profile: profile,
+                  bmi: bmi,
+                  averageSteps: averageSteps,
+                  weights: weights,
+                ),
+                const SizedBox(height: 18),
                 _FitnessPlanCard(
                     profile: profile,
                     averageSteps: averageSteps,
@@ -530,6 +537,280 @@ class _PediatricBmiNotice extends StatelessWidget {
       );
 }
 
+class _NextGenHealthInsightsCard extends StatefulWidget {
+  final HealthProfile profile;
+  final double bmi;
+  final int averageSteps;
+  final List<WeightRecord> weights;
+  const _NextGenHealthInsightsCard({
+    required this.profile,
+    required this.bmi,
+    required this.averageSteps,
+    required this.weights,
+  });
+
+  @override
+  State<_NextGenHealthInsightsCard> createState() =>
+      _NextGenHealthInsightsCardState();
+}
+
+class _NextGenHealthInsightsCardState
+    extends State<_NextGenHealthInsightsCard> {
+  late double _simulatedWeight;
+
+  @override
+  void initState() {
+    super.initState();
+    _simulatedWeight = widget.profile.currentWeightKg;
+  }
+
+  @override
+  void didUpdateWidget(covariant _NextGenHealthInsightsCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile.currentWeightKg != widget.profile.currentWeightKg) {
+      _simulatedWeight = widget.profile.currentWeightKg;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.profile;
+    final age = p.age ?? 25;
+    final bmrBase = 10 * p.currentWeightKg + 6.25 * p.heightCm - 5 * age;
+    final bmr = p.gender == UserGender.female ? bmrBase - 161 : bmrBase + 5;
+    final activityFactor = switch (p.activityLevel) {
+      ActivityLevel.sedentary => 1.2,
+      ActivityLevel.lightlyActive => 1.375,
+      ActivityLevel.moderatelyActive => 1.55,
+      ActivityLevel.veryActive => 1.725,
+    };
+    final tdee = (bmr * activityFactor).round();
+    final deltaKg = p.currentWeightKg - p.targetWeightKg;
+    final recommendedCalories = deltaKg > 0.5
+        ? (tdee - 350).clamp(1200, 4000)
+        : deltaKg < -0.5
+            ? (tdee + 300).clamp(1200, 4500)
+            : tdee;
+    final hydrationLiters = ((p.currentWeightKg * 0.033)).toStringAsFixed(1);
+    final weeksToGoal = (deltaKg.abs() / 0.5).ceil();
+
+    final simBmi = p.heightCm > 0
+        ? _simulatedWeight / ((p.heightCm / 100) * (p.heightCm / 100))
+        : 0.0;
+    final simCategory = AdultBmiCategory.fromValue(simBmi);
+
+    final String trendText;
+    if (widget.weights.length >= 2) {
+      final change =
+          widget.weights.last.weightKg - widget.weights.first.weightKg;
+      final sign = change >= 0 ? '+' : '';
+      trendText = '$sign${change.toStringAsFixed(1)} kg logged trend';
+    } else {
+      trendText = 'Log 2+ weigh-ins to unlock trend';
+    }
+
+    final double? waistRatio =
+        p.waistCm != null && p.heightCm > 0 ? p.waistCm! / p.heightCm : null;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF28233C), Color(0xFF1F222C)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _purple.withOpacity(0.28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: _purple.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.auto_awesome_rounded,
+                    color: Color(0xFFD2BEFF), size: 20),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Next-gen health insights',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700)),
+                    SizedBox(height: 2),
+                    Text('Dynamic metabolic & trajectory intelligence',
+                        style: TextStyle(color: _muted, fontSize: 11.5)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _InsightMetricTile(
+                  label: 'DAILY ENERGY',
+                  value: '$recommendedCalories kcal',
+                  sub: 'TDEE $tdee kcal',
+                  tint: const Color(0xFFFF9A67),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InsightMetricTile(
+                  label: 'HYDRATION',
+                  value: '$hydrationLiters L/day',
+                  sub: 'Based on weight',
+                  tint: const Color(0xFF58B7FF),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _InsightMetricTile(
+                  label: 'GOAL ETA',
+                  value: deltaKg.abs() < 0.4
+                      ? 'At target!'
+                      : '~$weeksToGoal wks',
+                  sub: deltaKg.abs() < 0.4
+                      ? 'Maintain pace'
+                      : '${deltaKg.abs().toStringAsFixed(1)} kg to goal',
+                  tint: const Color(0xFF61D6AB),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InsightMetricTile(
+                  label: waistRatio != null ? 'WAIST / HEIGHT' : 'ACTIVITY',
+                  value: waistRatio != null
+                      ? waistRatio.toStringAsFixed(2)
+                      : '${_formatSteps(widget.averageSteps)}/d',
+                  sub: waistRatio != null
+                      ? (waistRatio < 0.5 ? 'Optimal (<0.50)' : 'Focus zone')
+                      : trendText,
+                  tint: _purple,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.04),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withOpacity(0.06)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text('Interactive BMI simulator',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    Text(
+                      '${_simulatedWeight.toStringAsFixed(1)} kg → BMI ${simBmi.toStringAsFixed(1)}',
+                      style: const TextStyle(
+                          color: Color(0xFFC9B4FF),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Projected category: ${simCategory.label}',
+                  style: const TextStyle(color: _muted, fontSize: 11),
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: _purple,
+                    inactiveTrackColor: Colors.white12,
+                    thumbColor: Colors.white,
+                    trackHeight: 4,
+                  ),
+                  child: Slider(
+                    value: _simulatedWeight.clamp(35, 180),
+                    min: 35,
+                    max: 180,
+                    onChanged: (v) => setState(() => _simulatedWeight = v),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InsightMetricTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final String sub;
+  final Color tint;
+  const _InsightMetricTile({
+    required this.label,
+    required this.value,
+    required this.sub,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.04),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: tint.withOpacity(0.22)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label,
+                style: TextStyle(
+                    color: tint,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7)),
+            const SizedBox(height: 5),
+            Text(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _muted, fontSize: 10.5)),
+          ],
+        ),
+      );
+}
+
 class _PersonalDetailsCard extends StatelessWidget {
   final HealthProfile profile;
   final double bmi;
@@ -548,7 +829,7 @@ class _PersonalDetailsCard extends StatelessWidget {
               value: '${bmi.toStringAsFixed(1)} · ${category.label}'),
           _DetailRow(
               label: 'Height',
-              value: '${profile.heightCm.toStringAsFixed(1)} cm'),
+              value: profile.formattedHeight),
           _DetailRow(
               label: 'Current weight',
               value: '${profile.currentWeightKg.toStringAsFixed(1)} kg'),

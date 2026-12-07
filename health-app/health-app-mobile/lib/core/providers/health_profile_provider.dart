@@ -97,6 +97,7 @@ class HealthProfileNotifier extends StateNotifier<AsyncValue<HealthProfile>> {
       name: prefs.getString('profile_name') ?? user?.name ?? 'Your profile',
       dateOfBirth: dob,
       heightCm: prefs.getDouble('user_height_cm') ?? tracked.heightCm,
+      heightUnit: prefs.getString('user_height_unit') ?? 'cm',
       currentWeightKg: prefs.getDouble('user_weight_kg') ?? tracked.weightKg,
       targetWeightKg: prefs.getDouble('target_weight_kg') ??
           prefs.getDouble('user_weight_kg') ??
@@ -228,6 +229,7 @@ class HealthProfileNotifier extends StateNotifier<AsyncValue<HealthProfile>> {
       await prefs.setInt('user_age', profile.age ?? 28);
     }
     await prefs.setDouble('user_height_cm', profile.heightCm);
+    await prefs.setString('user_height_unit', profile.heightUnit);
     await prefs.setDouble('user_weight_kg', profile.currentWeightKg);
     await prefs.setDouble('target_weight_kg', profile.targetWeightKg);
     await prefs.setString('user_gender', profile.gender.name);

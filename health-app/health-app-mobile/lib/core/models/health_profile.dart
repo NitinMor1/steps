@@ -32,6 +32,7 @@ class HealthProfile {
   final String name;
   final DateTime? dateOfBirth;
   final double heightCm;
+  final String heightUnit;
   final double currentWeightKg;
   final double targetWeightKg;
   final UserGender gender;
@@ -44,6 +45,7 @@ class HealthProfile {
     required this.name,
     required this.dateOfBirth,
     required this.heightCm,
+    this.heightUnit = 'cm',
     required this.currentWeightKg,
     required this.targetWeightKg,
     required this.gender,
@@ -63,6 +65,23 @@ class HealthProfile {
     return years;
   }
 
+  String get formattedHeight {
+    if (heightUnit == 'ft') {
+      final totalInches = (heightCm / 2.54).round();
+      final feet = totalInches ~/ 12;
+      final inches = totalInches % 12;
+      return "$feet'$inches\" (${(heightCm / 30.48).toStringAsFixed(1)} ft)";
+    }
+    return '${heightCm.toStringAsFixed(0)} cm';
+  }
+
+  String get shortFormattedHeight {
+    if (heightUnit == 'ft') {
+      return '${(heightCm / 30.48).toStringAsFixed(1)} ft';
+    }
+    return '${heightCm.toStringAsFixed(0)} cm';
+  }
+
   BiometricProfile get biometric => BiometricProfile(
         heightCm: heightCm,
         weightKg: currentWeightKg,
@@ -74,6 +93,7 @@ class HealthProfile {
     String? name,
     DateTime? dateOfBirth,
     double? heightCm,
+    String? heightUnit,
     double? currentWeightKg,
     double? targetWeightKg,
     UserGender? gender,
@@ -88,6 +108,7 @@ class HealthProfile {
         name: name ?? this.name,
         dateOfBirth: dateOfBirth ?? this.dateOfBirth,
         heightCm: heightCm ?? this.heightCm,
+        heightUnit: heightUnit ?? this.heightUnit,
         currentWeightKg: currentWeightKg ?? this.currentWeightKg,
         targetWeightKg: targetWeightKg ?? this.targetWeightKg,
         gender: gender ?? this.gender,
@@ -133,6 +154,7 @@ class HealthProfile {
           : fallbackName,
       dateOfBirth: dob,
       heightCm: number('heightCm', fallback.heightCm),
+      heightUnit: map['heightUnit']?.toString() ?? fallback.heightUnit,
       currentWeightKg: number('currentWeightKg', fallback.currentWeightKg),
       targetWeightKg: number('targetWeightKg', fallback.targetWeightKg),
       gender: gender,

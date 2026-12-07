@@ -24,7 +24,28 @@ export declare class AuthController {
         user: {
             id: string;
             email: string;
+            name: string;
+            avatarUrl: string;
         };
+        profile: {
+            id: string;
+            name: string;
+            createdAt: Date;
+            title: string;
+            updatedAt: Date;
+            dob: Date | null;
+            heightCm: number | null;
+            currentWeightKg: number | null;
+            targetWeightKg: number | null;
+            activityLevel: string | null;
+            waistCm: number | null;
+            bodyFatPercent: number | null;
+            gender: string | null;
+            avatarUrl: string | null;
+            profileFrame: string;
+            userId: string;
+        };
+        onboardingCompleted: boolean;
     }>;
     googleAuth(dto: GoogleAuthDto): Promise<{
         guestId: string;
@@ -37,6 +58,8 @@ export declare class AuthController {
             name: any;
             avatarUrl: any;
         };
+        profile: any;
+        onboardingCompleted: boolean;
     }>;
     refresh(dto: RefreshTokenDto): Promise<{
         accessToken: string;

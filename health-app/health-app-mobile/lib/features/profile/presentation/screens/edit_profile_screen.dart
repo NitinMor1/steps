@@ -50,14 +50,20 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   late DateTime? _dob;
   late UserGender _gender;
   late ActivityLevel _activityLevel;
+  late String _heightUnit;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     final profile = widget.profile;
+    _heightUnit = profile.heightUnit;
     _name = TextEditingController(text: profile.name);
-    _height = TextEditingController(text: profile.heightCm.toStringAsFixed(0));
+    _height = TextEditingController(
+      text: _heightUnit == 'ft'
+          ? (profile.heightCm / 30.48).toStringAsFixed(1)
+          : profile.heightCm.toStringAsFixed(0),
+    );
     _weight =
         TextEditingController(text: profile.currentWeightKg.toStringAsFixed(1));
     _target =
@@ -110,15 +116,9 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
             _section('Body measurements',
                 'Update these whenever your measurements change.'),
             const SizedBox(height: 16),
-            Row(children: [
-              Expanded(
-                  child: _numericField(_height, 'Height', 'cm',
-                      min: 80, max: 250)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: _numericField(_weight, 'Current weight', 'kg',
-                      min: 20, max: 500))
-            ]),
+            _heightFieldWithUnit(),
+            const SizedBox(height: 12),
+            _numericField(_weight, 'Current weight', 'kg', min: 20, max: 500),
             const SizedBox(height: 12),
             _numericField(_target, 'Target weight', 'kg', min: 20, max: 500),
             const SizedBox(height: 12),
@@ -225,6 +225,72 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
         ),
       );
 
+  void _switchHeightUnit(String unit) {
+    if (unit == _heightUnit) return;
+    final current = double.tryParse(_height.text.trim());
+    setState(() {
+      _heightUnit = unit;
+      if (current != null) {
+        if (unit == 'ft') {
+          _height.text = (current / 30.48).toStringAsFixed(1);
+        } else {
+          _height.text = (current * 30.48).toStringAsFixed(0);
+        }
+      }
+    });
+  }
+
+  Widget _heightFieldWithUnit() => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _numericField(
+              _height,
+              'Height',
+              _heightUnit,
+              min: _heightUnit == 'ft' ? 2.6 : 80,
+              max: _heightUnit == 'ft' ? 8.2 : 250,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            height: 56,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: ['cm', 'ft'].map((unit) {
+                final selected = _heightUnit == unit;
+                return GestureDetector(
+                  onTap: () => _switchHeightUnit(unit),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? _purple : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      unit,
+                      style: TextStyle(
+                        color: selected ? Colors.white : _muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      );
+
   Widget _numericField(
           TextEditingController controller, String label, String unit,
           {required double min, required double max, bool optional = false}) =>
@@ -319,10 +385,13 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
       return;
     }
     setState(() => _saving = true);
+    final rawHeight = double.parse(_height.text.trim());
+    final heightInCm = _heightUnit == 'ft' ? rawHeight * 30.48 : rawHeight;
     final updated = widget.profile.copyWith(
       name: _name.text.trim(),
       dateOfBirth: _dob,
-      heightCm: double.parse(_height.text),
+      heightCm: heightInCm,
+      heightUnit: _heightUnit,
       currentWeightKg: double.parse(_weight.text),
       targetWeightKg: double.parse(_target.text),
       gender: _gender,

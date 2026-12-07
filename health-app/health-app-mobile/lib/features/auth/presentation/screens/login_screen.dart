@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/providers/auth_provider.dart';
+import '../../../../core/services/health_calculator.dart';
+import '../../../../core/services/step_tracker_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -40,11 +42,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   // ── Route after auth based on onboarding completion ───────────────────────
-  Future<void> _navigateAfterAuth() async {
+  Future<void> _navigateAfterAuth({Map<String, dynamic>? authData}) async {
     final prefs = await SharedPreferences.getInstance();
     final user = ref.read(authProvider).valueOrNull;
     final userKey = user != null ? 'has_completed_onboarding_${user.id}' : 'has_completed_onboarding';
-    final hasCompleted = prefs.getBool(userKey) ?? false;
+    bool hasCompleted = prefs.getBool(userKey) ?? false;
+
+    if (user != null && !user.isGuest) {
+      Map<String, dynamic>? profile;
+      if (authData?['profile'] is Map) {
+        profile = Map<String, dynamic>.from(authData!['profile'] as Map);
+      } else if (!hasCompleted) {
+        try {
+          final dio = ref.read(dioProvider);
+          final res = await dio.get('/users/me/profile');
+          final extracted = _extractData(res.data);
+          if (extracted.isNotEmpty) profile = extracted;
+        } catch (_) {}
+      }
+
+      if (profile != null &&
+          profile['gender'] != null &&
+          profile['heightCm'] != null &&
+          profile['dob'] != null) {
+        final dob = DateTime.tryParse(profile['dob'].toString());
+        final age = dob != null ? (DateTime.now().year - dob.year).clamp(13, 100) : 25;
+        final heightCm = (profile['heightCm'] as num).toDouble();
+        final weightKg = (profile['currentWeightKg'] as num?)?.toDouble() ?? 70.0;
+        final gender = profile['gender'].toString().toUpperCase() == 'FEMALE'
+            ? UserGender.female
+            : UserGender.male;
+
+        await ref.read(stepTrackerProvider.notifier).updateBiometrics(
+              heightCm: heightCm,
+              weightKg: weightKg,
+              age: age,
+              gender: gender,
+            );
+
+        try {
+          final dio = ref.read(dioProvider);
+          final goalsRes = await dio.get('/goals');
+          final rawGoals = goalsRes.data is Map ? goalsRes.data['data'] : goalsRes.data;
+          if (rawGoals is List) {
+            for (final g in rawGoals) {
+              if (g is Map && g['metric'] == 'STEPS' && g['targetValue'] != null) {
+                await ref.read(stepTrackerProvider.notifier).setStepGoal((g['targetValue'] as num).toInt());
+                break;
+              }
+            }
+          }
+        } catch (_) {}
+
+        hasCompleted = true;
+        await prefs.setBool(userKey, true);
+        await prefs.setBool('has_completed_onboarding', true);
+      } else if (authData?['onboardingCompleted'] == true) {
+        hasCompleted = true;
+        await prefs.setBool(userKey, true);
+        await prefs.setBool('has_completed_onboarding', true);
+      }
+    }
+
     if (mounted) {
       if (!hasCompleted) {
         context.go('/onboarding');
@@ -58,8 +117,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _loginWithApple() async {
     setState(() => _loading = true);
     try {
-      final appleUser = {
-        'id': 'apple_${DateTime.now().millisecondsSinceEpoch}',
+      const appleUser = {
+        'id': 'apple_demo_user',
         'name': 'Apple Athlete',
         'email': 'apple.athlete@icloud.com',
       };
@@ -92,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             refreshToken: data['refreshToken']?.toString() ?? '',
             userJson: Map<String, dynamic>.from(data['user'] as Map? ?? data),
           );
-      await _navigateAfterAuth();
+      await _navigateAfterAuth(authData: data);
     } on DioException catch (e) {
       _showError(_parseError(e));
     } catch (_) {
@@ -199,7 +258,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final currentUser = ref.read(authProvider).valueOrNull;
       final guestId = (currentUser != null && currentUser.isGuest) ? currentUser.id : null;
 
+      Map<String, dynamic>? googleAuthData;
       bool backendSuccess = false;
+      bool networkUnreachable = false;
       if (idToken != null && idToken.isNotEmpty) {
         try {
           final dio = ref.read(dioProvider);
@@ -210,28 +271,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           });
 
           final data = _extractData(response.data);
+          googleAuthData = data;
+          final backendAccessToken = data['accessToken']?.toString() ?? '';
+          final backendRefreshToken = data['refreshToken']?.toString() ?? '';
+          if (backendAccessToken.isEmpty || backendRefreshToken.isEmpty) {
+            throw Exception('Backend did not return valid auth tokens.');
+          }
+
           print('💾 Storing backend JWT access & refresh tokens locally...');
           await ref.read(authProvider.notifier).loginWithGoogle(
-                accessToken: data['accessToken']?.toString() ?? '',
-                refreshToken: data['refreshToken']?.toString() ?? '',
+                accessToken: backendAccessToken,
+                refreshToken: backendRefreshToken,
                 userJson: Map<String, dynamic>.from(data['user'] as Map? ?? data),
               );
           backendSuccess = true;
         } on DioException catch (dioErr) {
           print('⚠️ Backend /auth/google DioException: ${dioErr.message}');
           print('   Response: ${dioErr.response?.data}');
+          final isOffline = dioErr.type == DioExceptionType.connectionError ||
+              dioErr.type == DioExceptionType.connectionTimeout ||
+              dioErr.type == DioExceptionType.receiveTimeout ||
+              dioErr.type == DioExceptionType.sendTimeout;
+          if (!isOffline) {
+            _showError(_parseError(dioErr));
+            return;
+          }
+          networkUnreachable = true;
         } catch (e) {
           print('⚠️ Backend call error: $e');
+          _showError('Google Sign-In failed: $e');
+          return;
         }
+      } else {
+        networkUnreachable = true;
       }
 
-      // If backend was unreachable (server offline or network difference),
-      // authenticate user locally with their verified Google identity so they aren't blocked!
-      if (!backendSuccess) {
-        print('💾 Authenticating with Google profile locally...');
+      // Only fall back to local-only Google profile if backend was unreachable.
+      // Never store Google's idToken/accessToken as backend JWTs.
+      if (!backendSuccess && networkUnreachable) {
+        print('💾 Backend unreachable. Authenticating with Google profile locally...');
         await ref.read(authProvider.notifier).loginWithGoogle(
-              accessToken: idToken ?? accessToken ?? 'google_auth_token_${account.id}',
-              refreshToken: accessToken ?? 'google_auth_refresh',
+              accessToken: '',
+              refreshToken: '',
               userJson: {
                 'id': account.id,
                 'name': account.displayName ?? 'Google Athlete',
@@ -243,7 +324,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       print('🎉 Google Login complete! Proceeding to next screen...');
       print('===========================================================');
-      await _navigateAfterAuth();
+      await _navigateAfterAuth(authData: googleAuthData);
     } catch (e, stack) {
       print('❌ Exception during Google Sign-In: $e');
       print('StackTrace: $stack');

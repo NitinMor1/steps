@@ -54,6 +54,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: '/auth/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(
           path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(
+          path: '/profile/edit',
+          builder: (_, __) => const EditProfileScreen()),
+      GoRoute(
+          path: '/profile/bmi',
+          builder: (_, __) => const BmiDetailsScreen()),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [
@@ -67,12 +73,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
               path: '/activity', builder: (_, __) => const ActivityScreen()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
-          GoRoute(
-              path: '/profile/edit',
-              builder: (_, __) => const EditProfileScreen()),
-          GoRoute(
-              path: '/profile/bmi',
-              builder: (_, __) => const BmiDetailsScreen()),
         ],
       ),
     ],

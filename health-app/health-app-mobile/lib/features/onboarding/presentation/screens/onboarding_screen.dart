@@ -142,9 +142,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _completeOnboarding() async {
     setState(() => _showAllSetDialog = true);
+    await Future.delayed(const Duration(seconds: 2));
+    if (mounted && !_isSaving) {
+      await _saveAndGoHome();
+    }
   }
 
   Future<void> _saveAndGoHome() async {
+    if (_isSaving) return;
     setState(() => _isSaving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -153,6 +158,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         await prefs.setBool('has_completed_onboarding_${user.id}', true);
       }
       await prefs.setBool('has_completed_onboarding', true);
+      await prefs.setString('user_height_unit', _heightUnit);
 
       // Compute canonical values
       final double heightInCm = _heightUnit == 'ft'
@@ -187,6 +193,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           await dio.patch('/users/me/profile', data: {
             'gender': _selectedGender.toUpperCase(),
             'heightCm': heightInCm,
+            'currentWeightKg': weightInKg,
             'dob': dob,
           });
 

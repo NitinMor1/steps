@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -49,14 +50,30 @@ export class AuthService {
 
   // ── Email Login ─────────────────────────────────────────────────────────
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      include: { profile: true },
+    });
     if (!user || !user.passwordHash) throw new UnauthorizedException('Invalid email or password');
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid email or password');
 
     const tokens = await this.generateTokens(user.id, user.email);
-    return { user: { id: user.id, email: user.email }, ...tokens };
+    const onboardingCompleted = Boolean(
+      user.profile?.gender && user.profile?.heightCm && user.profile?.dob,
+    );
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.profile?.name ?? user.email,
+        avatarUrl: user.profile?.avatarUrl ?? null,
+      },
+      profile: user.profile ?? null,
+      onboardingCompleted,
+      ...tokens,
+    };
   }
 
   // ── Google Sign-In / Sign-Up ────────────────────────────────────────────
@@ -131,13 +148,19 @@ export class AuthService {
     }
 
     const tokens = await this.generateTokens(user.id, user.email);
+    const profile = (user as any).profile ?? null;
+    const onboardingCompleted = Boolean(
+      profile?.gender && profile?.heightCm && profile?.dob,
+    );
     return {
       user: {
         id: user.id,
         email: user.email,
-        name: (user as any).profile?.name ?? name,
-        avatarUrl: (user as any).profile?.avatarUrl ?? picture,
+        name: profile?.name ?? name,
+        avatarUrl: profile?.avatarUrl ?? picture,
       },
+      profile,
+      onboardingCompleted,
       ...tokens,
       guestId: dto.guestId,
     };
@@ -145,12 +168,24 @@ export class AuthService {
 
   // ── Token refresh ───────────────────────────────────────────────────────
   async refreshTokens(refreshToken: string) {
-    const stored = await this.prisma.refreshToken.findUnique({ where: { token: refreshToken } });
-    if (!stored || stored.isRevoked || stored.expiresAt < new Date()) {
+    const stored = await this.prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
+      include: { user: { select: { email: true, isActive: true } } },
+    });
+    if (!stored || stored.isRevoked || stored.expiresAt < new Date() || !stored.user?.isActive) {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
-    await this.prisma.refreshToken.update({ where: { id: stored.id }, data: { isRevoked: true } });
-    return this.generateTokens(stored.userId, null);
+
+    // Atomic revocation prevents concurrent refresh calls from reusing the same token
+    const revoked = await this.prisma.refreshToken.updateMany({
+      where: { id: stored.id, isRevoked: false },
+      data: { isRevoked: true },
+    });
+    if (revoked.count === 0) {
+      throw new UnauthorizedException('Refresh token already used');
+    }
+
+    return this.generateTokens(stored.userId, stored.user.email);
   }
 
   // ── Logout ──────────────────────────────────────────────────────────────
@@ -164,16 +199,21 @@ export class AuthService {
 
   // ── Token generation ────────────────────────────────────────────────────
   private async generateTokens(userId: string, email: string | null) {
-    const payload = { sub: userId, email };
-    const accessToken = this.jwtService.sign(payload, {
-      secret: this.configService.get('JWT_ACCESS_SECRET', 'default_jwt_secret_key_123'),
-      expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '15m'),
-    });
+    const accessToken = this.jwtService.sign(
+      { sub: userId, email, jti: randomUUID() },
+      {
+        secret: this.configService.get('JWT_ACCESS_SECRET', 'default_jwt_secret_key_123'),
+        expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '15m'),
+      },
+    );
 
-    const refreshToken = this.jwtService.sign(payload, {
-      secret: this.configService.get('JWT_REFRESH_SECRET', 'default_jwt_refresh_key_123'),
-      expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_IN', '30d'),
-    });
+    const refreshToken = this.jwtService.sign(
+      { sub: userId, email, jti: randomUUID() },
+      {
+        secret: this.configService.get('JWT_REFRESH_SECRET', 'default_jwt_refresh_key_123'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_IN', '30d'),
+      },
+    );
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30);

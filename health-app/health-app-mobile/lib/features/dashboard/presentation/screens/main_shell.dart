@@ -20,13 +20,18 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(stepTrackerProvider);
+    final location = GoRouterState.of(context).matchedLocation;
+    final hideBottomBar =
+        location == '/profile/edit' || location == '/profile/bmi';
     final index = _currentIndex(context);
 
     return Scaffold(
-      extendBody: true,
+      extendBody: !hideBottomBar,
       backgroundColor: const Color(0xFF181A20),
       body: child,
-      bottomNavigationBar: _FloatingGlassNavBar(
+      bottomNavigationBar: hideBottomBar
+          ? null
+          : _FloatingGlassNavBar(
         selectedIndex: index,
         onTap: (i) {
           switch (i) {

@@ -2,6 +2,7 @@ import { PrismaService } from '../../database/prisma.service';
 export declare class GamificationService {
     private prisma;
     constructor(prisma: PrismaService);
+    private computeActivityMetrics;
     getUserStats(userId: string): Promise<{
         title: string;
         profileFrame: string;

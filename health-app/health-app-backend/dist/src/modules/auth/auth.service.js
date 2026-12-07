@@ -16,6 +16,7 @@ const jwt_1 = require("@nestjs/jwt");
 const config_1 = require("@nestjs/config");
 const prisma_service_1 = require("../../database/prisma.service");
 const bcrypt = require("bcrypt");
+const crypto_1 = require("crypto");
 const google_auth_library_1 = require("google-auth-library");
 let AuthService = AuthService_1 = class AuthService {
     constructor(prisma, jwtService, configService) {
@@ -47,14 +48,28 @@ let AuthService = AuthService_1 = class AuthService {
         };
     }
     async login(dto) {
-        const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+        const user = await this.prisma.user.findUnique({
+            where: { email: dto.email },
+            include: { profile: true },
+        });
         if (!user || !user.passwordHash)
             throw new common_1.UnauthorizedException('Invalid email or password');
         const valid = await bcrypt.compare(dto.password, user.passwordHash);
         if (!valid)
             throw new common_1.UnauthorizedException('Invalid email or password');
         const tokens = await this.generateTokens(user.id, user.email);
-        return { user: { id: user.id, email: user.email }, ...tokens };
+        const onboardingCompleted = Boolean(user.profile?.gender && user.profile?.heightCm && user.profile?.dob);
+        return {
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.profile?.name ?? user.email,
+                avatarUrl: user.profile?.avatarUrl ?? null,
+            },
+            profile: user.profile ?? null,
+            onboardingCompleted,
+            ...tokens,
+        };
     }
     async googleAuth(dto) {
         this.logger.log(`📥 Received Google Auth request (guestId: ${dto.guestId || 'none'})`);
@@ -121,24 +136,37 @@ let AuthService = AuthService_1 = class AuthService {
             }
         }
         const tokens = await this.generateTokens(user.id, user.email);
+        const profile = user.profile ?? null;
+        const onboardingCompleted = Boolean(profile?.gender && profile?.heightCm && profile?.dob);
         return {
             user: {
                 id: user.id,
                 email: user.email,
-                name: user.profile?.name ?? name,
-                avatarUrl: user.profile?.avatarUrl ?? picture,
+                name: profile?.name ?? name,
+                avatarUrl: profile?.avatarUrl ?? picture,
             },
+            profile,
+            onboardingCompleted,
             ...tokens,
             guestId: dto.guestId,
         };
     }
     async refreshTokens(refreshToken) {
-        const stored = await this.prisma.refreshToken.findUnique({ where: { token: refreshToken } });
-        if (!stored || stored.isRevoked || stored.expiresAt < new Date()) {
+        const stored = await this.prisma.refreshToken.findUnique({
+            where: { token: refreshToken },
+            include: { user: { select: { email: true, isActive: true } } },
+        });
+        if (!stored || stored.isRevoked || stored.expiresAt < new Date() || !stored.user?.isActive) {
             throw new common_1.UnauthorizedException('Invalid or expired refresh token');
         }
-        await this.prisma.refreshToken.update({ where: { id: stored.id }, data: { isRevoked: true } });
-        return this.generateTokens(stored.userId, null);
+        const revoked = await this.prisma.refreshToken.updateMany({
+            where: { id: stored.id, isRevoked: false },
+            data: { isRevoked: true },
+        });
+        if (revoked.count === 0) {
+            throw new common_1.UnauthorizedException('Refresh token already used');
+        }
+        return this.generateTokens(stored.userId, stored.user.email);
     }
     async logout(refreshToken) {
         await this.prisma.refreshToken.updateMany({
@@ -148,12 +176,11 @@ let AuthService = AuthService_1 = class AuthService {
         return { message: 'Logged out successfully' };
     }
     async generateTokens(userId, email) {
-        const payload = { sub: userId, email };
-        const accessToken = this.jwtService.sign(payload, {
+        const accessToken = this.jwtService.sign({ sub: userId, email, jti: (0, crypto_1.randomUUID)() }, {
             secret: this.configService.get('JWT_ACCESS_SECRET', 'default_jwt_secret_key_123'),
             expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '15m'),
         });
-        const refreshToken = this.jwtService.sign(payload, {
+        const refreshToken = this.jwtService.sign({ sub: userId, email, jti: (0, crypto_1.randomUUID)() }, {
             secret: this.configService.get('JWT_REFRESH_SECRET', 'default_jwt_refresh_key_123'),
             expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_IN', '30d'),
         });
