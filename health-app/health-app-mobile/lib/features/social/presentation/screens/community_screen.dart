@@ -6,8 +6,9 @@ import '../../../../core/providers/social_provider.dart';
 
 const _bg = Color(0xFF181A20);
 const _card = Color(0xFF22242D);
-const _green = Color(0xFF00E676);
+const _green = Color(0xFF00E5A3);
 const _purple = Color(0xFF9B6DFF);
+const _purpleLight = Color(0xFFB892FF);
 const _gold = Color(0xFFFFD700);
 const _muted = Color(0xFF9E9EAA);
 
@@ -63,54 +64,146 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     );
     final friendsAsync = ref.watch(friendsProvider);
     final requestsAsync = ref.watch(friendRequestsProvider);
+    final pendingCount = requestsAsync.valueOrNull?.incoming.length ?? 0;
 
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        title: const Text(
-          'Community & Battles',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Find Friends',
-            icon: const Icon(Icons.person_add_alt_1_rounded, color: _green),
-            onPressed: () => _showFindFriendsSheet(context),
-          ),
-          IconButton(
-            tooltip: 'Create or Join Group',
-            icon: const Icon(Icons.group_add_rounded, color: Colors.white70),
-            onPressed: () => _showGroupActionsDialog(context),
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: _green,
-          indicatorWeight: 3,
-          labelColor: _green,
-          unselectedLabelColor: _muted,
-          labelStyle:
-              const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-          tabs: const [
-            Tab(text: 'STEP GAMES'),
-            Tab(text: 'LEADERBOARD'),
-            Tab(text: 'GROUPS & FRIENDS'),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // Modern Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Community',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Race friends, climb boards & squad up',
+                          style: TextStyle(color: _muted, fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Material(
+                        color: _card,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _showFindFriendsSheet(context),
+                          child: const SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Icon(Icons.person_add_alt_1_rounded,
+                                color: _purpleLight, size: 20),
+                          ),
+                        ),
+                      ),
+                      if (pendingCount > 0)
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFF6B6B),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '$pendingCount',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: _card,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _showGroupActionsDialog(context),
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(Icons.group_add_rounded,
+                            color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Segmented Pill Tab Bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: _card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withOpacity(0.055)),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: _purple,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: _muted,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Step Games'),
+                    Tab(text: 'Leaderboard'),
+                    Tab(text: 'Squads'),
+                  ],
+                ),
+              ),
+            ),
+
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildBattlesTab(battleAsync, groups),
+                  _buildLeaderboardTab(
+                      leaderboardAsync, groups, effectiveLbGroupId),
+                  _buildGroupsAndFriendsTab(
+                      groupsAsync, friendsAsync, requestsAsync),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildBattlesTab(battleAsync, groups),
-          _buildLeaderboardTab(leaderboardAsync, groups, effectiveLbGroupId),
-          _buildGroupsAndFriendsTab(groupsAsync, friendsAsync, requestsAsync),
-        ],
       ),
     );
   }
@@ -492,10 +585,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               height: 10,
               child: Row(
                 children: [
-                  Expanded(flex: flexA, child: Container(color: _green)),
+                  Expanded(flex: flexA, child: Container(color: _purple)),
                   Expanded(
                       flex: flexB,
-                      child: Container(color: const Color(0xFFFF9100))),
+                      child: Container(color: const Color(0xFFFF9A67))),
                 ],
               ),
             ),
@@ -679,7 +772,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                         ),
                       ),
                     )
-                  else
+                  else if (data.entries.length >= 3) ...[
+                    _LeaderboardPodium(topThree: data.entries.take(3).toList()),
+                    const SizedBox(height: 14),
+                    ...data.entries
+                        .skip(3)
+                        .map((entry) => _LeaderboardRow(entry: entry)),
+                  ] else
                     ...data.entries.map((entry) => _LeaderboardRow(entry: entry)),
 
                   if (data.myEntry != null &&
@@ -717,6 +816,46 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
         children: [
+          // Quick Actions Row
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _purple,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _showFindFriendsSheet(context),
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                  label: const Text('Add Friend',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(color: Colors.white.withOpacity(0.14)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _showGroupActionsDialog(context),
+                  icon: const Icon(Icons.group_add_rounded,
+                      size: 18, color: _purpleLight),
+                  label: const Text('Squads',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           // Incoming Friend Requests
           if (requests != null && requests.incoming.isNotEmpty) ...[
             const Text(
@@ -1156,16 +1295,16 @@ class _FilterChip extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? _green.withOpacity(0.18) : _card,
+          color: selected ? _purple.withOpacity(0.22) : _card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? _green : Colors.white.withOpacity(0.08),
+            color: selected ? _purple : Colors.white.withOpacity(0.08),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? _green : Colors.white70,
+            color: selected ? Colors.white : Colors.white70,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -1233,69 +1372,223 @@ class _RaceParticipantRow extends StatelessWidget {
     final pct = (p.progress * 100).round();
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: p.isYou ? _green.withOpacity(0.08) : Colors.black26,
-        borderRadius: BorderRadius.circular(14),
+        color: p.isYou ? _purple.withOpacity(0.14) : const Color(0xFF1A1C24),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: p.isYou ? _green.withOpacity(0.45) : Colors.white10,
+          color: p.isYou
+              ? _purple.withOpacity(0.5)
+              : Colors.white.withOpacity(0.06),
         ),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              SizedBox(
-                width: 24,
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.rank == 1
+                      ? _gold.withOpacity(0.16)
+                      : Colors.white.withOpacity(0.06),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Text(
                   '#${p.rank}',
                   style: TextStyle(
                     color: p.rank == 1 ? _gold : _muted,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
                   ),
                 ),
               ),
-              Expanded(
+              const SizedBox(width: 10),
+              CircleAvatar(
+                radius: 15,
+                backgroundColor: p.isYou
+                    ? _purple.withOpacity(0.28)
+                    : Colors.white.withOpacity(0.08),
                 child: Text(
-                  p.isYou ? '${p.name} (You)' : p.name,
+                  p.name.isNotEmpty ? p.name[0].toUpperCase() : 'W',
                   style: TextStyle(
-                    color: p.isYou ? _green : Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                    color: p.isYou ? _purpleLight : Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
                   ),
                 ),
               ),
-              Text(
-                '${_fmtNum(p.todaySteps)} steps ($pct%)',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.isYou ? '${p.name} (You)' : p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.isYou ? _purpleLight : Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      '${_fmtNum(p.todaySteps)} steps · $pct% of goal',
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ],
                 ),
               ),
               if (onCheer != null) ...[
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 InkWell(
                   onTap: onCheer,
-                  child: const Icon(Icons.back_hand_rounded,
-                      color: _gold, size: 18),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: _gold.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.back_hand_rounded,
+                            color: _gold, size: 14),
+                        SizedBox(width: 4),
+                        Text(
+                          'Cheer',
+                          style: TextStyle(
+                            color: _gold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: p.ratioOfLeader.clamp(0.0, 1.0),
               minHeight: 7,
-              backgroundColor: Colors.white10,
+              backgroundColor: Colors.white.withOpacity(0.08),
               valueColor: AlwaysStoppedAnimation<Color>(
                 p.rank == 1 ? _gold : (p.isYou ? _green : _purple),
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LeaderboardPodium extends StatelessWidget {
+  final List<GroupLeaderboardEntry> topThree;
+  const _LeaderboardPodium({required this.topThree});
+
+  @override
+  Widget build(BuildContext context) {
+    final first = topThree[0];
+    final second = topThree[1];
+    final third = topThree[2];
+
+    Widget buildSpot(GroupLeaderboardEntry e, int rank, double height,
+        Color accent, bool isWinner) {
+      return Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (isWinner)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 4),
+                child: Icon(Icons.workspace_premium_rounded,
+                    color: _gold, size: 22),
+              ),
+            CircleAvatar(
+              radius: isWinner ? 24 : 20,
+              backgroundColor: accent.withOpacity(0.22),
+              child: Text(
+                e.name.isNotEmpty ? e.name[0].toUpperCase() : 'W',
+                style: TextStyle(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                  fontSize: isWinner ? 17 : 14,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              e.isYou ? 'You' : e.name.split(' ').first,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: e.isYou ? _green : Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              _fmtNum(e.steps),
+              style: TextStyle(
+                color: accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              height: height,
+              width: double.infinity,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [accent.withOpacity(0.26), accent.withOpacity(0.08)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(14)),
+                border: Border.all(color: accent.withOpacity(0.35)),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '#$rank',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          buildSpot(second, 2, 54, const Color(0xFFC0C0C0), false),
+          buildSpot(first, 1, 74, _gold, true),
+          buildSpot(third, 3, 44, const Color(0xFFCD7F32), false),
         ],
       ),
     );

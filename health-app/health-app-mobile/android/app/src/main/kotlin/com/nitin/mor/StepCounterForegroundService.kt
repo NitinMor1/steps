@@ -45,6 +45,8 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         const val ACTION_UPDATE_BIOMETRICS = "com.nitin.mor.action.UPDATE_STEP_BIOMETRICS"
         const val ACTION_SET_GOAL = "com.nitin.mor.action.SET_STEP_GOAL"
         const val ACTION_SYNC_NOW = "com.nitin.mor.action.SYNC_STEP_NOW"
+        const val ACTION_RESET_ACCOUNT = "com.nitin.mor.action.RESET_STEP_ACCOUNT"
+        const val ACTION_SET_TODAY_STEPS = "com.nitin.mor.action.SET_TODAY_STEPS"
         const val ACTION_STEP_UPDATE = "com.nitin.mor.action.STEP_UPDATE"
 
         private const val CHANNEL_ID = "live_step_tracking_channel"
@@ -312,6 +314,37 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                     sensorManager?.flush(this)
                     syncAllPendingAndToday()
                 }
+            }
+            ACTION_RESET_ACCOUNT -> {
+                synchronized(stateLock) {
+                    resetWalkingBurstLocked()
+                    prefs.edit()
+                        .putString("date", localDate())
+                        .putInt("today_steps", 0)
+                        .putInt("step_goal", 10000)
+                        .putFloat("height_cm", 170f)
+                        .putFloat("weight_kg", 70f)
+                        .putBoolean("initialized", false)
+                        .remove(KEY_DAILY_HISTORY)
+                        .remove(KEY_PENDING_SYNC)
+                        .remove("access_token_enc")
+                        .remove("refresh_token_enc")
+                        .commit()
+                }
+                updateNotification()
+                broadcastSnapshot()
+            }
+            ACTION_SET_TODAY_STEPS -> {
+                val steps = intent.getIntExtra("todaySteps", 0).coerceAtLeast(0)
+                synchronized(stateLock) {
+                    prefs.edit()
+                        .putString("date", localDate())
+                        .putInt("today_steps", steps)
+                        .putBoolean("initialized", true)
+                        .commit()
+                }
+                updateNotification()
+                broadcastSnapshot()
             }
         }
 

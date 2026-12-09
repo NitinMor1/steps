@@ -13,6 +13,7 @@ import 'notification_service.dart';
 import 'local_health_storage.dart';
 import '../network/dio_client.dart';
 import '../providers/auth_provider.dart';
+import '../models/user_model.dart';
 import '../constants/app_constants.dart';
 
 const _stepTrackingChannel = MethodChannel('com.nitin.mor/step_tracking');
@@ -89,13 +90,59 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
   static const String _kSavedGender = 'user_gender';
 
   DateTime _lastSyncTime = DateTime.now().subtract(const Duration(minutes: 10));
+  String? _activeUserId;
 
   StepTrackerNotifier(this._ref) : super(const StepTrackingState()) {
     WidgetsBinding.instance.addObserver(this);
-    _ref.listen(authProvider, (previous, next) {
-      if (next.hasValue) _syncNativeCredentials();
+    _activeUserId = _ref.read(authProvider).valueOrNull?.id;
+    _ref.listen<AsyncValue<AppUser?>>(authProvider, (previous, next) {
+      if (!next.hasValue) return;
+      _onAuthChanged(previous?.valueOrNull, next.valueOrNull);
     });
     _init();
+  }
+
+  Future<void> _onAuthChanged(AppUser? prevUser, AppUser? nextUser) async {
+    final nextId = nextUser?.id;
+    if (nextId == _activeUserId) {
+      await _syncNativeCredentials();
+      return;
+    }
+
+    final isGuestUpgrade =
+        prevUser != null && prevUser.isGuest && nextUser != null && !nextUser.isGuest;
+    _activeUserId = nextId;
+
+    if (!isGuestUpgrade && prevUser != null) {
+      _profile = const BiometricProfile();
+      _updateCalculations(0, goal: 10000);
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in [
+        _kSavedTodaySteps,
+        _kLastDayKey,
+        _kSavedStepGoal,
+        _kSavedHeightCm,
+        _kSavedWeightKg,
+        _kSavedAge,
+        _kSavedGender,
+      ]) {
+        await prefs.remove(key);
+      }
+      final local = await LocalHealthStorage.init();
+      await local.clearAll();
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          await _stepTrackingChannel.invokeMethod<void>('resetAccount');
+        } catch (e) {
+          debugPrint('Could not reset native step account: $e');
+        }
+      }
+    }
+
+    if (nextUser != null) {
+      await _syncNativeCredentials();
+      await _restoreTodayFromBackendIfNeeded(force: !isGuestUpgrade);
+    }
   }
 
   @override
@@ -343,7 +390,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     }
   }
 
-  Future<void> _restoreTodayFromBackendIfNeeded() async {
+  Future<void> _restoreTodayFromBackendIfNeeded({bool force = false}) async {
     final user = _ref.read(authProvider).valueOrNull;
     if (user == null || user.isGuest) return;
     try {
@@ -354,19 +401,14 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
           ? Map<String, dynamic>.from(raw['data'] as Map)
           : (raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{});
       final backendSteps = (data['steps'] as num?)?.toInt() ?? 0;
-      if (backendSteps > state.todaySteps) {
+      if (force || backendSteps > state.todaySteps) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(_kSavedTodaySteps, backendSteps);
+        await prefs.setString(_kLastDayKey, _getTodayDateString());
         _updateCalculations(backendSteps);
         if (defaultTargetPlatform == TargetPlatform.android) {
-          await _stepTrackingChannel.invokeMethod<void>('startTracking', {
+          await _stepTrackingChannel.invokeMethod<void>('setTodaySteps', {
             'todaySteps': backendSteps,
-            'lastRawSensorSteps': prefs.getInt(_kLastRawSensorSteps) ?? -1,
-            'lastDay': _getTodayDateString(),
-            'stepGoal': state.stepGoal,
-            'baseUrl': AppConstants.defaultBaseUrl,
-            'heightCm': _profile.heightCm,
-            'weightKg': _profile.weightKg,
           });
         }
       }

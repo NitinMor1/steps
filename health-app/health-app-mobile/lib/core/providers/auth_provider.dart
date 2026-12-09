@@ -162,8 +162,21 @@ class AuthNotifier extends StateNotifier<AsyncValue<AppUser?>> {
   Future<void> logout() async {
     await _secure.deleteAll();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_kUserJson);
-    await prefs.remove(_kIsGuest);
+    for (final key in [
+      _kUserJson,
+      _kIsGuest,
+      'profile_name',
+      'profile_dob',
+      'user_height_unit',
+      'target_weight_kg',
+      'activity_level',
+      'waist_cm',
+      'body_fat_percent',
+      'profile_sync_pending',
+      'profile_pending_weight_sync',
+    ]) {
+      await prefs.remove(key);
+    }
     state = const AsyncValue.data(null);
   }
 

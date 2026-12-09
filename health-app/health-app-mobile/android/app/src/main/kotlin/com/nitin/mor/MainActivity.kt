@@ -75,6 +75,21 @@ class MainActivity : FlutterActivity() {
                             ContextCompat.startForegroundService(this, intent)
                             result.success(null)
                         }
+                        "resetAccount" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_RESET_ACCOUNT
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
+                        "setTodaySteps" -> {
+                            val intent = Intent(this, StepCounterForegroundService::class.java).apply {
+                                action = StepCounterForegroundService.ACTION_SET_TODAY_STEPS
+                                putExtra("todaySteps", call.argument<Int>("todaySteps") ?: 0)
+                            }
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(null)
+                        }
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {

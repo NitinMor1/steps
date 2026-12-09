@@ -79,6 +79,11 @@ class HealthProfileNotifier extends StateNotifier<AsyncValue<HealthProfile>> {
   final Ref _ref;
 
   HealthProfileNotifier(this._ref) : super(const AsyncValue.loading()) {
+    _ref.listen(authProvider, (previous, next) {
+      if (previous?.valueOrNull?.id != next.valueOrNull?.id) {
+        _load();
+      }
+    });
     _load();
   }
 

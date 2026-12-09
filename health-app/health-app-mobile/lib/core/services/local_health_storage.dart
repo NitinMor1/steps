@@ -173,9 +173,17 @@ class LocalHealthStorage {
         'weight': getWeightLog(),
       };
 
-  /// Clear all local data after successful cloud migration
+  /// Clear all local data after successful cloud migration or account switch
   Future<void> clearAll() async {
-    for (final key in [_kStepsLog, _kWaterLog, _kNutritionLog, _kSleepLog, _kWorkoutLog, _kWeightLog]) {
+    for (final key in [
+      _kStepsLog,
+      _kWaterLog,
+      _kNutritionLog,
+      _kSleepLog,
+      _kWorkoutLog,
+      _kWeightLog,
+      'daily_activity_history',
+    ]) {
       await _prefs.remove(key);
     }
   }

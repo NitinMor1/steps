@@ -10,6 +10,7 @@ class FitnessChallengeItem {
   final int rewardCoins;
   final String category;
   final int participantsCount;
+  final String unit;
 
   const FitnessChallengeItem({
     required this.id,
@@ -23,9 +24,11 @@ class FitnessChallengeItem {
     required this.rewardCoins,
     required this.category,
     required this.participantsCount,
+    this.unit = 'steps',
   });
 
-  double get progressRatio => (currentProgress / target).clamp(0.0, 1.0);
+  double get progressRatio =>
+      target > 0 ? (currentProgress / target).clamp(0.0, 1.0) : 0.0;
 
   factory FitnessChallengeItem.fromJson(Map<String, dynamic> json) => FitnessChallengeItem(
         id: json['id'] as String,
@@ -39,5 +42,6 @@ class FitnessChallengeItem {
         rewardCoins: json['rewardCoins'] as int? ?? 20,
         category: json['category'] as String? ?? 'DAILY',
         participantsCount: json['participantsCount'] as int? ?? 100,
+        unit: json['unit'] as String? ?? 'steps',
       );
 }

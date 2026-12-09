@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/social_models.dart';
 import '../network/dio_client.dart';
+import 'auth_provider.dart';
 
 @immutable
 class LeaderboardQuery {
@@ -36,6 +37,7 @@ dynamic _unwrap(dynamic raw) {
 }
 
 final friendsProvider = FutureProvider<List<FriendItem>>((ref) async {
+  ref.watch(authProvider.select((a) => a.valueOrNull?.id));
   final dio = ref.watch(dioClientProvider);
   final response = await dio.get('/social/friends');
   final list = _unwrap(response.data) as List<dynamic>;
@@ -45,6 +47,7 @@ final friendsProvider = FutureProvider<List<FriendItem>>((ref) async {
 });
 
 final friendRequestsProvider = FutureProvider<FriendRequestsBundle>((ref) async {
+  ref.watch(authProvider.select((a) => a.valueOrNull?.id));
   final dio = ref.watch(dioClientProvider);
   final response = await dio.get('/social/friends/requests');
   return FriendRequestsBundle.fromJson(
@@ -65,6 +68,7 @@ final userSearchProvider =
 });
 
 final userGroupsProvider = FutureProvider<List<CommunityGroupItem>>((ref) async {
+  ref.watch(authProvider.select((a) => a.valueOrNull?.id));
   final dio = ref.watch(dioClientProvider);
   final response = await dio.get('/social/groups');
   final list = _unwrap(response.data) as List<dynamic>;
@@ -86,6 +90,7 @@ final groupMembersProvider =
 final leaderboardProvider =
     FutureProvider.family<LeaderboardResponse, LeaderboardQuery>(
         (ref, query) async {
+  ref.watch(authProvider.select((a) => a.valueOrNull?.id));
   final dio = ref.watch(dioClientProvider);
   final response = await dio.get(
     '/social/leaderboard',
@@ -101,6 +106,7 @@ final leaderboardProvider =
 
 final activeBattlesProvider =
     FutureProvider.family<ActiveBattlesPayload, String?>((ref, groupId) async {
+  ref.watch(authProvider.select((a) => a.valueOrNull?.id));
   final dio = ref.watch(dioClientProvider);
   final response = await dio.get(
     '/social/battles/active',
