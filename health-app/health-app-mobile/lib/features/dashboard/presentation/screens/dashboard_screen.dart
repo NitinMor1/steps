@@ -8,7 +8,7 @@ import '../../../../core/services/step_tracker_service.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/providers/social_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
-import '../../../../core/providers/notifications_provider.dart';
+import '../../../../core/providers/activity_provider.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -73,7 +73,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Widget build(BuildContext context) {
     final stepState = ref.watch(stepTrackerProvider);
     final user = ref.watch(authProvider).valueOrNull;
-    final notificationsAsync = ref.watch(smartFeedProvider);
+    final weeklyAsync = ref.watch(activityHistoryProvider(7));
     final goal = stepState.stepGoal > 0 ? stepState.stepGoal : 10000;
 
     return Scaffold(
@@ -83,12 +83,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         child: RefreshIndicator(
           color: const Color(0xFF9B6DFF),
           backgroundColor: const Color(0xFF242630),
-          onRefresh: () async => ref.invalidate(smartFeedProvider),
+          onRefresh: () async => ref.invalidate(activityHistoryProvider(7)),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 132),
             children: [
-              _buildHomeHeader(context, user, notificationsAsync),
+              _buildHomeHeader(context, user),
               if (stepState.error != null) ...[
                 const SizedBox(height: 20),
                 _buildStepTrackingNotice(stepState.error!),
@@ -132,7 +132,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ),
               const SizedBox(height: 26),
-              _buildHomeEncouragement(stepState.todaySteps, goal),
+              _buildWeeklyOverviewCard(
+                  context, weeklyAsync, stepState.todaySteps, goal),
             ],
           ),
         ),
@@ -140,8 +141,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  Widget _buildHomeHeader(BuildContext context, dynamic user,
-      AsyncValue<dynamic> notificationsAsync) {
+  Widget _buildHomeHeader(BuildContext context, dynamic user) {
     return Row(
       children: [
         GestureDetector(
@@ -175,20 +175,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.4)),
             ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: const Color(0xFF292B35),
-          borderRadius: BorderRadius.circular(15),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(15),
-            onTap: () => _showNotificationSheet(context, notificationsAsync),
-            child: const SizedBox(
-                width: 46,
-                height: 46,
-                child: Icon(Icons.notifications_none_rounded,
-                    color: Colors.white, size: 22)),
           ),
         ),
       ],
@@ -317,49 +303,147 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  Widget _buildHomeEncouragement(int steps, int goal) {
-    final complete = steps >= goal;
-    return Container(
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
+  Widget _buildWeeklyOverviewCard(
+    BuildContext context,
+    AsyncValue<List<DailyActivityEntry>> weeklyAsync,
+    int todaySteps,
+    int goal,
+  ) {
+    final entries = weeklyAsync.valueOrNull ?? const <DailyActivityEntry>[];
+    final days = entries.length == 7
+        ? entries
+        : List.generate(7, (i) {
+            final dt = DateTime.now().subtract(Duration(days: 6 - i));
+            final key =
+                '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+            return DailyActivityEntry(
+              date: key,
+              steps: i == 6 ? todaySteps : 0,
+              distanceMeters: 0,
+              activeCalories: 0,
+              activeMinutes: 0,
+            );
+          });
+
+    final totalSteps = days.fold<int>(0, (sum, e) => sum + e.steps);
+    final avgSteps = (totalSteps / 7).round();
+    final maxSteps = days.fold<int>(goal, (m, e) => e.steps > m ? e.steps : m);
+
+    String format(int value) => value.toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]},');
+
+    const weekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    return GestureDetector(
+      onTap: () => context.go('/activity'),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
           color: const Color(0xFF22242D),
-          borderRadius: BorderRadius.circular(20)),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-                color: const Color(0xFF9B6DFF).withOpacity(0.14),
-                borderRadius: BorderRadius.circular(14)),
-            child: Icon(
-                complete ? Icons.check_rounded : Icons.directions_walk_rounded,
-                color: const Color(0xFFB892FF)),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withOpacity(0.055)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
+                const Expanded(
+                  child: Text(
+                    'This week',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
                 Text(
-                    complete
-                        ? 'You reached your goal'
-                        : 'A little movement goes a long way',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(
-                    complete
-                        ? 'Great work today. Keep your momentum going.'
-                        : 'Take a short walk and build your daily streak.',
-                    style: const TextStyle(
-                        color: Color(0xFF9E9EAA), fontSize: 11.5, height: 1.3)),
+                  'Avg ${format(avgSteps)}/day',
+                  style: const TextStyle(
+                    color: Color(0xFFB892FF),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF9E9EAA),
+                  size: 18,
+                ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 82,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: List.generate(days.length, (i) {
+                  final entry = days[i];
+                  final isToday = i == days.length - 1;
+                  final dt = DateTime.tryParse(entry.date);
+                  final label = dt != null
+                      ? weekdayLetters[(dt.weekday - 1) % 7]
+                      : weekdayLetters[i];
+                  final ratio = maxSteps > 0
+                      ? (entry.steps / maxSteps).clamp(0.08, 1.0)
+                      : 0.08;
+                  final goalMet = entry.steps >= goal;
+
+                  return Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FractionallySizedBox(
+                              heightFactor: entry.steps == 0 ? 0.10 : ratio,
+                              child: Container(
+                                width: 14,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  color: isToday
+                                      ? const Color(0xFFAA82FF)
+                                      : goalMet
+                                          ? const Color(0xFF9B6DFF)
+                                              .withOpacity(0.75)
+                                          : Colors.white.withOpacity(0.14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            color: isToday
+                                ? Colors.white
+                                : const Color(0xFF9E9EAA),
+                            fontSize: 11,
+                            fontWeight:
+                                isToday ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${format(totalSteps)} total steps in the last 7 days',
+              style: const TextStyle(
+                color: Color(0xFF9E9EAA),
+                fontSize: 11.5,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -478,7 +562,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     BuildContext context,
     dynamic user,
     AsyncValue<dynamic> gamificationAsync,
-    AsyncValue<dynamic> notificationsAsync,
   ) {
     final gameData = gamificationAsync.valueOrNull;
     final level = gameData?.level ?? 12;
@@ -671,38 +754,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(width: 6),
-
-        // Notification Bell with Pulse
-        IconButton(
-          onPressed: () => _showNotificationSheet(context, notificationsAsync),
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(Icons.notifications_none_rounded,
-                  color: Colors.white, size: 24),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF3D71),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF3D71).withOpacity(0.7),
-                        blurRadius: 6,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ],
@@ -2129,90 +2180,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ),
         ],
       ),
-    );
-  }
-
-  // ── Notification Bottom Sheet ──────────────────────────────────────────────
-  void _showNotificationSheet(
-      BuildContext context, AsyncValue<dynamic> notificationsAsync) {
-    final alerts = notificationsAsync.valueOrNull ?? [];
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF101920),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Smart Health Updates',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Colors.white54),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: alerts.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(color: Colors.white10),
-                  itemBuilder: (context, i) {
-                    final item = alerts[i];
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundColor: const Color(0xFF1A2630),
-                        child: Icon(
-                          item.type == 'FRIEND_UPDATE'
-                              ? Icons.person
-                              : Icons.notifications_active,
-                          color: const Color(0xFF00F59B),
-                          size: 18,
-                        ),
-                      ),
-                      title: Text(
-                        item.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Text(
-                        item.body,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 12),
-                      ),
-                      trailing: Text(
-                        item.time,
-                        style: const TextStyle(
-                            color: Colors.white38, fontSize: 10),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }
