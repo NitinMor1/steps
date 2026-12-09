@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +9,11 @@ import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/providers/social_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
 import '../../../../core/providers/activity_provider.dart';
+import '../../../../core/providers/health_profile_provider.dart'
+    show healthProfileProvider;
+import '../../../../core/models/health_profile.dart';
+import '../../../../core/services/health_calculator.dart';
+import '../../../../core/services/profile_health_insights.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -74,6 +79,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final stepState = ref.watch(stepTrackerProvider);
     final user = ref.watch(authProvider).valueOrNull;
     final weeklyAsync = ref.watch(activityHistoryProvider(7));
+    final profile = ref.watch(healthProfileProvider).valueOrNull;
     final goal = stepState.stepGoal > 0 ? stepState.stepGoal : 10000;
 
     return Scaffold(
@@ -83,7 +89,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         child: RefreshIndicator(
           color: const Color(0xFF9B6DFF),
           backgroundColor: const Color(0xFF242630),
-          onRefresh: () async => ref.invalidate(activityHistoryProvider(7)),
+          onRefresh: () async {
+            ref.invalidate(activityHistoryProvider(7));
+            ref.invalidate(healthProfileProvider);
+          },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 132),
@@ -134,6 +143,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               const SizedBox(height: 26),
               _buildWeeklyOverviewCard(
                   context, weeklyAsync, stepState.todaySteps, goal),
+              const SizedBox(height: 18),
+              _buildBmiTrackerCard(
+                  context, profile, stepState.todaySteps, goal),
             ],
           ),
         ),
@@ -440,6 +452,353 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               style: const TextStyle(
                 color: Color(0xFF9E9EAA),
                 fontSize: 11.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBmiTrackerCard(
+    BuildContext context,
+    HealthProfile? profile,
+    int todaySteps,
+    int dailyGoal,
+  ) {
+    if (profile == null ||
+        profile.heightCm <= 0 ||
+        profile.currentWeightKg <= 0) {
+      return GestureDetector(
+        onTap: () => context.push('/profile/edit'),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0xFF22242D),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.055)),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.monitor_weight_rounded,
+                  color: Color(0xFFB892FF), size: 22),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Add your height, weight & age to track BMI and step goals',
+                  style: TextStyle(color: Color(0xFF9E9EAA), fontSize: 13),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  color: Color(0xFF9E9EAA), size: 18),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final bmiValue =
+        ProfileHealthInsights.bmi(profile.currentWeightKg, profile.heightCm);
+    final category = AdultBmiCategory.fromValue(bmiValue);
+    final healthyRange =
+        ProfileHealthInsights.healthyWeightRange(profile.heightCm);
+
+    final Color statusColor = switch (category) {
+      AdultBmiCategory.underweight => const Color(0xFF58B7FF),
+      AdultBmiCategory.normal => const Color(0xFF00E5A3),
+      AdultBmiCategory.overweight => const Color(0xFFFFB74D),
+      AdultBmiCategory.obesityI ||
+      AdultBmiCategory.obesityII ||
+      AdultBmiCategory.obesityIII =>
+        const Color(0xFFFF6B6B),
+    };
+
+    final String genderLabel = switch (profile.gender) {
+      UserGender.male => 'Male',
+      UserGender.female => 'Female',
+      UserGender.other => 'Other',
+    };
+
+    // Determine target weight: use user's targetWeightKg if it moves toward healthy range,
+    // otherwise use nearest healthy BMI boundary.
+    double goalWeightKg = profile.currentWeightKg;
+    if (category == AdultBmiCategory.underweight) {
+      goalWeightKg = profile.targetWeightKg > profile.currentWeightKg
+          ? profile.targetWeightKg
+          : healthyRange.min;
+    } else if (category != AdultBmiCategory.normal) {
+      goalWeightKg = (profile.targetWeightKg > 0 &&
+              profile.targetWeightKg < profile.currentWeightKg)
+          ? profile.targetWeightKg
+          : healthyRange.max;
+    } else if ((profile.targetWeightKg - profile.currentWeightKg).abs() >=
+            0.5 &&
+        profile.targetWeightKg >= healthyRange.min &&
+        profile.targetWeightKg <= healthyRange.max) {
+      goalWeightKg = profile.targetWeightKg;
+    }
+
+    final weightDiffKg = (profile.currentWeightKg - goalWeightKg).abs();
+    final isUnderweight = category == AdultBmiCategory.underweight;
+    final isAtTarget = weightDiffKg < 0.3;
+
+    // Personalized calories burned per step based on height, weight & gender
+    final kcalPer1000Steps =
+        HealthCalculator.calculateActiveCalories(1000, profile.biometric);
+    final kcalPerStep = kcalPer1000Steps > 0 ? kcalPer1000Steps / 1000.0 : 0.04;
+
+    final int dailyTarget = dailyGoal > 0 ? dailyGoal : 10000;
+    final int totalStepsNeeded =
+        isAtTarget ? 0 : ((weightDiffKg * 7700) / kcalPerStep).round();
+    final int daysNeeded = isAtTarget
+        ? 0
+        : isUnderweight
+            ? (weightDiffKg / 0.35 * 7).ceil().clamp(7, 365)
+            : (totalStepsNeeded / dailyTarget).ceil().clamp(1, 999);
+
+    final double paceRatio = (todaySteps / dailyTarget).clamp(0.0, 1.0);
+    final double bmiPosition = ((bmiValue - 15.0) / 25.0).clamp(0.0, 1.0);
+
+    String format(int value) => value.toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]},');
+
+    return GestureDetector(
+      onTap: () => context.push('/profile/bmi'),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: const Color(0xFF22242D),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withOpacity(0.055)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.monitor_weight_rounded,
+                      color: statusColor, size: 20),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'BMI & Goal Tracker',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${profile.age != null ? '${profile.age}y · ' : ''}$genderLabel · ${profile.shortFormattedHeight} · ${profile.currentWeightKg.toStringAsFixed(1)} kg',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF9E9EAA),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: statusColor.withOpacity(0.35)),
+                  ),
+                  child: Text(
+                    category.label,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  bmiValue.toStringAsFixed(1),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                    letterSpacing: -1,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'BMI',
+                    style: TextStyle(
+                      color: Color(0xFF9E9EAA),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'Ideal: 18.5–24.9 (${healthyRange.min.toStringAsFixed(0)}–${healthyRange.max.toStringAsFixed(0)} kg)',
+                  style: const TextStyle(
+                    color: Color(0xFF9E9EAA),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // Visual 4-zone BMI Scale with live indicator
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final markerLeft =
+                    (constraints.maxWidth - 12) * bmiPosition;
+                return SizedBox(
+                  height: 16,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 14,
+                              child: Container(
+                                  height: 7, color: const Color(0xFF58B7FF)),
+                            ),
+                            Expanded(
+                              flex: 26,
+                              child: Container(
+                                  height: 7, color: const Color(0xFF00E5A3)),
+                            ),
+                            Expanded(
+                              flex: 20,
+                              child: Container(
+                                  height: 7, color: const Color(0xFFFFB74D)),
+                            ),
+                            Expanded(
+                              flex: 40,
+                              child: Container(
+                                  height: 7, color: const Color(0xFFFF6B6B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: markerLeft,
+                        child: Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: const Color(0xFF22242D), width: 2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1C24),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isAtTarget
+                              ? 'In healthy range · Maintain ${goalWeightKg.toStringAsFixed(1)} kg'
+                              : isUnderweight
+                                  ? 'Target: ${goalWeightKg.toStringAsFixed(1)} kg (+${weightDiffKg.toStringAsFixed(1)} kg) · ~$daysNeeded days'
+                                  : 'Target: ${goalWeightKg.toStringAsFixed(1)} kg (−${weightDiffKg.toStringAsFixed(1)} kg) · ~$daysNeeded days',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded,
+                          color: Color(0xFF9E9EAA), size: 16),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isAtTarget
+                        ? 'Keep walking ${format(dailyTarget)} steps/day to stay on track.'
+                        : isUnderweight
+                            ? 'Walk ${format(dailyTarget)} steps/day with a balanced calorie surplus.'
+                            : 'Walk ~${format(totalStepsNeeded)} total steps (${format(dailyTarget)}/day) to reach goal.',
+                    style: const TextStyle(
+                      color: Color(0xFF9E9EAA),
+                      fontSize: 11.5,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: paceRatio,
+                      minHeight: 6,
+                      backgroundColor: Colors.white.withOpacity(0.08),
+                      valueColor: AlwaysStoppedAnimation(statusColor),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Today: ${format(todaySteps)} / ${format(dailyTarget)} steps',
+                        style: const TextStyle(
+                          color: Color(0xFFB7B4C3),
+                          fontSize: 11,
+                        ),
+                      ),
+                      Text(
+                        '${(paceRatio * 100).toInt()}%',
+                        style: TextStyle(
+                          color: statusColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],

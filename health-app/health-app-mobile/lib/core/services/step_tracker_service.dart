@@ -248,6 +248,16 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
         if (!notifStatus.isGranted) {
           await Permission.notification.request();
         }
+        final prefs = await SharedPreferences.getInstance();
+        final promptedBattery = prefs.getBool('battery_opt_prompted') ?? false;
+        if (!promptedBattery) {
+          final batteryStatus =
+              await Permission.ignoreBatteryOptimizations.status;
+          if (!batteryStatus.isGranted) {
+            await prefs.setBool('battery_opt_prompted', true);
+            await Permission.ignoreBatteryOptimizations.request();
+          }
+        }
       }
 
       await NotificationService().init();

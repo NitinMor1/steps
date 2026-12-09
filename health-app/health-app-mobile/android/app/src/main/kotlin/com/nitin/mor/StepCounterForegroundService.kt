@@ -7,8 +7,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -26,6 +28,7 @@ import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -183,6 +186,16 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     private var sensorThread: HandlerThread? = null
     private var sensorHandler: Handler? = null
     private var isRegistered = false
+    private var usingStepDetectorFallback = false
+    private var syncTickCount = 0
+    private var screenReceiver: BroadcastReceiver? = null
+    private var pendingBufferedSteps = 0
+    private var lastStepTimestampMs = 0L
+    private var avgStepIntervalMs = 0.0
+    private var isWalkingConfirmed = false
+    private var accelSensor: Sensor? = null
+    private var isAccelRegistered = false
+    private var shakeDetectedInBurst = false
 
     override fun onCreate() {
         super.onCreate()
@@ -190,6 +203,31 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sensorThread = HandlerThread("health-app-step-sensor").also { it.start() }
         sensorHandler = Handler(sensorThread!!.looper)
+        registerScreenWakeReceiver()
+    }
+
+    private fun registerScreenWakeReceiver() {
+        if (screenReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (isRegistered) {
+                    sensorManager?.flush(this@StepCounterForegroundService)
+                }
+                updateNotification()
+                broadcastSnapshot()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
+        }
+        screenReceiver = receiver
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -237,6 +275,9 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 }
                 updateNotification()
                 broadcastSnapshot()
+                if (isRegistered) {
+                    sensorManager?.flush(this)
+                }
             }
             ACTION_UPDATE_BIOMETRICS -> {
                 prefs.edit()
@@ -262,6 +303,9 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 prefs.edit().putInt("step_goal", intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1)).apply()
                 updateNotification()
                 broadcastSnapshot()
+                if (isRegistered) {
+                    sensorManager?.flush(this)
+                }
             }
             ACTION_SYNC_NOW -> {
                 syncExecutor.execute {
@@ -296,6 +340,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         }
 
         stepSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+        usingStepDetectorFallback = false
+        if (stepSensor == null) {
+            stepSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+            usingStepDetectorFallback = stepSensor != null
+        }
         if (stepSensor == null) {
             prefs.edit().putBoolean("sensor_ready", true).putBoolean("sensor_available", false).putBoolean("tracking", false).apply()
             updateNotification("Step counter sensor is not available on this phone")
@@ -306,7 +355,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         isRegistered = sensorManager?.registerListener(
             this,
             stepSensor,
-            SensorManager.SENSOR_DELAY_NORMAL,
+            SensorManager.SENSOR_DELAY_FASTEST,
             0,
             sensorHandler,
         ) == true
@@ -319,16 +368,172 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         broadcastSnapshot()
     }
 
+    private fun startBurstAccelMonitor() {
+        if (isAccelRegistered) return
+        val sensor = accelSensor ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER).also {
+            accelSensor = it
+        } ?: return
+        shakeDetectedInBurst = false
+        isAccelRegistered = sensorManager?.registerListener(
+            this,
+            sensor,
+            SensorManager.SENSOR_DELAY_GAME,
+            0,
+            sensorHandler,
+        ) == true
+    }
+
+    private fun stopBurstAccelMonitor() {
+        if (!isAccelRegistered) return
+        accelSensor?.let { sensorManager?.unregisterListener(this, it) }
+        isAccelRegistered = false
+    }
+
+    private fun resetWalkingBurstLocked() {
+        isWalkingConfirmed = false
+        pendingBufferedSteps = 0
+        avgStepIntervalMs = 0.0
+        shakeDetectedInBurst = false
+        stopBurstAccelMonitor()
+    }
+
+    /**
+     * Filters out stationary phone movement / hand-shaking:
+     * 1. Requires realistic human walking cadence (350ms–1600ms per step).
+     * 2. Rejects vigorous hand-shaking via an on-demand accelerometer check (> 18.5 m/s²).
+     * 3. Requires 10+ sustained, steady-cadence steps before confirming walking,
+     *    then credits all buffered steps and streams subsequent steps live.
+     */
+    private fun filterWalkingStepsLocked(delta: Int): Int {
+        if (delta <= 0) return 0
+        val now = SystemClock.elapsedRealtime()
+        val elapsed = if (lastStepTimestampMs > 0L) now - lastStepTimestampMs else 0L
+
+        if (lastStepTimestampMs > 0L && elapsed > 3500L) {
+            resetWalkingBurstLocked()
+        }
+
+        // Check per-step cadence when we have a previous timestamp
+        if (lastStepTimestampMs > 0L && elapsed > 0L) {
+            val msPerStep = elapsed.toDouble() / delta
+            if (msPerStep < 350.0) {
+                // Too fast for normal walking (hand-shaking)
+                lastStepTimestampMs = now
+                resetWalkingBurstLocked()
+                return 0
+            }
+            if (!isWalkingConfirmed && msPerStep > 1600.0) {
+                // Too slow / sporadic to be continuous walking
+                lastStepTimestampMs = now
+                resetWalkingBurstLocked()
+                return 0
+            }
+            if (!isWalkingConfirmed && avgStepIntervalMs > 0.0 && delta == 1) {
+                val ratio = msPerStep / avgStepIntervalMs
+                if (ratio < 0.45 || ratio > 2.2) {
+                    // Irregular non-walking cadence
+                    lastStepTimestampMs = now
+                    resetWalkingBurstLocked()
+                    return 0
+                }
+            }
+            avgStepIntervalMs = if (avgStepIntervalMs <= 0.0) msPerStep else (avgStepIntervalMs * 0.7 + msPerStep * 0.3)
+        }
+
+        lastStepTimestampMs = now
+
+        if (shakeDetectedInBurst) {
+            resetWalkingBurstLocked()
+            return 0
+        }
+
+        if (isWalkingConfirmed) {
+            return delta
+        }
+
+        startBurstAccelMonitor()
+        pendingBufferedSteps += delta
+        if (pendingBufferedSteps >= 10) {
+            isWalkingConfirmed = true
+            val confirmed = pendingBufferedSteps
+            pendingBufferedSteps = 0
+            stopBurstAccelMonitor()
+            return confirmed
+        }
+
+        return 0
+    }
+
     override fun onSensorChanged(event: SensorEvent?) {
-        if (event?.sensor?.type != Sensor.TYPE_STEP_COUNTER || event.values.isEmpty()) return
+        if (event == null || event.values.isEmpty()) return
+        val sensorType = event.sensor?.type ?: return
+
+        if (sensorType == Sensor.TYPE_ACCELEROMETER) {
+            val x = event.values[0]
+            val y = event.values[1]
+            val z = event.values[2]
+            val mag = kotlin.math.sqrt((x * x + y * y + z * z).toDouble())
+            if (mag > 18.5) {
+                shakeDetectedInBurst = true
+            }
+            return
+        }
+
+        if (sensorType != Sensor.TYPE_STEP_COUNTER && sensorType != Sensor.TYPE_STEP_DETECTOR) return
+
+        if (sensorType == Sensor.TYPE_STEP_DETECTOR) {
+            val rawDelta = event.values[0].toInt().coerceAtLeast(1)
+            var rolledOverDay: Pair<String, Int>? = null
+            var credited = 0
+            synchronized(stateLock) {
+                val today = localDate()
+                val savedDay = prefs.getString("date", today) ?: today
+                var todaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
+                if (savedDay != today) {
+                    archiveDayLocked(prefs, savedDay, todaySteps)
+                    if (todaySteps > 0) {
+                        enqueuePendingSyncLocked(prefs, savedDay, todaySteps)
+                    }
+                    rolledOverDay = savedDay to todaySteps
+                    pendingBufferedSteps = 0
+                    isWalkingConfirmed = false
+                    credited = filterWalkingStepsLocked(rawDelta)
+                    todaySteps = credited
+                } else {
+                    credited = filterWalkingStepsLocked(rawDelta)
+                    todaySteps += credited
+                }
+                prefs.edit()
+                    .putString("date", today)
+                    .putInt("today_steps", todaySteps)
+                    .putBoolean("initialized", true)
+                    .commit()
+            }
+            if (rolledOverDay != null) {
+                syncExecutor.execute { syncAllPendingAndToday() }
+            }
+            if (credited > 0 || rolledOverDay != null) {
+                updateNotification()
+                broadcastSnapshot()
+            }
+            return
+        }
+
         val rawSteps = event.values[0].toLong().coerceAtLeast(0)
 
         var rolledOverDay: Pair<String, Int>? = null
+        var credited = 0
         synchronized(stateLock) {
             val today = localDate()
             val savedDay = prefs.getString("date", today) ?: today
             var todaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
             val previousRaw = prefs.getLong("last_raw_steps", -1L)
+
+            val rawDelta = when {
+                previousRaw < 0L -> 0
+                rawSteps >= previousRaw -> (rawSteps - previousRaw).toInt()
+                else -> rawSteps.toInt() // Hardware counter resets on device reboot.
+            }
 
             if (savedDay != today) {
                 archiveDayLocked(prefs, savedDay, todaySteps)
@@ -336,18 +541,13 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                     enqueuePendingSyncLocked(prefs, savedDay, todaySteps)
                 }
                 rolledOverDay = savedDay to todaySteps
-                todaySteps = if (previousRaw >= 0L && rawSteps >= previousRaw) {
-                    (rawSteps - previousRaw).toInt()
-                } else {
-                    rawSteps.toInt()
-                }
-            } else if (previousRaw < 0L) {
-                // First use: establish a baseline; don't mistake steps from before tracking began for today's steps.
-            } else if (rawSteps >= previousRaw) {
-                todaySteps += (rawSteps - previousRaw).toInt()
-            } else {
-                // The hardware counter resets on device reboot.
-                todaySteps += rawSteps.toInt()
+                pendingBufferedSteps = 0
+                isWalkingConfirmed = false
+                credited = filterWalkingStepsLocked(rawDelta)
+                todaySteps = credited
+            } else if (previousRaw >= 0L) {
+                credited = filterWalkingStepsLocked(rawDelta)
+                todaySteps += credited
             }
 
             prefs.edit()
@@ -361,8 +561,10 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         if (rolledOverDay != null) {
             syncExecutor.execute { syncAllPendingAndToday() }
         }
-        updateNotification()
-        broadcastSnapshot()
+        if (credited > 0 || rolledOverDay != null) {
+            updateNotification()
+            broadcastSnapshot()
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -373,6 +575,13 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         syncExecutor.scheduleAtFixedRate(
             {
                 try {
+                    synchronized(stateLock) {
+                        if (lastStepTimestampMs > 0L &&
+                            (SystemClock.elapsedRealtime() - lastStepTimestampMs) > 3500L
+                        ) {
+                            resetWalkingBurstLocked()
+                        }
+                    }
                     val rolled = ensureCurrentDay(prefs)
                     if (rolled != null) {
                         updateNotification()
@@ -381,14 +590,18 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                     if (isRegistered) {
                         sensorManager?.flush(this)
                     }
-                    syncAllPendingAndToday()
+                    syncTickCount++
+                    if (syncTickCount >= 8) {
+                        syncTickCount = 0
+                        syncAllPendingAndToday()
+                    }
                 } catch (e: Exception) {
                     Log.w("StepCounterService", "Periodic sync tick error", e)
                 }
             },
-            1,
-            2,
-            TimeUnit.MINUTES,
+            15,
+            15,
+            TimeUnit.SECONDS,
         )
     }
 
@@ -528,15 +741,21 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             )
         }
 
+        val formattedSteps = NumberFormat.getIntegerInstance(Locale.US).format(steps)
+        val formattedGoal = NumberFormat.getIntegerInstance(Locale.US).format(goal)
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(applicationInfo.icon)
-            .setContentTitle(message ?: "👣 $steps steps today")
-            .setContentText("$percent% of goal • ${String.format(Locale.US, "%.2f", distKm)} km • $calories kcal")
-            .setSubText("Step tracking is active")
+            .setContentTitle(message ?: "👣 $formattedSteps steps today")
+            .setContentText("$percent% of $formattedGoal goal • ${String.format(Locale.US, "%.2f", distKm)} km • $calories kcal")
+            .setSubText(if (steps >= goal) "Daily goal reached!" else "Live tracking active")
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setProgress(goal, steps.coerceAtMost(goal), false)
             .build()
     }
@@ -575,6 +794,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        stopBurstAccelMonitor()
+        screenReceiver?.let {
+            try { unregisterReceiver(it) } catch (_: IllegalArgumentException) { }
+        }
+        screenReceiver = null
         if (isRegistered) sensorManager?.unregisterListener(this)
         isRegistered = false
         sensorThread?.quitSafely()

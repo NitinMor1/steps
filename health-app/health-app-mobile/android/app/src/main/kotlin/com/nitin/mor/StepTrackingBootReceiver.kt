@@ -28,11 +28,15 @@ class StepTrackingBootReceiver : BroadcastReceiver() {
             context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
         ) return
 
-        ContextCompat.startForegroundService(
-            context,
-            Intent(context, StepCounterForegroundService::class.java)
-                .setAction(StepCounterForegroundService.ACTION_START)
-                .putExtra("baseUrl", prefs.getString("base_url", "")),
-        )
+        try {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, StepCounterForegroundService::class.java)
+                    .setAction(StepCounterForegroundService.ACTION_START)
+                    .putExtra("baseUrl", prefs.getString("base_url", "")),
+            )
+        } catch (e: Exception) {
+            android.util.Log.w("StepTrackingBootReceiver", "Could not start step service from receiver", e)
+        }
     }
 }
