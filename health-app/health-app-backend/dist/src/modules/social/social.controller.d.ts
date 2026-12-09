@@ -1,4 +1,4 @@
-import { SocialService } from './social.service';
+import { LeaderboardPeriod, LeaderboardScope, SocialService } from './social.service';
 export declare class SocialController {
     private readonly socialService;
     constructor(socialService: SocialService);
@@ -11,13 +11,77 @@ export declare class SocialController {
         level: number;
         title: string;
         todaySteps: number;
+        weeklySteps: number;
+        dailyGoal: number;
+        progress: number;
         streak: number;
+        todayActivityId: string;
         lastActive: string;
     }[]>;
+    getFriendRequests(user: {
+        id: string;
+    }): Promise<{
+        incoming: {
+            requestId: string;
+            userId: string;
+            name: string;
+            avatarUrl: string;
+            level: number;
+            title: string;
+            createdAt: Date;
+        }[];
+        outgoing: {
+            requestId: string;
+            userId: string;
+            name: string;
+            avatarUrl: string;
+            level: number;
+            title: string;
+            createdAt: Date;
+        }[];
+    }>;
+    searchUsers(user: {
+        id: string;
+    }, q?: string): Promise<{
+        id: string;
+        name: string;
+        avatarUrl: string;
+        level: number;
+        title: string;
+        todaySteps: number;
+        friendshipStatus: "ACCEPTED" | "NONE" | "PENDING_SENT" | "PENDING_RECEIVED";
+        requestId: string;
+    }[]>;
+    sendFriendRequest(user: {
+        id: string;
+    }, body: {
+        friendId: string;
+    }): Promise<{
+        status: string;
+        message: string;
+        requestId?: undefined;
+    } | {
+        status: import(".prisma/client").$Enums.FriendshipStatus;
+        requestId: string;
+        message?: undefined;
+    }>;
+    respondFriendRequest(user: {
+        id: string;
+    }, body: {
+        requestId: string;
+        action: 'ACCEPT' | 'DECLINE';
+    }): Promise<{
+        status: string;
+    }>;
+    removeFriend(user: {
+        id: string;
+    }, friendId: string): Promise<{
+        removed: boolean;
+    }>;
     sendReaction(user: {
         id: string;
     }, body: {
-        activityId: string;
+        activityId?: string;
         receiverId: string;
         reaction: string;
     }): Promise<{
@@ -27,6 +91,10 @@ export declare class SocialController {
         activityId: string;
         senderId: string;
         receiverId: string;
+    } | {
+        sent: boolean;
+        reaction: string;
+        note: string;
     }>;
     getGroups(user: {
         id: string;
@@ -36,18 +104,44 @@ export declare class SocialController {
         description: string;
         inviteCode: string;
         isPrivate: boolean;
+        todaySteps: number;
         weeklySteps: number;
         totalTrophies: number;
         membersCount: number;
         isUserMember: boolean;
+        role: import(".prisma/client").$Enums.GroupRole;
+        leaderName: string;
+        leaderSteps: number;
     }[]>;
-    getGroupLeaderboard(id: string): Promise<{
-        rank: number;
+    getGroupMembers(user: {
+        id: string;
+    }, id: string): Promise<{
+        userId: string;
         name: string;
+        avatarUrl: string;
+        level: number;
+        title: string;
+        role: import(".prisma/client").$Enums.GroupRole;
+        todaySteps: number;
+        weeklySteps: number;
+        dailyGoal: number;
+        progress: number;
+        streak: number;
+        isYou: boolean;
+    }[]>;
+    getGroupLeaderboard(user: {
+        id: string;
+    }, id: string): Promise<{
+        userId: string;
+        name: string;
+        avatarUrl: string;
+        level: number;
+        title: string;
+        streak: number;
+        dailyGoal: number;
         steps: number;
         isYou: boolean;
-        level: number;
-        avatarUrl: any;
+        rank: number;
     }[]>;
     createGroup(user: {
         id: string;
@@ -62,9 +156,9 @@ export declare class SocialController {
         createdAt: Date;
         updatedAt: Date;
         avatarUrl: string | null;
+        weeklySteps: number;
         inviteCode: string;
         isPrivate: boolean;
-        weeklySteps: number;
         totalTrophies: number;
     }>;
     joinGroup(user: {
@@ -72,37 +166,90 @@ export declare class SocialController {
     }, body: {
         inviteCode: string;
     }): Promise<{
-        id: string;
-        userId: string;
+        joined: boolean;
         groupId: string;
-        role: import(".prisma/client").$Enums.GroupRole;
-        contributionSteps: number;
-        joinedAt: Date;
+        name: string;
+    }>;
+    addFriendToGroup(user: {
+        id: string;
+    }, id: string, body: {
+        friendId: string;
+    }): Promise<{
+        added: boolean;
+    }>;
+    leaveGroup(user: {
+        id: string;
+    }, id: string): Promise<{
+        left: boolean;
+    }>;
+    getLeaderboard(user: {
+        id: string;
+    }, scope?: LeaderboardScope, period?: LeaderboardPeriod, groupId?: string): Promise<{
+        scope: LeaderboardScope;
+        period: LeaderboardPeriod;
+        groupName: string;
+        totalParticipants: number;
+        leaderGapText: string;
+        myEntry: {
+            userId: string;
+            name: string;
+            avatarUrl: string;
+            level: number;
+            title: string;
+            streak: number;
+            dailyGoal: number;
+            steps: number;
+            isYou: boolean;
+            rank: number;
+        };
+        entries: {
+            userId: string;
+            name: string;
+            avatarUrl: string;
+            level: number;
+            title: string;
+            streak: number;
+            dailyGoal: number;
+            steps: number;
+            isYou: boolean;
+            rank: number;
+        }[];
     }>;
     getActiveBattle(user: {
         id: string;
+    }, groupId?: string): Promise<{
+        raceTitle: string;
+        raceStandings: {
+            ratioOfLeader: number;
+            userId: string;
+            name: string;
+            avatarUrl: string;
+            level: number;
+            todaySteps: number;
+            weeklySteps: number;
+            dailyGoal: number;
+            progress: number;
+            isYou: boolean;
+            rank: number;
+        }[];
+        groupBattle: Record<string, unknown>;
+        hasGroups: boolean;
+    }>;
+    startBattle(user: {
+        id: string;
+    }, body: {
+        myGroupId: string;
+        durationDays?: number;
     }): Promise<{
         id: string;
-        title: string;
-        status: string;
-        endsInHours: number;
-        teamA: {
-            id: string;
-            name: string;
-            weeklySteps: number;
-            mvp: string;
-            badge: string;
-        };
-        teamB: {
-            id: string;
-            name: string;
-            weeklySteps: number;
-            mvp: string;
-            badge: string;
-        };
-        userTeam: string;
-        stepDifference: number;
-        rewardXp: number;
-        rewardBadge: string;
+        createdAt: Date;
+        status: import(".prisma/client").$Enums.BattleStatus;
+        teamAId: string;
+        teamBId: string;
+        scoreA: number;
+        scoreB: number;
+        startsAt: Date;
+        endsAt: Date;
+        winningTeamId: string | null;
     }>;
 }
