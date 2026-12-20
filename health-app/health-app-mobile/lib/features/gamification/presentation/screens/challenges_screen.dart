@@ -4,13 +4,13 @@ import '../../../../core/models/challenge_models.dart';
 import '../../../../core/providers/challenges_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
 
-const _bg = Color(0xFF181A20);
-const _card = Color(0xFF22242D);
-const _purple = Color(0xFF9B6DFF);
-const _purpleLight = Color(0xFFB892FF);
-const _emerald = Color(0xFF00E5A3);
-const _gold = Color(0xFFFFD700);
-const _muted = Color(0xFF9E9EAA);
+const _bg = Color(0xFF161719);
+const _card = Color(0xFF202226);
+const _purple = Color(0xFFE2E4E9);
+const _purpleLight = Color(0xFFB8BCC6);
+const _emerald = Color(0xFF4ADE80);
+const _gold = Color(0xFFFBBF24);
+const _muted = Color(0xFF8D929C);
 
 String _fmtNum(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -113,7 +113,7 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF30264A), Color(0xFF242630)],
+                    colors: [Color(0xFF2C2F36), Color(0xFF202226)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -152,7 +152,7 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                               Text(
                                 '$completedCount of ${allChallenges.length} challenges completed',
                                 style: const TextStyle(
-                                  color: Color(0xFFC9B4FF),
+                                  color: Color(0xFFE2E4E9),
                                   fontSize: 12,
                                 ),
                               ),
@@ -202,7 +202,7 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                         Text(
                           '${gamification?.currentXp ?? 0} / ${gamification?.nextLevelXp ?? 500} XP to next level',
                           style: const TextStyle(
-                              color: Color(0xFFAAA5B8), fontSize: 11),
+                              color: Color(0xFF8D929C), fontSize: 11),
                         ),
                         Text(
                           '🔥 ${gamification?.currentStreak ?? 0}d streak',

@@ -50,12 +50,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF181A20),
+      backgroundColor: const Color(0xFF161719),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Footprints Purple Icon
+            // Footprints Architectural Grey Icon
             SizedBox(
               width: 90,
               height: 90,
@@ -70,11 +70,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         width: 26,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF7B39FD),
+                          color: const Color(0xFFE2E4E9),
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF7B39FD).withOpacity(0.55),
+                              color: const Color(0xFFE2E4E9).withOpacity(0.55),
                               blurRadius: 20,
                               spreadRadius: 2,
                             ),
@@ -92,11 +92,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         width: 26,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFA573FF),
+                          color: const Color(0xFFB8BCC6),
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFA573FF).withOpacity(0.55),
+                              color: const Color(0xFFB8BCC6).withOpacity(0.55),
                               blurRadius: 20,
                               spreadRadius: 2,
                             ),
@@ -132,7 +132,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               width: 26,
               height: 26,
               child: CircularProgressIndicator(
-                color: Color(0xFF7B39FD),
+                color: Color(0xFFE2E4E9),
                 strokeWidth: 2.8,
               ),
             ),

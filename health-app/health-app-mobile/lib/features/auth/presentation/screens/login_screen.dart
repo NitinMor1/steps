@@ -373,7 +373,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF181A20),
+      backgroundColor: const Color(0xFF161719),
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
@@ -417,7 +417,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const Text(
             "Let's dive in into your account",
             style: TextStyle(
-              color: Color(0xFF9E9E9E),
+              color: Color(0xFF8D929C),
               fontSize: 16,
             ),
             textAlign: TextAlign.center,
@@ -443,7 +443,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
           // Continue as Guest (allows instant testing!)
           _buildSocialPill(
-            icon: const Icon(Icons.bolt_rounded, size: 22, color: Color(0xFF7B39FD)),
+            icon: const Icon(Icons.bolt_rounded, size: 22, color: Color(0xFFE2E4E9)),
             label: 'Continue as Guest',
             loading: _guestLoading,
             onTap: _continueAsGuest,
@@ -457,10 +457,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: ElevatedButton(
               onPressed: () => setState(() => _currentView = _AuthView.signUp),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7B39FD),
-                foregroundColor: Colors.white,
+                backgroundColor: const Color(0xFFE2E4E9),
+                foregroundColor: const Color(0xFF161719),
                 elevation: 4,
-                shadowColor: const Color(0xFF7B39FD).withOpacity(0.5),
+                shadowColor: const Color(0xFFE2E4E9).withOpacity(0.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -480,7 +480,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: ElevatedButton(
               onPressed: () => setState(() => _currentView = _AuthView.signIn),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF262A34),
+                backgroundColor: const Color(0xFF2A2D32),
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -502,18 +502,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Text(
                 'Privacy Policy',
                 style: TextStyle(
-                  color: const Color(0xFF9E9E9E).withOpacity(0.7),
+                  color: const Color(0xFF8D929C).withOpacity(0.7),
                   fontSize: 12,
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('·', style: TextStyle(color: const Color(0xFF9E9E9E).withOpacity(0.7))),
+                child: Text('·', style: TextStyle(color: const Color(0xFF8D929C).withOpacity(0.7))),
               ),
               Text(
                 'Terms of Service',
                 style: TextStyle(
-                  color: const Color(0xFF9E9E9E).withOpacity(0.7),
+                  color: const Color(0xFF8D929C).withOpacity(0.7),
                   fontSize: 12,
                 ),
               ),
@@ -546,9 +546,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1F222B),
+                  color: const Color(0xFF202226),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF262A34)),
+                  border: Border.all(color: const Color(0xFF2A2D32)),
                 ),
                 child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
               ),
@@ -581,7 +581,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ? 'Create your account and start tracking your steps.'
                   : 'Sign in to access your fitness journey & daily steps.',
               style: const TextStyle(
-                color: Color(0xFF9E9E9E),
+                color: Color(0xFF8D929C),
                 fontSize: 14,
               ),
             ),
@@ -636,7 +636,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  color: const Color(0xFF7E8494),
+                  color: const Color(0xFF8D929C),
                   size: 20,
                 ),
                 onPressed: () => setState(() => _obscure = !_obscure),
@@ -659,10 +659,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       width: 22,
                       height: 22,
                       decoration: BoxDecoration(
-                        color: _agreeTerms ? const Color(0xFF7B39FD) : Colors.transparent,
+                        color: _agreeTerms ? const Color(0xFFE2E4E9) : Colors.transparent,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: _agreeTerms ? const Color(0xFF7B39FD) : const Color(0xFF7E8494),
+                          color: _agreeTerms ? const Color(0xFFE2E4E9) : const Color(0xFF8D929C),
                           width: 1.8,
                         ),
                       ),
@@ -675,13 +675,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Expanded(
                     child: RichText(
                       text: const TextSpan(
-                        style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 13),
+                        style: TextStyle(color: Color(0xFF8D929C), fontSize: 13),
                         children: [
                           TextSpan(text: 'I agree to TrackFit '),
                           TextSpan(
                             text: 'Terms & Conditions.',
                             style: TextStyle(
-                              color: Color(0xFF7B39FD),
+                              color: Color(0xFFE2E4E9),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -700,7 +700,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 Text(
                   isSignUp ? 'Already have an account? ' : "Don't have an account? ",
-                  style: const TextStyle(color: Color(0xFF9E9E9E), fontSize: 14),
+                  style: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
                 ),
                 GestureDetector(
                   onTap: () {
@@ -711,7 +711,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Text(
                     isSignUp ? 'Sign in' : 'Sign up',
                     style: const TextStyle(
-                      color: Color(0xFF7B39FD),
+                      color: Color(0xFFE2E4E9),
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -724,15 +724,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             // Divider "or"
             Row(
               children: [
-                Expanded(child: Container(height: 1, color: const Color(0xFF262A34))),
+                Expanded(child: Container(height: 1, color: const Color(0xFF2A2D32))),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
                     'or',
-                    style: TextStyle(color: Color(0xFF7E8494), fontSize: 14),
+                    style: TextStyle(color: Color(0xFF8D929C), fontSize: 14),
                   ),
                 ),
-                Expanded(child: Container(height: 1, color: const Color(0xFF262A34))),
+                Expanded(child: Container(height: 1, color: const Color(0xFF2A2D32))),
               ],
             ),
             const SizedBox(height: 24),
@@ -760,10 +760,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: ElevatedButton(
                 onPressed: _loading ? null : (isSignUp ? _registerWithEmail : _loginWithEmail),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7B39FD),
-                  foregroundColor: Colors.white,
+                  backgroundColor: const Color(0xFFE2E4E9),
+                  foregroundColor: const Color(0xFF161719),
                   elevation: 4,
-                  shadowColor: const Color(0xFF7B39FD).withOpacity(0.5),
+                  shadowColor: const Color(0xFFE2E4E9).withOpacity(0.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
@@ -805,19 +805,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       style: const TextStyle(color: Colors.white, fontSize: 15),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: Color(0xFF7E8494), fontSize: 14),
-        prefixIcon: Icon(icon, color: const Color(0xFF7E8494), size: 20),
+        hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+        prefixIcon: Icon(icon, color: const Color(0xFF8D929C), size: 20),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFF1F222B),
+        fillColor: const Color(0xFF202226),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF262A34)),
+          borderSide: const BorderSide(color: Color(0xFF2A2D32)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF7B39FD), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -849,11 +849,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 22,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF7B39FD),
+                  color: const Color(0xFFE2E4E9),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF7B39FD).withOpacity(0.5),
+                      color: const Color(0xFFE2E4E9).withOpacity(0.5),
                       blurRadius: 16,
                       spreadRadius: 1,
                     ),
@@ -872,11 +872,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 22,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFA573FF),
+                  color: const Color(0xFFB8BCC6),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFA573FF).withOpacity(0.5),
+                      color: const Color(0xFFB8BCC6).withOpacity(0.5),
                       blurRadius: 16,
                       spreadRadius: 1,
                     ),
@@ -906,9 +906,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           width: double.infinity,
           height: 56,
           decoration: BoxDecoration(
-            color: const Color(0xFF1F222B),
+            color: const Color(0xFF202226),
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: const Color(0xFF262A34), width: 1.2),
+            border: Border.all(color: const Color(0xFF2A2D32), width: 1.2),
           ),
           child: loading
               ? const Center(

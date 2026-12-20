@@ -107,7 +107,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF181A20),
+      backgroundColor: const Color(0xFF161719),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -122,9 +122,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1F222B),
+                      color: const Color(0xFF202226),
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF262A34)),
+                      border: Border.all(color: const Color(0xFF2A2D32)),
                     ),
                     child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
                   ),
@@ -147,7 +147,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Create your account and start tracking your steps.',
-                  style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 14),
+                  style: TextStyle(color: Color(0xFF8D929C), fontSize: 14),
                 ),
                 const SizedBox(height: 32),
 
@@ -162,18 +162,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: 15),
                   decoration: InputDecoration(
                     hintText: 'Andrew Ainsley',
-                    hintStyle: const TextStyle(color: Color(0xFF7E8494), fontSize: 14),
-                    prefixIcon: const Icon(Icons.person_outline_rounded, color: Color(0xFF7E8494), size: 20),
+                    hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+                    prefixIcon: const Icon(Icons.person_outline_rounded, color: Color(0xFF8D929C), size: 20),
                     filled: true,
-                    fillColor: const Color(0xFF1F222B),
+                    fillColor: const Color(0xFF202226),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF262A34)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D32)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF7B39FD), width: 1.5),
+                      borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
                     ),
                   ),
                   validator: (v) => v?.trim().isEmpty == true ? 'Enter your name' : null,
@@ -192,18 +192,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: 15),
                   decoration: InputDecoration(
                     hintText: 'andrew.ainsley@yourdomain.com',
-                    hintStyle: const TextStyle(color: Color(0xFF7E8494), fontSize: 14),
-                    prefixIcon: const Icon(Icons.mail_outline_rounded, color: Color(0xFF7E8494), size: 20),
+                    hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+                    prefixIcon: const Icon(Icons.mail_outline_rounded, color: Color(0xFF8D929C), size: 20),
                     filled: true,
-                    fillColor: const Color(0xFF1F222B),
+                    fillColor: const Color(0xFF202226),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF262A34)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D32)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF7B39FD), width: 1.5),
+                      borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
                     ),
                   ),
                   validator: (v) => v?.isEmpty == true ? 'Enter valid email' : null,
@@ -222,26 +222,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: 15),
                   decoration: InputDecoration(
                     hintText: '••••••••••••',
-                    hintStyle: const TextStyle(color: Color(0xFF7E8494), fontSize: 14),
-                    prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFF7E8494), size: 20),
+                    hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+                    prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFF8D929C), size: 20),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: const Color(0xFF7E8494),
+                        color: const Color(0xFF8D929C),
                         size: 20,
                       ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFF1F222B),
+                    fillColor: const Color(0xFF202226),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF262A34)),
+                      borderSide: const BorderSide(color: Color(0xFF2A2D32)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF7B39FD), width: 1.5),
+                      borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
                     ),
                   ),
                   validator: (v) => (v?.length ?? 0) < 6 ? 'Must be at least 6 characters' : null,
@@ -257,10 +257,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         width: 22,
                         height: 22,
                         decoration: BoxDecoration(
-                          color: _agreeTerms ? const Color(0xFF7B39FD) : Colors.transparent,
+                          color: _agreeTerms ? const Color(0xFFE2E4E9) : Colors.transparent,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: _agreeTerms ? const Color(0xFF7B39FD) : const Color(0xFF7E8494),
+                            color: _agreeTerms ? const Color(0xFFE2E4E9) : const Color(0xFF8D929C),
                             width: 1.8,
                           ),
                         ),
@@ -273,7 +273,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const Expanded(
                       child: Text(
                         'I agree to TrackFit Terms & Conditions.',
-                        style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 13),
+                        style: TextStyle(color: Color(0xFF8D929C), fontSize: 13),
                       ),
                     ),
                   ],
@@ -287,10 +287,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   child: ElevatedButton(
                     onPressed: _loading ? null : _register,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7B39FD),
-                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xFFE2E4E9),
+                      foregroundColor: const Color(0xFF161719),
                       elevation: 4,
-                      shadowColor: const Color(0xFF7B39FD).withOpacity(0.5),
+                      shadowColor: const Color(0xFFE2E4E9).withOpacity(0.5),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
@@ -312,12 +312,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Already have an account? ', style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 14)),
+                    const Text('Already have an account? ', style: TextStyle(color: Color(0xFF8D929C), fontSize: 14)),
                     GestureDetector(
                       onTap: () => context.go('/auth/login'),
                       child: const Text(
                         'Sign in',
-                        style: TextStyle(color: Color(0xFF7B39FD), fontSize: 14, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Color(0xFFE2E4E9), fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],

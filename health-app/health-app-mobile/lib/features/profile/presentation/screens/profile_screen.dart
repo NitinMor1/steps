@@ -8,10 +8,10 @@ import '../../../../core/providers/gamification_provider.dart';
 import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
 
-const _pageBg = Color(0xFF181A20);
-const _cardBg = Color(0xFF22242D);
-const _muted = Color(0xFF9E9EAA);
-const _purple = Color(0xFF9B6DFF);
+const _pageBg = Color(0xFF161719);
+const _cardBg = Color(0xFF202226);
+const _muted = Color(0xFF8D929C);
+const _purple = Color(0xFFE2E4E9);
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -116,7 +116,7 @@ class ProfileScreen extends ConsumerWidget {
                         value: profile.targetWeightKg.toStringAsFixed(1),
                         unit: 'kg',
                         icon: Icons.flag_outlined,
-                        tint: const Color(0xFFB892FF)),
+                        tint: const Color(0xFFE2E4E9)),
                     _ProfileMetric(
                         title: 'Avg. daily steps',
                         value: _format(avgSteps),
@@ -186,7 +186,7 @@ class _ProfileHeader extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-            colors: [Color(0xFF30264A), Color(0xFF242630)],
+            colors: [Color(0xFF2C2F36), Color(0xFF202226)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(26),
@@ -198,7 +198,7 @@ class _ProfileHeader extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 34,
-                backgroundColor: const Color(0xFF41375C),
+                backgroundColor: const Color(0xFF31343B),
                 backgroundImage: profile.avatarUrl == null
                     ? null
                     : NetworkImage(profile.avatarUrl!),
@@ -222,12 +222,12 @@ class _ProfileHeader extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(ageGender,
                         style: const TextStyle(
-                            color: Color(0xFFC0BBCD), fontSize: 13)),
+                            color: Color(0xFFB8BCC6), fontSize: 13)),
                     if (title != null) ...[
                       const SizedBox(height: 7),
                       Text(title!,
                           style: const TextStyle(
-                              color: Color(0xFFB892FF),
+                              color: Color(0xFFE2E4E9),
                               fontSize: 12,
                               fontWeight: FontWeight.w600)),
                     ],
@@ -293,11 +293,11 @@ class _LevelPill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-            color: const Color(0xFF3B3152),
+            color: const Color(0xFF2C2F36),
             borderRadius: BorderRadius.circular(12)),
         child: Text('LV $level',
             style: const TextStyle(
-                color: Color(0xFFD8C9FF),
+                color: Color(0xFFE2E4E9),
                 fontSize: 11,
                 fontWeight: FontWeight.w800)),
       );
@@ -338,11 +338,11 @@ class _InfoPill extends StatelessWidget {
             color: Colors.white.withOpacity(0.07),
             borderRadius: BorderRadius.circular(12)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: const Color(0xFFC9B4FF)),
+          Icon(icon, size: 14, color: const Color(0xFFE2E4E9)),
           const SizedBox(width: 6),
           Text(label,
               style: const TextStyle(
-                  color: Color(0xFFD8D5E0),
+                  color: Color(0xFFE2E4E9),
                   fontSize: 11,
                   fontWeight: FontWeight.w500))
         ]),
@@ -451,7 +451,7 @@ class _ProfileMetric extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            color: Color(0xFFDBD9E1),
+                            color: Color(0xFFE2E4E9),
                             fontSize: 11,
                             fontWeight: FontWeight.w600)),
                     Text(unit,
@@ -481,7 +481,7 @@ class _StepGoalCard extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF282438), Color(0xFF21232C)],
+          colors: [Color(0xFF282B31), Color(0xFF202226)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -501,7 +501,7 @@ class _StepGoalCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.directions_walk_rounded,
-                    color: Color(0xFFC4A8FF), size: 21),
+                    color: Color(0xFFE2E4E9), size: 21),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -554,7 +554,7 @@ class _StepGoalCard extends ConsumerWidget {
                             letterSpacing: -0.8)),
                     const Text('steps / day',
                         style: TextStyle(
-                            color: Color(0xFFB892FF),
+                            color: Color(0xFFE2E4E9),
                             fontSize: 11,
                             fontWeight: FontWeight.w600)),
                   ],
@@ -669,7 +669,7 @@ class _AchievementSection extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF252436), Color(0xFF1F212A)],
+          colors: [Color(0xFF282B31), Color(0xFF202226)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -703,7 +703,7 @@ class _AchievementSection extends StatelessWidget {
               ),
               child: Text('$progressPct% to LV ${level + 1}',
                   style: const TextStyle(
-                      color: Color(0xFFD8C9FF),
+                      color: Color(0xFFE2E4E9),
                       fontSize: 11,
                       fontWeight: FontWeight.w700)),
             ),
@@ -777,7 +777,7 @@ class _AchievementSection extends StatelessWidget {
                       ),
                       child: Text('$unlocked / ${badges.length} unlocked',
                           style: const TextStyle(
-                              color: Color(0xFFC4A8FF),
+                              color: Color(0xFFE2E4E9),
                               fontSize: 11,
                               fontWeight: FontWeight.w600)),
                     ),
@@ -803,8 +803,8 @@ class _AchievementSection extends StatelessWidget {
                                 gradient: isUnlocked
                                     ? const LinearGradient(
                                         colors: [
-                                          Color(0xFF392D56),
-                                          Color(0xFF282538)
+                                          Color(0xFF343840),
+                                          Color(0xFF26292F)
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
@@ -812,7 +812,7 @@ class _AchievementSection extends StatelessWidget {
                                     : null,
                                 color: isUnlocked
                                     ? null
-                                    : const Color(0xFF262831),
+                                    : const Color(0xFF25282E),
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
                                     color: isUnlocked
@@ -835,7 +835,7 @@ class _AchievementSection extends StatelessWidget {
                                           ? _badgeIcon(badge.icon)
                                           : Icons.lock_outline_rounded,
                                       color: isUnlocked
-                                          ? const Color(0xFFD8C9FF)
+                                          ? const Color(0xFFE2E4E9)
                                           : Colors.white38,
                                       size: 22),
                                 ),
@@ -920,14 +920,14 @@ class _AchievementStat extends StatelessWidget {
 void _showBadgeDetails(BuildContext context, dynamic badge, bool unlocked) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF252630),
+    backgroundColor: const Color(0xFF24272D),
     shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
     builder: (context) => Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(unlocked ? _badgeIcon(badge.icon) : Icons.lock_outline_rounded,
-            color: unlocked ? const Color(0xFFC4A8FF) : Colors.white38,
+            color: unlocked ? const Color(0xFFE2E4E9) : Colors.white38,
             size: 38),
         const SizedBox(height: 12),
         Text(badge.name,
@@ -942,7 +942,7 @@ void _showBadgeDetails(BuildContext context, dynamic badge, bool unlocked) {
         const SizedBox(height: 14),
         Text(unlocked ? 'Unlocked' : 'Not unlocked yet',
             style: TextStyle(
-                color: unlocked ? const Color(0xFFB892FF) : Colors.white54,
+                color: unlocked ? const Color(0xFFE2E4E9) : Colors.white54,
                 fontWeight: FontWeight.w600)),
       ]),
     ),
@@ -963,7 +963,7 @@ class _GuestUpgradeCard extends StatelessWidget {
   const _GuestUpgradeCard({required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF29253A),
+        color: const Color(0xFF2A2D32),
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
             onTap: onTap,

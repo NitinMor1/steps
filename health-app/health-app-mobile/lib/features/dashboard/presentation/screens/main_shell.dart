@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/services/step_tracker_service.dart';
@@ -27,7 +28,7 @@ class MainShell extends ConsumerWidget {
 
     return Scaffold(
       extendBody: !hideBottomBar,
-      backgroundColor: const Color(0xFF181A20),
+      backgroundColor: const Color(0xFF161719),
       body: child,
       bottomNavigationBar: hideBottomBar
           ? null
@@ -83,15 +84,20 @@ class _FloatingGlassNavBar extends StatelessWidget {
           child: Container(
             height: 68,
             decoration: BoxDecoration(
-              color: const Color(0xFF1F222B).withOpacity(0.95),
+              color: const Color(0xFF202226).withOpacity(0.92),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: const Color(0xFF262A34),
+                color: Colors.white.withOpacity(0.09),
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.4),
+                  color: const Color(0xFFE2E4E9).withOpacity(0.06),
+                  blurRadius: 24,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.45),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -154,23 +160,29 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const activeColor = Color(0xFF7B39FD);
-    const inactiveColor = Color(0xFF7E8494);
+    const activeColor = Color(0xFFE2E4E9);
+    const inactiveColor = Color(0xFF8D929C);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? activeColor.withOpacity(0.14) : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
+          border: isSelected
+              ? Border.all(color: activeColor.withOpacity(0.28), width: 1)
+              : null,
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: activeColor.withOpacity(0.15),
+                    color: activeColor.withOpacity(0.12),
                     blurRadius: 10,
                     offset: const Offset(0, 2),
                   ),
@@ -180,16 +192,21 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              color: isSelected ? activeColor : inactiveColor,
-              size: 24,
+            AnimatedScale(
+              scale: isSelected ? 1.08 : 1.0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                icon,
+                color: isSelected ? activeColor : inactiveColor,
+                size: 23,
+              ),
             ),
             const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? activeColor : inactiveColor,
+                color: isSelected ? Colors.white : inactiveColor,
                 fontSize: 10.5,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
               ),

@@ -27,9 +27,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final journey = journeyAsync.valueOrNull;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070B0E),
+      backgroundColor: const Color(0xFF161719),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF070B0E),
+        backgroundColor: const Color(0xFF161719),
         elevation: 0,
         title: const Text(
           'Activity & Journey',
@@ -37,8 +37,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ),
       ),
       body: RefreshIndicator(
-        color: const Color(0xFF00E676),
-        backgroundColor: const Color(0xFF101920),
+        color: const Color(0xFFE2E4E9),
+        backgroundColor: const Color(0xFF202226),
         onRefresh: () async {
           ref.invalidate(activityHistoryProvider(days));
           ref.invalidate(virtualJourneyProvider);
@@ -53,7 +53,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141E24),
+                  color: const Color(0xFF24272D),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -64,7 +64,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
-                            color: _selectedPeriod == 0 ? const Color(0xFF00E676) : Colors.transparent,
+                            color: _selectedPeriod == 0 ? const Color(0xFFE2E4E9) : Colors.transparent,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -85,7 +85,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
-                            color: _selectedPeriod == 1 ? const Color(0xFF00E676) : Colors.transparent,
+                            color: _selectedPeriod == 1 ? const Color(0xFFE2E4E9) : Colors.transparent,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -139,7 +139,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF101920),
+        color: const Color(0xFF202226),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Colors.white.withOpacity(0.06)),
       ),
@@ -150,7 +150,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Daily Step Distribution', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-              Text('Avg: ${numberFmt.format(avgSteps)} steps', style: const TextStyle(color: Color(0xFF00E676), fontSize: 12, fontWeight: FontWeight.bold)),
+              Text('Avg: ${numberFmt.format(avgSteps)} steps', style: const TextStyle(color: Color(0xFFE2E4E9), fontSize: 12, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 20),
@@ -158,7 +158,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             height: 180,
             width: double.infinity,
             child: history.isEmpty
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF00E676)))
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFFE2E4E9)))
                 : BarChart(
                     BarChartData(
                       alignment: BarChartAlignment.spaceAround,
@@ -200,7 +200,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                 child: Text(
                                   label,
                                   style: TextStyle(
-                                    color: isToday ? const Color(0xFF00E676) : const Color(0xFF7A8B99),
+                                    color: isToday ? const Color(0xFFE2E4E9) : const Color(0xFF8D929C),
                                     fontSize: 10,
                                     fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
                                   ),
@@ -234,7 +234,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       barRods: [
         BarChartRodData(
           toY: y,
-          color: isToday ? const Color(0xFF00E676) : const Color(0xFF1E2E38),
+          color: isToday ? const Color(0xFFE2E4E9) : const Color(0xFF2E3239),
           width: width,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
         ),
@@ -259,14 +259,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               const SizedBox(
                 width: 14,
                 height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00E676)),
+                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFE2E4E9)),
               ),
           ],
         ),
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF101920),
+            color: const Color(0xFF202226),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Colors.white.withOpacity(0.06)),
           ),
@@ -306,14 +306,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                   Text(
                                     dateLabel,
                                     style: TextStyle(
-                                      color: item.date == todayStr ? const Color(0xFF00E676) : Colors.white,
+                                      color: item.date == todayStr ? const Color(0xFFE2E4E9) : Colors.white,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   if (goalMet) ...[
                                     const SizedBox(width: 6),
-                                    const Icon(Icons.check_circle_rounded, color: Color(0xFF00E676), size: 15),
+                                    const Icon(Icons.check_circle_rounded, color: Color(0xFFE2E4E9), size: 15),
                                   ],
                                 ],
                               ),
@@ -329,16 +329,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                             child: LinearProgressIndicator(
                               value: progress,
                               minHeight: 5,
-                              backgroundColor: const Color(0xFF1E2E38),
+                              backgroundColor: const Color(0xFF2E3239),
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                goalMet ? const Color(0xFF00E676) : const Color(0xFF00B0FF),
+                                goalMet ? const Color(0xFFE2E4E9) : const Color(0xFF00B0FF),
                               ),
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             '${item.distanceKm.toStringAsFixed(2)} km • ${item.activeCalories.toStringAsFixed(0)} kcal • ${item.activeMinutes} min',
-                            style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 11),
+                            style: const TextStyle(color: Color(0xFF8D929C), fontSize: 11),
                           ),
                         ],
                       ),
@@ -389,7 +389,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           children: [
             Expanded(child: _buildRecordCard(Icons.straighten_rounded, const Color(0xFF00B0FF), bestDistanceKm.toStringAsFixed(1), 'km', 'Furthest Distance')),
             const SizedBox(width: 12),
-            Expanded(child: _buildRecordCard(Icons.speed_rounded, const Color(0xFF00E676), numberFmt.format(bestCalories.round()), 'kcal', 'Max Calories Burned')),
+            Expanded(child: _buildRecordCard(Icons.speed_rounded, const Color(0xFFE2E4E9), numberFmt.format(bestCalories.round()), 'kcal', 'Max Calories Burned')),
           ],
         ),
       ],
@@ -400,7 +400,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF101920),
+        color: const Color(0xFF202226),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withOpacity(0.06)),
       ),
@@ -419,7 +419,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ],
           ),
           const SizedBox(height: 2),
-          Text(title, style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 11)),
+          Text(title, style: const TextStyle(color: Color(0xFF8D929C), fontSize: 11)),
         ],
       ),
     );
@@ -429,7 +429,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF101920),
+        color: const Color(0xFF202226),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Colors.white.withOpacity(0.06)),
       ),
@@ -441,7 +441,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             children: [
               Row(
                 children: const [
-                  Icon(Icons.explore_rounded, color: Color(0xFF00E676), size: 22),
+                  Icon(Icons.explore_rounded, color: Color(0xFFE2E4E9), size: 22),
                   SizedBox(width: 8),
                   Text('Virtual Walking Journey', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
                 ],
@@ -449,15 +449,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00E676).withOpacity(0.15),
+                  color: const Color(0xFFE2E4E9).withOpacity(0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text('${journey.progressPercent}%', style: const TextStyle(color: Color(0xFF00E676), fontSize: 11, fontWeight: FontWeight.bold)),
+                child: Text('${journey.progressPercent}%', style: const TextStyle(color: Color(0xFFE2E4E9), fontSize: 11, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(journey.journeyName, style: const TextStyle(color: Color(0xFF7A8B99), fontSize: 12)),
+          Text(journey.journeyName, style: const TextStyle(color: Color(0xFF8D929C), fontSize: 12)),
           const SizedBox(height: 14),
 
           // Journey checkpoints vertical milestone list
@@ -469,7 +469,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 children: [
                   Icon(
                     isReached ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: isReached ? const Color(0xFF00E676) : const Color(0xFF7A8B99),
+                    color: isReached ? const Color(0xFFE2E4E9) : const Color(0xFF8D929C),
                     size: 18,
                   ),
                   const SizedBox(width: 10),
@@ -485,7 +485,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   ),
                   Text(
                     '${cp.distanceKm.toInt()} km',
-                    style: TextStyle(color: isReached ? const Color(0xFF00E676) : Colors.white38, fontSize: 11),
+                    style: TextStyle(color: isReached ? const Color(0xFFE2E4E9) : Colors.white38, fontSize: 11),
                   ),
                 ],
               ),

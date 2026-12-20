@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/social_models.dart';
 import '../../../../core/providers/social_provider.dart';
 
-const _bg = Color(0xFF181A20);
-const _card = Color(0xFF22242D);
-const _green = Color(0xFF00E5A3);
-const _purple = Color(0xFF9B6DFF);
-const _purpleLight = Color(0xFFB892FF);
-const _gold = Color(0xFFFFD700);
-const _muted = Color(0xFF9E9EAA);
+const _bg = Color(0xFF161719);
+const _card = Color(0xFF202226);
+const _green = Color(0xFF4ADE80);
+const _purple = Color(0xFFE2E4E9);
+const _purpleLight = Color(0xFFB8BCC6);
+const _gold = Color(0xFFFBBF24);
+const _muted = Color(0xFF8D929C);
 
 String _fmtNum(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -260,7 +260,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF231D38), Color(0xFF1B1E28)],
+                    colors: [Color(0xFF2A2D34), Color(0xFF202226)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -464,7 +464,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF241432), Color(0xFF171B26)],
+          colors: [Color(0xFF2A2D34), Color(0xFF202226)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1374,7 +1374,7 @@ class _RaceParticipantRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: p.isYou ? _purple.withOpacity(0.14) : const Color(0xFF1A1C24),
+        color: p.isYou ? _purple.withOpacity(0.14) : const Color(0xFF24272D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: p.isYou

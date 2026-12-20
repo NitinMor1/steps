@@ -9,10 +9,10 @@ import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/health_calculator.dart';
 import '../../../../core/services/profile_health_insights.dart';
 
-const _bg = Color(0xFF181A20);
-const _card = Color(0xFF22242D);
-const _purple = Color(0xFF9B6DFF);
-const _muted = Color(0xFF9E9EAA);
+const _bg = Color(0xFF161719);
+const _card = Color(0xFF202226);
+const _purple = Color(0xFFE2E4E9);
+const _muted = Color(0xFF8D929C);
 
 String _formatSteps(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -53,7 +53,7 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
               style: TextStyle(fontWeight: FontWeight.w700))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: _purple,
-        foregroundColor: Colors.white,
+        foregroundColor: _bg,
         onPressed: () => _showAddWeight(context),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add weight'),
@@ -133,7 +133,7 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
   void _showCategory(BuildContext context, AdultBmiCategory category) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF252630),
+      backgroundColor: const Color(0xFF24272D),
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
       builder: (context) => Padding(
@@ -164,7 +164,7 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
               const SizedBox(height: 16),
               Text(category.meaning,
                   style: const TextStyle(
-                      color: Color(0xFFD4D2DC), fontSize: 14, height: 1.45)),
+                      color: Color(0xFFE2E4E9), fontSize: 14, height: 1.45)),
               const SizedBox(height: 14),
               const Text('A helpful next step',
                   style: TextStyle(
@@ -193,7 +193,7 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
         await showModalBottomSheet<({double weight, double? bodyFat})>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF252630),
+      backgroundColor: const Color(0xFF24272D),
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
       builder: (context) => Padding(
@@ -234,6 +234,7 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
                         },
                         style: FilledButton.styleFrom(
                             backgroundColor: _purple,
+                            foregroundColor: _bg,
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16))),
                         child: const Text('Save weight',
@@ -302,7 +303,7 @@ class _CurrentBmiCard extends StatelessWidget {
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
             gradient: const LinearGradient(
-                colors: [Color(0xFF352A4E), Color(0xFF242630)],
+                colors: [Color(0xFF2C2F36), Color(0xFF202226)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight),
             borderRadius: BorderRadius.circular(24),
@@ -314,7 +315,7 @@ class _CurrentBmiCard extends StatelessWidget {
                   children: [
                 const Text('YOUR CURRENT BMI',
                     style: TextStyle(
-                        color: Color(0xFFC9B4FF),
+                        color: Color(0xFFE2E4E9),
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1)),
@@ -328,7 +329,7 @@ class _CurrentBmiCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(category.label,
                     style: const TextStyle(
-                        color: Color(0xFFE0D4FF),
+                        color: Color(0xFFE2E4E9),
                         fontSize: 14,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
@@ -342,7 +343,7 @@ class _CurrentBmiCard extends StatelessWidget {
                   color: _purple.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(19)),
               child: const Icon(Icons.monitor_weight_outlined,
-                  color: Color(0xFFC9B4FF), size: 29)),
+                  color: Color(0xFFE2E4E9), size: 29)),
         ]),
       );
 }
@@ -414,9 +415,9 @@ class _BmiMeter extends StatelessWidget {
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                                color: const Color(0xFF242630), width: 2)),
+                                color: const Color(0xFF202226), width: 2)),
                         child: const Icon(Icons.arrow_drop_down_rounded,
-                            color: Color(0xFF27232D), size: 17),
+                            color: Color(0xFF161719), size: 17),
                       ),
                       Container(width: 2, height: 7, color: Colors.white),
                     ],
@@ -452,7 +453,7 @@ class _BmiMeter extends StatelessWidget {
                         style: TextStyle(
                             color: selected
                                 ? colors[index]
-                                : const Color(0xFFB6B3BE),
+                                : const Color(0xFFB8BCC6),
                             fontSize: 10,
                             fontWeight: FontWeight.w600))),
               );
@@ -477,13 +478,13 @@ class _PediatricBmiNotice extends StatelessWidget {
           return Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-                color: const Color(0xFF29253A),
+                color: const Color(0xFF2A2D32),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: _purple.withOpacity(0.2))),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.health_and_safety_outlined,
-                  color: Color(0xFFC9B4FF), size: 25),
+                  color: Color(0xFFE2E4E9), size: 25),
               const SizedBox(height: 12),
               const Text('BMI-for-age assessment',
                   style: TextStyle(
@@ -493,7 +494,7 @@ class _PediatricBmiNotice extends StatelessWidget {
               const SizedBox(height: 8),
               Text('BMI ${bmi.toStringAsFixed(1)} · $ageText',
                   style: const TextStyle(
-                      color: Color(0xFFC9B4FF),
+                      color: Color(0xFFE2E4E9),
                       fontSize: 13,
                       fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
@@ -512,7 +513,7 @@ class _PediatricBmiNotice extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text('${result.category.label} · ${result.category.rangeLabel}',
                     style: const TextStyle(
-                        color: Color(0xFFC9B4FF),
+                        color: Color(0xFFE2E4E9),
                         fontSize: 12,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 10),
@@ -525,7 +526,7 @@ class _PediatricBmiNotice extends StatelessWidget {
                       ? 'BMI-for-age references use sex-specific growth curves. This app does not infer a curve for this profile; please review the result with a pediatric healthcare professional.'
                       : 'WHO BMI-for-age percentiles are available for ages 5–19. Adult BMI cutoffs are not appropriate here. Please review this result with a pediatric healthcare professional.',
                   style: const TextStyle(
-                      color: Color(0xFFD1CFD8), fontSize: 13, height: 1.45),
+                      color: Color(0xFFE2E4E9), fontSize: 13, height: 1.45),
                 ),
               const SizedBox(height: 10),
               const Text(
@@ -616,7 +617,7 @@ class _NextGenHealthInsightsCardState
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF28233C), Color(0xFF1F222C)],
+          colors: [Color(0xFF282B31), Color(0xFF202226)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -636,7 +637,7 @@ class _NextGenHealthInsightsCardState
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.auto_awesome_rounded,
-                    color: Color(0xFFD2BEFF), size: 20),
+                    color: Color(0xFFE2E4E9), size: 20),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -730,7 +731,7 @@ class _NextGenHealthInsightsCardState
                     Text(
                       '${_simulatedWeight.toStringAsFixed(1)} kg → BMI ${simBmi.toStringAsFixed(1)}',
                       style: const TextStyle(
-                          color: Color(0xFFC9B4FF),
+                          color: Color(0xFFE2E4E9),
                           fontSize: 12,
                           fontWeight: FontWeight.w700),
                     ),
@@ -937,7 +938,7 @@ class _FitnessPlanCard extends StatelessWidget {
         const SizedBox(height: 5),
         Text(
             '${(profile.currentWeightKg - profile.targetWeightKg).abs().toStringAsFixed(1)} kg ${profile.currentWeightKg == profile.targetWeightKg ? 'at target' : profile.currentWeightKg > profile.targetWeightKg ? 'to your selected target' : 'below your selected target'}',
-            style: const TextStyle(color: Color(0xFFD4D2DC), fontSize: 12)),
+            style: const TextStyle(color: Color(0xFFE2E4E9), fontSize: 12)),
         const SizedBox(height: 4),
         Text(timeline,
             style: const TextStyle(color: _muted, fontSize: 11, height: 1.4)),
@@ -961,12 +962,12 @@ class _PlanCallout extends StatelessWidget {
           borderRadius: BorderRadius.circular(14)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Icon(Icons.info_outline_rounded,
-            color: Color(0xFFC9B4FF), size: 17),
+            color: Color(0xFFE2E4E9), size: 17),
         const SizedBox(width: 8),
         Expanded(
             child: Text(message,
                 style: const TextStyle(
-                    color: Color(0xFFD9D2E8), fontSize: 11, height: 1.4)))
+                    color: Color(0xFFB8BCC6), fontSize: 11, height: 1.4)))
       ]));
 }
 
@@ -1098,8 +1099,8 @@ class _ProgressChartCard extends StatelessWidget {
             child: Text(label,
                 style: TextStyle(
                     color: selected
-                        ? const Color(0xFFD8C9FF)
-                        : const Color(0xFFB1AFB9),
+                        ? const Color(0xFFE2E4E9)
+                        : const Color(0xFFB8BCC6),
                     fontSize: 10.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500))),
       );
@@ -1316,7 +1317,7 @@ class _DetailRow extends StatelessWidget {
               child: Text(value,
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                      color: accent ? const Color(0xFFC9B4FF) : Colors.white,
+                      color: accent ? const Color(0xFFE2E4E9) : Colors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.w600)))
         ]),

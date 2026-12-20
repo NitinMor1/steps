@@ -5,10 +5,10 @@ import '../../../../core/models/health_profile.dart';
 import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/health_calculator.dart';
 
-const _bg = Color(0xFF181A20);
-const _surface = Color(0xFF22242D);
-const _purple = Color(0xFF9B6DFF);
-const _muted = Color(0xFF9E9EAA);
+const _bg = Color(0xFF161719);
+const _surface = Color(0xFF202226);
+const _purple = Color(0xFFE2E4E9);
+const _muted = Color(0xFF8D929C);
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
@@ -149,7 +149,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                     backgroundColor: _purple,
-                    foregroundColor: Colors.white,
+                    foregroundColor: _bg,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(17))),
                 onPressed: _saving ? null : _save,
@@ -158,7 +158,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                            strokeWidth: 2, color: _bg))
                     : const Icon(Icons.check_rounded),
                 label: Text(_saving ? 'Saving…' : 'Save profile',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
