@@ -28,7 +28,7 @@ class MainShell extends ConsumerWidget {
 
     return Scaffold(
       extendBody: !hideBottomBar,
-      backgroundColor: const Color(0xFF161719),
+      backgroundColor: const Color(0xFF0C120E),
       body: child,
       bottomNavigationBar: hideBottomBar
           ? null
@@ -84,20 +84,20 @@ class _FloatingGlassNavBar extends StatelessWidget {
           child: Container(
             height: 68,
             decoration: BoxDecoration(
-              color: const Color(0xFF202226).withOpacity(0.92),
+              color: const Color(0xFF141E18).withOpacity(0.94),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: Colors.white.withOpacity(0.09),
+                color: const Color(0xFF233329),
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFE2E4E9).withOpacity(0.06),
+                  color: const Color(0xFF2CE59B).withOpacity(0.06),
                   blurRadius: 24,
                   offset: const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.45),
+                  color: Colors.black.withOpacity(0.5),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -160,8 +160,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const activeColor = Color(0xFFE2E4E9);
-    const inactiveColor = Color(0xFF8D929C);
+    const activeColor = Color(0xFF2CE59B);
+    const inactiveColor = Color(0xFF7D8C83);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -203,14 +203,14 @@ class _NavItem extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : inactiveColor,
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? activeColor : inactiveColor,
+                  fontSize: 10.5,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                ),
               ),
-            ),
           ],
         ),
       ),

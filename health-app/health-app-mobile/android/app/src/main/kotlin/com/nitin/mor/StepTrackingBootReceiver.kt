@@ -28,11 +28,21 @@ class StepTrackingBootReceiver : BroadcastReceiver() {
             context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
         ) return
 
+        val isDeviceBoot = action == Intent.ACTION_BOOT_COMPLETED ||
+            action == "android.intent.action.QUICKBOOT_POWERON" ||
+            action == "com.htc.intent.action.QUICKBOOT_POWERON"
+
+        if (isDeviceBoot) {
+            // Hardware step counter resets to 0 on device reboot.
+            prefs.edit().putLong("last_raw_steps", 0L).commit()
+        }
+
         try {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, StepCounterForegroundService::class.java)
                     .setAction(StepCounterForegroundService.ACTION_START)
+                    .putExtra("fromBoot", isDeviceBoot)
                     .putExtra("baseUrl", prefs.getString("base_url", "")),
             )
         } catch (e: Exception) {

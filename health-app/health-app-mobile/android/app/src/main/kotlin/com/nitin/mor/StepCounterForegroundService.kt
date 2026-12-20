@@ -198,6 +198,10 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     private var accelSensor: Sensor? = null
     private var isAccelRegistered = false
     private var shakeDetectedInBurst = false
+    private var burstMinAccelMag = Double.MAX_VALUE
+    private var burstMaxAccelMag = 0.0
+    private var burstAccelSamples = 0
+    private var stepsSinceLastGaitCheck = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -247,9 +251,18 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                     val incomingWeight = intent.getDoubleExtra("weightKg", 70.0).toFloat()
 
                     val editor = prefs.edit()
-                        .putFloat("height_cm", incomingHeight)
-                        .putFloat("weight_kg", incomingWeight)
                         .putBoolean("tracking_enabled", true)
+
+                    if (intent.hasExtra("heightCm")) {
+                        editor.putFloat("height_cm", incomingHeight)
+                    } else if (!prefs.contains("height_cm")) {
+                        editor.putFloat("height_cm", 170f)
+                    }
+                    if (intent.hasExtra("weightKg")) {
+                        editor.putFloat("weight_kg", incomingWeight)
+                    } else if (!prefs.contains("weight_kg")) {
+                        editor.putFloat("weight_kg", 70f)
+                    }
 
                     if (!prefs.getBoolean("initialized", false)) {
                         val incomingDay = intent.getStringExtra("lastDay").takeUnless { it.isNullOrBlank() } ?: today
@@ -407,10 +420,13 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             accelSensor = it
         } ?: return
         shakeDetectedInBurst = false
+        burstMinAccelMag = Double.MAX_VALUE
+        burstMaxAccelMag = 0.0
+        burstAccelSamples = 0
         isAccelRegistered = sensorManager?.registerListener(
             this,
             sensor,
-            SensorManager.SENSOR_DELAY_GAME,
+            SensorManager.SENSOR_DELAY_UI,
             0,
             sensorHandler,
         ) == true
@@ -427,15 +443,20 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         pendingBufferedSteps = 0
         avgStepIntervalMs = 0.0
         shakeDetectedInBurst = false
+        burstMinAccelMag = Double.MAX_VALUE
+        burstMaxAccelMag = 0.0
+        burstAccelSamples = 0
+        stepsSinceLastGaitCheck = 0
         stopBurstAccelMonitor()
     }
 
     /**
-     * Filters out stationary phone movement / hand-shaking:
+     * Filters out stationary hand-shaking and bike/vehicle vibrations:
      * 1. Requires realistic human walking cadence (350ms–1600ms per step).
-     * 2. Rejects vigorous hand-shaking via an on-demand accelerometer check (> 18.5 m/s²).
+     * 2. Rejects road bumps / hand-shaking (> 20.5 m/s²) and smooth vehicle mounts
+     *    that lack a genuine walking gait swing (peak-to-valley < 1.8 m/s²).
      * 3. Requires 10+ sustained, steady-cadence steps before confirming walking,
-     *    then credits all buffered steps and streams subsequent steps live.
+     *    and periodically re-verifies gait so getting onto a bike mid-walk is caught.
      */
     private fun filterWalkingStepsLocked(delta: Int): Int {
         if (delta <= 0) return 0
@@ -446,25 +467,31 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             resetWalkingBurstLocked()
         }
 
+        // Reject sudden multi-step spikes (typical of bike/road bumps)
+        if (delta >= 4 && elapsed > 0L && (elapsed.toDouble() / delta) < 380.0) {
+            lastStepTimestampMs = now
+            resetWalkingBurstLocked()
+            return 0
+        }
+
         // Check per-step cadence when we have a previous timestamp
         if (lastStepTimestampMs > 0L && elapsed > 0L) {
             val msPerStep = elapsed.toDouble() / delta
             if (msPerStep < 350.0) {
-                // Too fast for normal walking (hand-shaking)
                 lastStepTimestampMs = now
                 resetWalkingBurstLocked()
                 return 0
             }
             if (!isWalkingConfirmed && msPerStep > 1600.0) {
-                // Too slow / sporadic to be continuous walking
                 lastStepTimestampMs = now
                 resetWalkingBurstLocked()
                 return 0
             }
-            if (!isWalkingConfirmed && avgStepIntervalMs > 0.0 && delta == 1) {
+            if (avgStepIntervalMs > 0.0 && delta == 1) {
                 val ratio = msPerStep / avgStepIntervalMs
-                if (ratio < 0.45 || ratio > 2.2) {
-                    // Irregular non-walking cadence
+                val minRatio = if (isWalkingConfirmed) 0.38 else 0.50
+                val maxRatio = if (isWalkingConfirmed) 2.5 else 2.0
+                if (ratio < minRatio || ratio > maxRatio) {
                     lastStepTimestampMs = now
                     resetWalkingBurstLocked()
                     return 0
@@ -481,15 +508,34 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         }
 
         if (isWalkingConfirmed) {
+            stepsSinceLastGaitCheck += delta
+            if (stepsSinceLastGaitCheck >= 25) {
+                // Periodically re-verify gait so riding a bike after walking is filtered out
+                stepsSinceLastGaitCheck = 0
+                startBurstAccelMonitor()
+            } else if (isAccelRegistered && burstAccelSamples >= 10) {
+                val swing = burstMaxAccelMag - burstMinAccelMag
+                if (swing < 1.6) {
+                    resetWalkingBurstLocked()
+                    return 0
+                }
+                stopBurstAccelMonitor()
+            }
             return delta
         }
 
         startBurstAccelMonitor()
         pendingBufferedSteps += delta
         if (pendingBufferedSteps >= 10) {
+            if (burstAccelSamples >= 8 && (burstMaxAccelMag - burstMinAccelMag) < 1.8) {
+                // Vehicle/bike vibration without human stride oscillation
+                resetWalkingBurstLocked()
+                return 0
+            }
             isWalkingConfirmed = true
             val confirmed = pendingBufferedSteps
             pendingBufferedSteps = 0
+            stepsSinceLastGaitCheck = 0
             stopBurstAccelMonitor()
             return confirmed
         }
@@ -506,8 +552,13 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             val y = event.values[1]
             val z = event.values[2]
             val mag = kotlin.math.sqrt((x * x + y * y + z * z).toDouble())
-            if (mag > 18.5) {
-                shakeDetectedInBurst = true
+            synchronized(stateLock) {
+                burstAccelSamples++
+                if (mag < burstMinAccelMag) burstMinAccelMag = mag
+                if (mag > burstMaxAccelMag) burstMaxAccelMag = mag
+                if (mag > 20.5) {
+                    shakeDetectedInBurst = true
+                }
             }
             return
         }

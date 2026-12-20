@@ -2,23 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Charcoal Grey & Light Grey Architectural Palette
-  static const charcoalBg = Color(0xFF161719);
-  static const charcoalSurface = Color(0xFF202226);
-  static const charcoalElevated = Color(0xFF2A2D32);
-  static const charcoalBorder = Color(0xFF34383E);
+  // Deep Forest Charcoal & Mint Emerald Palette
+  static const charcoalBg = Color(0xFF0C120E);
+  static const charcoalSurface = Color(0xFF141E18);
+  static const charcoalElevated = Color(0xFF1B2820);
+  static const charcoalBorder = Color(0xFF233329);
 
-  static const lightGreyPrimary = Color(0xFFE2E4E9);
-  static const lightGreySecondary = Color(0xFFB8BCC6);
-  static const lightGreyMuted = Color(0xFF8D929C);
-  static const lightGreySurface = Color(0xFFF2F3F5);
-  static const lightGreyBg = Color(0xFFE8EAEE);
-  static const lightGreyBorder = Color(0xFFD5D8DF);
+  static const lightGreyPrimary = Color(0xFF2CE59B);
+  static const lightGreySecondary = Color(0xFF7D8C83);
+  static const lightGreyMuted = Color(0xFF7D8C83);
+  static const lightGreySurface = Color(0xFFF3F6F4);
+  static const lightGreyBg = Color(0xFFEBF1ED);
+  static const lightGreyBorder = Color(0xFFD0DDD5);
 
-  // Semantic accents (refined to pair with charcoal & light grey)
-  static const accentEmerald = Color(0xFF4ADE80);
+  // Semantic accents
+  static const accentEmerald = Color(0xFF2CE59B);
   static const accentSky = Color(0xFF7DD3FC);
-  static const accentAmber = Color(0xFFFBBF24);
+  static const accentAmber = Color(0xFFF5A623);
   static const accentCoral = Color(0xFFF87171);
 
   // Compatibility aliases for existing screens

@@ -18,7 +18,7 @@ let PrismaService = PrismaService_1 = class PrismaService extends client_1.Prism
         super();
         this.logger = new common_1.Logger(PrismaService_1.name);
         this.$use(async (params, next) => {
-            const maxRetries = 2;
+            const maxRetries = 3;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 try {
                     return await next(params);
@@ -27,7 +27,9 @@ let PrismaService = PrismaService_1 = class PrismaService extends client_1.Prism
                     const code = error?.code;
                     const message = String(error?.message || '');
                     const isConnectionError = code === 'P1001' ||
+                        code === 'P1002' ||
                         code === 'P1017' ||
+                        error?.name === 'PrismaClientInitializationError' ||
                         message.includes("Can't reach database server") ||
                         message.includes('Server has closed the connection') ||
                         message.includes('Connection terminated unexpectedly');
@@ -35,13 +37,20 @@ let PrismaService = PrismaService_1 = class PrismaService extends client_1.Prism
                         throw error;
                     }
                     this.logger.warn(`Database connection interrupted (${code || 'network'}), reconnecting (attempt ${attempt + 1}/${maxRetries})...`);
-                    await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+                    await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
                     try {
                         await this.$disconnect();
                     }
                     catch {
                     }
-                    await this.$connect();
+                    try {
+                        await this.$connect();
+                    }
+                    catch (connectErr) {
+                        if (attempt + 1 === maxRetries) {
+                            throw connectErr;
+                        }
+                    }
                 }
             }
         });

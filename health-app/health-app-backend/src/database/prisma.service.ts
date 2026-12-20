@@ -9,7 +9,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     super();
 
     this.$use(async (params, next) => {
-      const maxRetries = 2;
+      const maxRetries = 3;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
           return await next(params);
@@ -18,7 +18,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
           const message = String(error?.message || '');
           const isConnectionError =
             code === 'P1001' ||
+            code === 'P1002' ||
             code === 'P1017' ||
+            error?.name === 'PrismaClientInitializationError' ||
             message.includes("Can't reach database server") ||
             message.includes('Server has closed the connection') ||
             message.includes('Connection terminated unexpectedly');
@@ -30,13 +32,19 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
           this.logger.warn(
             `Database connection interrupted (${code || 'network'}), reconnecting (attempt ${attempt + 1}/${maxRetries})...`,
           );
-          await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+          await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
           try {
             await this.$disconnect();
           } catch {
             // Ignore disconnect errors on a stale socket
           }
-          await this.$connect();
+          try {
+            await this.$connect();
+          } catch (connectErr: any) {
+            if (attempt + 1 === maxRetries) {
+              throw connectErr;
+            }
+          }
         }
       }
     });
