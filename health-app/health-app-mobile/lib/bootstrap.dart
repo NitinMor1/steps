@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/services/local_health_storage.dart';
 import 'core/services/notification_service.dart';
@@ -12,5 +13,6 @@ LocalHealthStorage get localHealthStorage {
 Future<void> bootstrap() async {
   final prefs = await SharedPreferences.getInstance();
   _localHealthStorage = LocalHealthStorage.fromPrefs(prefs);
-  await NotificationService().init();
+  // Initialize notifications asynchronously so runApp() is never blocked
+  unawaited(NotificationService().init());
 }

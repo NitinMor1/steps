@@ -41,67 +41,69 @@ class NotificationService {
   Future<void> init() async {
     if (_isInitialized) return;
 
-    _initTimezone();
+    try {
+      _initTimezone();
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidSettings);
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      const initSettings = InitializationSettings(android: androidSettings);
 
-    await _notificationsPlugin.initialize(
-      initSettings,
-      onDidReceiveNotificationResponse: (response) {
-        final slot = _parseMealPayload(response.payload);
+      await _notificationsPlugin.initialize(
+        initSettings,
+        onDidReceiveNotificationResponse: (response) {
+          final slot = _parseMealPayload(response.payload);
+          if (slot != null) {
+            _pendingLaunchMeal = slot;
+            _mealTapController.add(slot);
+          }
+        },
+      );
+
+      final launchDetails =
+          await _notificationsPlugin.getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp == true) {
+        final slot =
+            _parseMealPayload(launchDetails?.notificationResponse?.payload);
         if (slot != null) {
           _pendingLaunchMeal = slot;
-          _mealTapController.add(slot);
         }
-      },
-    );
-
-    final launchDetails =
-        await _notificationsPlugin.getNotificationAppLaunchDetails();
-    if (launchDetails?.didNotificationLaunchApp == true) {
-      final slot =
-          _parseMealPayload(launchDetails?.notificationResponse?.payload);
-      if (slot != null) {
-        _pendingLaunchMeal = slot;
       }
-    }
 
-    const liveChannel = AndroidNotificationChannel(
-      kLiveStatsChannelId,
-      kLiveStatsChannelName,
-      description:
-          'Shows live steps, burned calories and distance in the notification bar',
-      importance: Importance.low,
-      showBadge: false,
-    );
+      const liveChannel = AndroidNotificationChannel(
+        kLiveStatsChannelId,
+        kLiveStatsChannelName,
+        description:
+            'Shows live steps, burned calories and distance in the notification bar',
+        importance: Importance.low,
+        showBadge: false,
+      );
 
-    const mealChannel = AndroidNotificationChannel(
-      kMealChannelId,
-      kMealChannelName,
-      description:
-          'Scheduled Breakfast, Lunch, Tea/Coffee and Dinner 1-tap check-in reminders',
-      importance: Importance.high,
-      playSound: true,
-    );
+      const mealChannel = AndroidNotificationChannel(
+        kMealChannelId,
+        kMealChannelName,
+        description:
+            'Scheduled Breakfast, Lunch, Tea/Coffee and Dinner 1-tap check-in reminders',
+        importance: Importance.high,
+        playSound: true,
+      );
 
-    final androidImplementation = _notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+      final androidImplementation = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
 
-    if (androidImplementation != null) {
-      await androidImplementation.createNotificationChannel(liveChannel);
-      await androidImplementation.createNotificationChannel(mealChannel);
-      await androidImplementation.requestNotificationsPermission();
-      try {
-        await androidImplementation.requestExactAlarmsPermission();
-      } catch (_) {
-        // Fallback handled in scheduleDailyMealReminders
+      if (androidImplementation != null) {
+        await androidImplementation.createNotificationChannel(liveChannel);
+        await androidImplementation.createNotificationChannel(mealChannel);
+        try {
+          await androidImplementation.requestNotificationsPermission();
+        } catch (_) {}
       }
-    }
 
-    _isInitialized = true;
-    await scheduleDailyMealReminders();
+      _isInitialized = true;
+      await scheduleDailyMealReminders();
+    } catch (e) {
+      debugPrint('NotificationService init error: $e');
+    }
   }
 
   void _initTimezone() {

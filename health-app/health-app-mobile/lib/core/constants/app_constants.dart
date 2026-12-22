@@ -7,7 +7,7 @@ class AppConstants {
   // and you can use http://localhost:3000/api/v1
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.31.61:3000/api/v1',
+    defaultValue: 'https://steps-g6p3.onrender.com/api/v1',
   );
 
   static const String appName = 'HealthApp';
