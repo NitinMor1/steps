@@ -13,7 +13,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get('JWT_ACCESS_SECRET', 'default_jwt_secret_key_123'),
-        signOptions: { expiresIn: configService.get('JWT_ACCESS_EXPIRES_IN', '15m') },
+        signOptions: { expiresIn: configService.get('JWT_ACCESS_EXPIRES_IN', '1d') },
       }),
       inject: [ConfigService],
     }),

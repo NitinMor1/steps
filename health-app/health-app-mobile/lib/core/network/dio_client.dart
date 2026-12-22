@@ -1,8 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../constants/app_constants.dart';
 import '../providers/auth_provider.dart';
+
+const _stepTrackingChannel = MethodChannel('com.nitin.mor/step_tracking');
 
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(BaseOptions(
@@ -52,25 +56,63 @@ final dioProvider = Provider<Dio>((ref) {
 
           if (newAccessToken != null && newAccessToken.isNotEmpty) {
             print('✅ [DIO] Token refresh successful. Retrying original request...');
+            final effectiveRefresh =
+                (newRefreshToken != null && newRefreshToken.isNotEmpty)
+                    ? newRefreshToken
+                    : refreshToken;
             await storage.write(key: 'access_token', value: newAccessToken);
-            if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
-              await storage.write(key: 'refresh_token', value: newRefreshToken);
-            }
+            await storage.write(key: 'refresh_token', value: effectiveRefresh);
 
             // Update authNotifier with new tokens
             await ref.read(authProvider.notifier).saveTokens(
                   newAccessToken,
-                  (newRefreshToken != null && newRefreshToken.isNotEmpty)
-                      ? newRefreshToken
-                      : refreshToken,
+                  effectiveRefresh,
                 );
+
+            // Keep native Android step service in sync so it doesn't reuse the old refresh token
+            if (defaultTargetPlatform == TargetPlatform.android) {
+              try {
+                await _stepTrackingChannel.invokeMethod<void>('updateCredentials', {
+                  'accessToken': newAccessToken,
+                  'refreshToken': effectiveRefresh,
+                  'baseUrl': AppConstants.defaultBaseUrl,
+                });
+              } catch (_) {}
+            }
             return newAccessToken;
           }
         }
         return null;
+      } on DioException catch (refreshErr) {
+        final status = refreshErr.response?.statusCode;
+        print('❌ [DIO] Token refresh failed (status=$status): $refreshErr');
+        if (status == 401 || status == 403) {
+          // Check if the native Android step service already rotated the refresh token
+          if (defaultTargetPlatform == TargetPlatform.android) {
+            try {
+              final nativeTokens = await _stepTrackingChannel
+                  .invokeMapMethod<String, String>('consumeRefreshedTokens');
+              final nativeAccess = nativeTokens?['accessToken'];
+              final nativeRefresh = nativeTokens?['refreshToken'];
+              if (nativeAccess != null &&
+                  nativeAccess.isNotEmpty &&
+                  nativeRefresh != null &&
+                  nativeRefresh.isNotEmpty) {
+                print('✅ [DIO] Recovered newer tokens rotated by native step service');
+                await storage.write(key: 'access_token', value: nativeAccess);
+                await storage.write(key: 'refresh_token', value: nativeRefresh);
+                await ref
+                    .read(authProvider.notifier)
+                    .saveTokens(nativeAccess, nativeRefresh);
+                return nativeAccess;
+              }
+            } catch (_) {}
+          }
+          await ref.read(authProvider.notifier).logout();
+        }
+        return null;
       } catch (refreshErr) {
-        print('❌ [DIO] Token refresh failed: $refreshErr. Logging out...');
-        await ref.read(authProvider.notifier).logout();
+        print('❌ [DIO] Token refresh error: $refreshErr');
         return null;
       } finally {
         inFlightRefresh = null;
@@ -132,10 +174,12 @@ final dioProvider = Provider<Dio>((ref) {
           error.requestOptions.path.contains('/auth/refresh') ||
           error.requestOptions.path.contains('/auth/google');
 
-      if (isUnauthorized && !isAuthEndpoint) {
+      final alreadyRetried = error.requestOptions.extra['_retried'] == true;
+      if (isUnauthorized && !isAuthEndpoint && !alreadyRetried) {
         final newAccessToken = await refreshAccessToken();
         if (newAccessToken != null && newAccessToken.isNotEmpty) {
           final retryOptions = error.requestOptions;
+          retryOptions.extra['_retried'] = true;
           retryOptions.headers['Authorization'] = 'Bearer $newAccessToken';
 
           final clonedResponse = await dio.fetch(retryOptions);

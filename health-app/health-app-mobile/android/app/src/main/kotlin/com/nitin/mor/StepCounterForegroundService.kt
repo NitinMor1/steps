@@ -54,7 +54,48 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         private const val PREFS = "step_counter_service"
         private const val KEY_DAILY_HISTORY = "daily_history_json"
         private const val KEY_PENDING_SYNC = "pending_sync_json"
+        private const val KEY_STEP_LOGS = "step_debug_logs_v1"
+        private const val MAX_LOG_ENTRIES = 150
         private val stateLock = Any()
+        private val logLock = Any()
+
+        fun appendLog(context: Context, tag: String, message: String) {
+            Log.i("StepCounterService", "[$tag] $message")
+            try {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val ts = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date())
+                val line = "$ts [$tag] $message"
+                synchronized(logLock) {
+                    val existing = prefs.getString(KEY_STEP_LOGS, null)
+                    val lines = if (existing.isNullOrEmpty()) {
+                        mutableListOf<String>()
+                    } else {
+                        existing.split("\n").toMutableList()
+                    }
+                    lines.add(line)
+                    while (lines.size > MAX_LOG_ENTRIES) {
+                        lines.removeAt(0)
+                    }
+                    prefs.edit().putString(KEY_STEP_LOGS, lines.joinToString("\n")).apply()
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        fun getLogs(context: Context): List<String> {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            synchronized(logLock) {
+                val existing = prefs.getString(KEY_STEP_LOGS, null) ?: return emptyList()
+                return if (existing.isEmpty()) emptyList() else existing.split("\n").reversed()
+            }
+        }
+
+        fun clearLogs(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            synchronized(logLock) {
+                prefs.edit().remove(KEY_STEP_LOGS).apply()
+            }
+        }
 
         fun snapshot(context: Context): Map<String, Any> {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -69,6 +110,16 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 "sensorReady" to prefs.getBoolean("sensor_ready", false),
                 "isTracking" to prefs.getBoolean("tracking", false),
             )
+        }
+
+        fun consumeRefreshedTokens(context: Context): Map<String, String>? {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("tokens_updated_by_native", false)) return null
+            val access = prefs.getString("access_token_enc", null)?.let { TokenVault.decrypt(context, it) }
+            val refresh = prefs.getString("refresh_token_enc", null)?.let { TokenVault.decrypt(context, it) }
+            prefs.edit().putBoolean("tokens_updated_by_native", false).apply()
+            if (access.isNullOrBlank() || refresh.isNullOrBlank()) return null
+            return mapOf("accessToken" to access, "refreshToken" to refresh)
         }
 
         fun dailyHistory(context: Context): List<Map<String, Any>> {
@@ -290,6 +341,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 }
                 updateNotification()
                 broadcastSnapshot()
+                appendLog(
+                    this,
+                    "SERVICE_START",
+                    "action=ACTION_START todaySteps=${prefs.getInt("today_steps", 0)} lastRaw=${prefs.getLong("last_raw_steps", -1L)} date=${prefs.getString("date", "")}",
+                )
                 if (isRegistered) {
                     sensorManager?.flush(this)
                 }
@@ -318,6 +374,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 prefs.edit().putInt("step_goal", intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1)).apply()
                 updateNotification()
                 broadcastSnapshot()
+                appendLog(
+                    this,
+                    "SERVICE_START",
+                    "action=ACTION_START todaySteps=${prefs.getInt("today_steps", 0)} lastRaw=${prefs.getLong("last_raw_steps", -1L)} date=${prefs.getString("date", "")}",
+                )
                 if (isRegistered) {
                     sensorManager?.flush(this)
                 }
@@ -380,6 +441,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
         ) {
             prefs.edit().putBoolean("sensor_ready", true).putBoolean("sensor_available", false).putBoolean("tracking", false).apply()
+            appendLog(this, "PERMISSION", "ACTIVITY_RECOGNITION denied - cannot register step sensor")
             broadcastSnapshot()
             stopSelf()
             return
@@ -393,6 +455,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         }
         if (stepSensor == null) {
             prefs.edit().putBoolean("sensor_ready", true).putBoolean("sensor_available", false).putBoolean("tracking", false).apply()
+            appendLog(this, "SENSOR_REG", "No TYPE_STEP_COUNTER or TYPE_STEP_DETECTOR sensor on device")
             updateNotification("Step counter sensor is not available on this phone")
             broadcastSnapshot()
             return
@@ -401,7 +464,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         isRegistered = sensorManager?.registerListener(
             this,
             stepSensor,
-            SensorManager.SENSOR_DELAY_FASTEST,
+            SensorManager.SENSOR_DELAY_NORMAL,
             0,
             sensorHandler,
         ) == true
@@ -410,6 +473,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             .putBoolean("sensor_available", isRegistered)
             .putBoolean("tracking", isRegistered)
             .apply()
+        appendLog(
+            this,
+            "SENSOR_REG",
+            "registered=$isRegistered type=${if (usingStepDetectorFallback) "STEP_DETECTOR" else "STEP_COUNTER"} name=${stepSensor?.name} vendor=${stepSensor?.vendor}",
+        )
         if (!isRegistered) updateNotification("Unable to start the step counter sensor")
         broadcastSnapshot()
     }
@@ -451,96 +519,17 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     }
 
     /**
-     * Filters out stationary hand-shaking and bike/vehicle vibrations:
-     * 1. Requires realistic human walking cadence (350ms–1600ms per step).
-     * 2. Rejects road bumps / hand-shaking (> 20.5 m/s²) and smooth vehicle mounts
-     *    that lack a genuine walking gait swing (peak-to-valley < 1.8 m/s²).
-     * 3. Requires 10+ sustained, steady-cadence steps before confirming walking,
-     *    and periodically re-verifies gait so getting onto a bike mid-walk is caught.
+     * Credits hardware-reported steps reliably without dropping batched TYPE_STEP_COUNTER
+     * events or short walks (<10 steps). Only guards against impossible sensor spikes.
      */
     private fun filterWalkingStepsLocked(delta: Int): Int {
         if (delta <= 0) return 0
-        val now = SystemClock.elapsedRealtime()
-        val elapsed = if (lastStepTimestampMs > 0L) now - lastStepTimestampMs else 0L
-
-        if (lastStepTimestampMs > 0L && elapsed > 3500L) {
-            resetWalkingBurstLocked()
-        }
-
-        // Reject sudden multi-step spikes (typical of bike/road bumps)
-        if (delta >= 4 && elapsed > 0L && (elapsed.toDouble() / delta) < 380.0) {
-            lastStepTimestampMs = now
-            resetWalkingBurstLocked()
+        if (delta > 5000) {
+            appendLog(this, "GLITCH_GUARD", "Ignored implausible single-event step jump delta=$delta")
             return 0
         }
-
-        // Check per-step cadence when we have a previous timestamp
-        if (lastStepTimestampMs > 0L && elapsed > 0L) {
-            val msPerStep = elapsed.toDouble() / delta
-            if (msPerStep < 350.0) {
-                lastStepTimestampMs = now
-                resetWalkingBurstLocked()
-                return 0
-            }
-            if (!isWalkingConfirmed && msPerStep > 1600.0) {
-                lastStepTimestampMs = now
-                resetWalkingBurstLocked()
-                return 0
-            }
-            if (avgStepIntervalMs > 0.0 && delta == 1) {
-                val ratio = msPerStep / avgStepIntervalMs
-                val minRatio = if (isWalkingConfirmed) 0.38 else 0.50
-                val maxRatio = if (isWalkingConfirmed) 2.5 else 2.0
-                if (ratio < minRatio || ratio > maxRatio) {
-                    lastStepTimestampMs = now
-                    resetWalkingBurstLocked()
-                    return 0
-                }
-            }
-            avgStepIntervalMs = if (avgStepIntervalMs <= 0.0) msPerStep else (avgStepIntervalMs * 0.7 + msPerStep * 0.3)
-        }
-
-        lastStepTimestampMs = now
-
-        if (shakeDetectedInBurst) {
-            resetWalkingBurstLocked()
-            return 0
-        }
-
-        if (isWalkingConfirmed) {
-            stepsSinceLastGaitCheck += delta
-            if (stepsSinceLastGaitCheck >= 25) {
-                // Periodically re-verify gait so riding a bike after walking is filtered out
-                stepsSinceLastGaitCheck = 0
-                startBurstAccelMonitor()
-            } else if (isAccelRegistered && burstAccelSamples >= 10) {
-                val swing = burstMaxAccelMag - burstMinAccelMag
-                if (swing < 1.6) {
-                    resetWalkingBurstLocked()
-                    return 0
-                }
-                stopBurstAccelMonitor()
-            }
-            return delta
-        }
-
-        startBurstAccelMonitor()
-        pendingBufferedSteps += delta
-        if (pendingBufferedSteps >= 10) {
-            if (burstAccelSamples >= 8 && (burstMaxAccelMag - burstMinAccelMag) < 1.8) {
-                // Vehicle/bike vibration without human stride oscillation
-                resetWalkingBurstLocked()
-                return 0
-            }
-            isWalkingConfirmed = true
-            val confirmed = pendingBufferedSteps
-            pendingBufferedSteps = 0
-            stepsSinceLastGaitCheck = 0
-            stopBurstAccelMonitor()
-            return confirmed
-        }
-
-        return 0
+        lastStepTimestampMs = SystemClock.elapsedRealtime()
+        return delta
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -594,9 +583,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                     .commit()
             }
             if (rolledOverDay != null) {
+                appendLog(this, "DAY_ROLLOVER", "Detector rolled over ${rolledOverDay!!.first}=${rolledOverDay!!.second}")
                 syncExecutor.execute { syncAllPendingAndToday() }
             }
             if (credited > 0 || rolledOverDay != null) {
+                appendLog(this, "STEP_DETECTOR", "rawDelta=$rawDelta credited=$credited")
                 updateNotification()
                 broadcastSnapshot()
             }
@@ -607,11 +598,14 @@ class StepCounterForegroundService : Service(), SensorEventListener {
 
         var rolledOverDay: Pair<String, Int>? = null
         var credited = 0
+        var prevRawSnapshot = -1L
+        var newTodayStepsSnapshot = 0
         synchronized(stateLock) {
             val today = localDate()
             val savedDay = prefs.getString("date", today) ?: today
             var todaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
             val previousRaw = prefs.getLong("last_raw_steps", -1L)
+            prevRawSnapshot = previousRaw
 
             val rawDelta = when {
                 previousRaw < 0L -> 0
@@ -634,6 +628,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 todaySteps += credited
             }
 
+            newTodayStepsSnapshot = todaySteps
             prefs.edit()
                 .putString("date", today)
                 .putInt("today_steps", todaySteps)
@@ -642,7 +637,14 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 .commit()
         }
 
+        if (prevRawSnapshot < 0L) {
+            appendLog(this, "BASELINE_INIT", "Initial hardware counter raw=$rawSteps todaySteps=$newTodayStepsSnapshot")
+        } else if (credited > 0) {
+            appendLog(this, "STEP_COUNTER", "raw=$rawSteps prev=$prevRawSnapshot +$credited -> today=$newTodayStepsSnapshot")
+        }
+
         if (rolledOverDay != null) {
+            appendLog(this, "DAY_ROLLOVER", "Counter rolled over ${rolledOverDay!!.first}=${rolledOverDay!!.second}")
             syncExecutor.execute { syncAllPendingAndToday() }
         }
         if (credited > 0 || rolledOverDay != null) {
@@ -754,6 +756,8 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                         TokenVault.encrypt(this, newRefresh)?.let {
                             prefs.edit().putString("refresh_token_enc", it).apply()
                         }
+                        prefs.edit().putBoolean("tokens_updated_by_native", true).apply()
+                        appendLog(this, "TOKEN_REFRESH", "Native service refreshed access/refresh tokens")
                         accessToken = newAccess
                         response = request("$baseUrl/activity/sync", accessToken, payload)
                     }
@@ -761,12 +765,15 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             }
             if (response.first !in 200..299) {
                 Log.w("StepCounterService", "Step sync failed with HTTP ${response.first}")
+                appendLog(this, "SYNC_ERR", "date=$date steps=$steps http=${response.first}")
                 false
             } else {
+                appendLog(this, "SYNC_OK", "date=$date steps=$steps")
                 true
             }
         } catch (error: Exception) {
             Log.w("StepCounterService", "Step sync deferred until network is available", error)
+            appendLog(this, "SYNC_OFFLINE", "date=$date steps=$steps err=${error.javaClass.simpleName}")
             false
         }
     }

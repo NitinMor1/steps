@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/health_profile.dart';
 import '../../../../core/models/meal_checkin.dart';
 import '../../../../core/providers/meal_checkin_provider.dart';
+import '../../../../core/services/notification_service.dart';
 
 const _bgCanvas = Color(0xFF0C120E);
 const _cardSurface = Color(0xFF141E18);
@@ -260,6 +261,46 @@ class _OneTapCheckinStrip extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.1,
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () async {
+                HapticFeedback.selectionClick();
+                final nextSlot = MealSlot.values.firstWhere(
+                  (s) => !checkinState.todaySelections.containsKey(s),
+                  orElse: () => MealSlot.breakfast,
+                );
+                await NotificationService().triggerMealReminderNotification(
+                  nextSlot,
+                  delaySeconds: 5,
+                );
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '${nextSlot.shortLabel} notification 5s mein aayegi — app minimize/close karke notification se hi 1-tap try karo!',
+                      ),
+                      duration: const Duration(seconds: 4),
+                    ),
+                  );
+                }
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _emeraldAccent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _emeraldAccent.withOpacity(0.35)),
+                ),
+                child: const Text(
+                  'Test Notif',
+                  style: TextStyle(
+                    color: _emeraldAccent,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
             const Spacer(),

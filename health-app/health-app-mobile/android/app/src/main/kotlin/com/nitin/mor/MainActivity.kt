@@ -68,6 +68,12 @@ class MainActivity : FlutterActivity() {
                         }
                         "getSnapshot" -> result.success(StepCounterForegroundService.snapshot(this))
                         "getDailyHistory" -> result.success(StepCounterForegroundService.dailyHistory(this))
+                        "consumeRefreshedTokens" -> result.success(StepCounterForegroundService.consumeRefreshedTokens(this))
+                        "getLogs" -> result.success(StepCounterForegroundService.getLogs(this))
+                        "clearLogs" -> {
+                            StepCounterForegroundService.clearLogs(this)
+                            result.success(null)
+                        }
                         "syncNow" -> {
                             val intent = Intent(this, StepCounterForegroundService::class.java).apply {
                                 action = StepCounterForegroundService.ACTION_SYNC_NOW

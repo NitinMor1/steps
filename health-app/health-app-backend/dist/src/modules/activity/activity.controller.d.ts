@@ -48,4 +48,32 @@ export declare class ActivityController {
         activeMinutes: number;
         hourlySteps: import("@prisma/client/runtime/library").JsonValue | null;
     }>;
+    getMealCheckins(user: {
+        id: string;
+    }, from?: string, to?: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        date: Date;
+        slot: string;
+        optionId: string;
+        optionTitle: string;
+        approxCalories: number;
+        isSkipped: boolean;
+    }[]>;
+    upsertMealCheckin(user: {
+        id: string;
+    }, data: any): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        date: Date;
+        slot: string;
+        optionId: string;
+        optionTitle: string;
+        approxCalories: number;
+        isSkipped: boolean;
+    }>;
 }

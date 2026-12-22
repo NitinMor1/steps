@@ -32,4 +32,20 @@ export class ActivityController {
   sync(@CurrentUser() user: { id: string }, @Body() data: any) {
     return this.activityService.syncSummary(user.id, data);
   }
+
+  @Get('meal-checkins')
+  @ApiOperation({ summary: 'Get daily meal check-ins for a date range' })
+  getMealCheckins(
+    @CurrentUser() user: { id: string },
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.activityService.getMealCheckins(user.id, from, to);
+  }
+
+  @Post('meal-checkin')
+  @ApiOperation({ summary: 'Upsert a 1-tap meal check-in' })
+  upsertMealCheckin(@CurrentUser() user: { id: string }, @Body() data: any) {
+    return this.activityService.upsertMealCheckin(user.id, data);
+  }
 }

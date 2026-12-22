@@ -1,11 +1,14 @@
-import 'dart:convert';
+import 'dart:async';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/health_profile.dart';
 import '../models/meal_checkin.dart';
+import '../network/dio_client.dart';
+import '../providers/auth_provider.dart';
 import '../services/health_calculator.dart';
+import '../services/meal_checkin_repository.dart';
+import '../services/notification_service.dart';
 
 /// Holds a meal slot tapped from an offline scheduled notification so the
 /// dashboard can open its 1-tap check-in sheet immediately.
@@ -51,84 +54,92 @@ class MealCheckinState {
 
 final mealCheckinProvider =
     StateNotifierProvider<MealCheckinNotifier, MealCheckinState>((ref) {
-  return MealCheckinNotifier();
+  return MealCheckinNotifier(ref);
 });
 
-class MealCheckinNotifier extends StateNotifier<MealCheckinState> {
-  static const String _kStorageKey = 'daily_meal_checkins_v1';
+class MealCheckinNotifier extends StateNotifier<MealCheckinState>
+    with WidgetsBindingObserver {
+  final Ref _ref;
+  StreamSubscription<MealSlot>? _notifUpdateSub;
 
-  MealCheckinNotifier() : super(const MealCheckinState()) {
-    _load();
+  MealCheckinNotifier(this._ref) : super(const MealCheckinState()) {
+    WidgetsBinding.instance.addObserver(this);
+    _notifUpdateSub = NotificationService().onMealCheckinUpdated.listen((_) {
+      reloadFromStorage();
+    });
+    _ref.listen(authProvider, (previous, next) {
+      if (previous?.valueOrNull?.id != next.valueOrNull?.id) {
+        _loadAndSync();
+      }
+    });
+    _loadAndSync();
   }
 
-  String _todayKey() => DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_kStorageKey);
-    final today = _todayKey();
-    final history = <String, Map<MealSlot, String>>{};
-
-    if (raw != null && raw.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        for (final entry in decoded.entries) {
-          final slotMap = <MealSlot, String>{};
-          final inner = entry.value;
-          if (inner is Map<String, dynamic>) {
-            for (final item in inner.entries) {
-              final slot = MealSlotInfo.fromKey(item.key);
-              if (slot != null && item.value is String) {
-                slotMap[slot] = item.value as String;
-              }
-            }
-          }
-          if (slotMap.isNotEmpty) {
-            history[entry.key] = slotMap;
-          }
-        }
-      } catch (_) {
-        // Ignore malformed local cache
-      }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      reloadFromStorage();
     }
+  }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _notifUpdateSub?.cancel();
+    super.dispose();
+  }
+
+  String _todayKey() => MealCheckinRepository.todayKey();
+
+  Future<void> reloadFromStorage() async {
+    final history = await MealCheckinRepository.loadHistory();
+    final today = _todayKey();
     state = MealCheckinState(
       todaySelections: Map<MealSlot, String>.from(history[today] ?? const {}),
       historyByDate: history,
       isLoaded: true,
     );
+    await _syncWithBackendIfLoggedIn();
+  }
+
+  Future<void> _loadAndSync() async {
+    await reloadFromStorage();
+  }
+
+  Future<void> _syncWithBackendIfLoggedIn() async {
+    final user = _ref.read(authProvider).valueOrNull;
+    if (user == null || user.isGuest) return;
+    final dio = _ref.read(dioProvider);
+    await MealCheckinRepository.syncPendingToBackend(dioOverride: dio);
+    final merged = await MealCheckinRepository.fetchAndMergeFromBackend(dio);
+    final today = _todayKey();
+    state = MealCheckinState(
+      todaySelections: Map<MealSlot, String>.from(merged[today] ?? const {}),
+      historyByDate: merged,
+      isLoaded: true,
+    );
   }
 
   Future<void> selectOption(MealSlot slot, MealOption option) async {
+    final updatedHistory = await MealCheckinRepository.saveLocalAndEnqueue(
+      slot,
+      option,
+      source: 'app_sheet',
+    );
     final today = _todayKey();
-    final updatedToday = Map<MealSlot, String>.from(state.todaySelections)
-      ..[slot] = option.id;
-
-    final updatedHistory =
-        Map<String, Map<MealSlot, String>>.from(state.historyByDate)
-          ..[today] = updatedToday;
-
-    // Keep last 14 days only
-    final sortedKeys = updatedHistory.keys.toList()..sort();
-    while (sortedKeys.length > 14) {
-      updatedHistory.remove(sortedKeys.removeAt(0));
-    }
-
     state = state.copyWith(
-      todaySelections: updatedToday,
+      todaySelections:
+          Map<MealSlot, String>.from(updatedHistory[today] ?? const {}),
       historyByDate: updatedHistory,
       isLoaded: true,
     );
 
-    final encoded = <String, Map<String, String>>{};
-    for (final dayEntry in updatedHistory.entries) {
-      encoded[dayEntry.key] = {
-        for (final s in dayEntry.value.entries) s.key.key: s.value,
-      };
+    final user = _ref.read(authProvider).valueOrNull;
+    if (user != null && !user.isGuest) {
+      await MealCheckinRepository.syncPendingToBackend(
+        dioOverride: _ref.read(dioProvider),
+      );
     }
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kStorageKey, jsonEncode(encoded));
   }
 
   DailyWeightBalance evaluateTodayBalance({
@@ -167,30 +178,38 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState> {
         HealthCalculator.calculateActiveCalories(1000, bio) / 1000.0;
     final stepsPerKcal = activeKcalPerStep > 0 ? (1.0 / activeKcalPerStep) : 25.0;
     final extraSteps = net > 80 ? (net * stepsPerKcal).round() : 0;
+    final isGainGoal = profile != null &&
+        profile.targetWeightKg > 0 &&
+        profile.targetWeightKg > profile.currentWeightKg + 0.4;
 
     final WeightVerdictTier tier;
     final String headline;
 
     if (net <= -350) {
       tier = WeightVerdictTier.loss;
-      headline =
-          'Solid deficit! Aaj ~${(-grams).round()}g fat loss track par hai — keep going.';
+      headline = isGainGoal
+          ? 'Aaj ~${(-grams).round()}g deficit hai — weight gain goal ke liye thoda aur nutrition add karo.'
+          : 'Solid deficit! Aaj ~${(-grams).round()}g fat loss track par hai — keep going.';
     } else if (net <= -100) {
       tier = WeightVerdictTier.slightLoss;
-      headline =
-          'Aaj halka deficit hai (~${(-grams).round()}g loss). Thoda aur chaloge toh aur tez hoga.';
+      headline = isGainGoal
+          ? 'Aaj halka deficit hai (~${(-grams).round()}g). Target weight ke liye balanced meal lo.'
+          : 'Aaj halka deficit hai (~${(-grams).round()}g loss). Thoda aur chaloge toh aur tez hoga.';
     } else if (net < 100) {
       tier = WeightVerdictTier.neutral;
-      headline =
-          'Aaj weight neutral/steady zone mein hai — ~1,500 steps aur chalne se loss zone mein aa jaoge.';
+      headline = isGainGoal
+          ? 'Aaj weight neutral zone mein hai — healthy surplus ke liye ek nutritious snack add karo.'
+          : 'Aaj weight neutral/steady zone mein hai — ~1,500 steps aur chalne se loss zone mein aa jaoge.';
     } else if (net < 350) {
       tier = WeightVerdictTier.slightGain;
-      headline =
-          'Aaj thoda surplus hua — balance karne ke liye ~$extraSteps steps aur chalo.';
+      headline = isGainGoal
+          ? 'Badhiya! Aaj +${grams.round()}g healthy surplus par ho — weight gain goal ke track par.'
+          : 'Aaj thoda surplus hua — balance karne ke liye ~$extraSteps steps aur chalo.';
     } else {
       tier = WeightVerdictTier.gain;
-      headline =
-          'Aaj heavy intake raha — target par wapas aane ke liye ~$extraSteps steps aur chalo.';
+      headline = isGainGoal
+          ? 'Aaj +${grams.round()}g surplus hai — weight gain goal ke hisaab se strong intake raha.'
+          : 'Aaj heavy intake raha — target par wapas aane ke liye ~$extraSteps steps aur chalo.';
     }
 
     return DailyWeightBalance(

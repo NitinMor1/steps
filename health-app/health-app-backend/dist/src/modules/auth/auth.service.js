@@ -178,7 +178,7 @@ let AuthService = AuthService_1 = class AuthService {
     async generateTokens(userId, email) {
         const accessToken = this.jwtService.sign({ sub: userId, email, jti: (0, crypto_1.randomUUID)() }, {
             secret: this.configService.get('JWT_ACCESS_SECRET', 'default_jwt_secret_key_123'),
-            expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '15m'),
+            expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '1d'),
         });
         const refreshToken = this.jwtService.sign({ sub: userId, email, jti: (0, crypto_1.randomUUID)() }, {
             secret: this.configService.get('JWT_REFRESH_SECRET', 'default_jwt_refresh_key_123'),

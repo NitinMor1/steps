@@ -203,7 +203,7 @@ export class AuthService {
       { sub: userId, email, jti: randomUUID() },
       {
         secret: this.configService.get('JWT_ACCESS_SECRET', 'default_jwt_secret_key_123'),
-        expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '15m'),
+        expiresIn: this.configService.get('JWT_ACCESS_EXPIRES_IN', '1d'),
       },
     );
 

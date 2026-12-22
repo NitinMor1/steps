@@ -18,6 +18,7 @@ import '../../../../core/services/health_calculator.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/profile_health_insights.dart';
 import '../../../../core/services/step_tracker_service.dart';
+import '../../../../core/widgets/tracking_logs_sheet.dart';
 import '../widgets/meal_balance_section.dart';
 
 // ── Design Tokens (Deep Forest Charcoal & Mint Emerald) ─────────────────────
@@ -258,6 +259,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ],
           ),
         ),
+        _BouncyTapCard(
+          onTap: () => showTrackingLogsSheet(context, ref),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: _cardSurface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.terminal_rounded, color: _emeraldAccent, size: 14),
+                SizedBox(width: 5),
+                Text(
+                  'Logs',
+                  style: TextStyle(
+                    color: _emeraldAccent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         _BouncyTapCard(
           onTap: () => context.go('/challenges'),
           child: Container(

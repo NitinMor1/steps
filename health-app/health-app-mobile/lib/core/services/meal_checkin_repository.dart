@@ -1,0 +1,303 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../constants/app_constants.dart';
+import '../models/meal_checkin.dart';
+
+/// Shared local + backend persistence for 1-tap meal check-ins.
+/// Safe to call from both the main UI isolate and the background
+/// notification action isolate (when the app is terminated).
+class MealCheckinRepository {
+  static const String kStorageKey = 'daily_meal_checkins_v1';
+  static const String kPendingSyncKey = 'pending_meal_checkin_sync_v1';
+  static const String kNotifLogsKey = 'meal_notif_logs_v1';
+
+  static String todayKey() => DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+  static Future<Map<String, Map<MealSlot, String>>> loadHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final raw = prefs.getString(kStorageKey);
+    final history = <String, Map<MealSlot, String>>{};
+
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        for (final entry in decoded.entries) {
+          final slotMap = <MealSlot, String>{};
+          final inner = entry.value;
+          if (inner is Map<String, dynamic>) {
+            for (final item in inner.entries) {
+              final slot = MealSlotInfo.fromKey(item.key);
+              if (slot != null && item.value is String) {
+                slotMap[slot] = item.value as String;
+              }
+            }
+          }
+          if (slotMap.isNotEmpty) {
+            history[entry.key] = slotMap;
+          }
+        }
+      } catch (_) {}
+    }
+    return history;
+  }
+
+  static Future<int> getTodayEatenCalories() async {
+    final history = await loadHistory();
+    final todayMap = history[todayKey()] ?? const <MealSlot, String>{};
+    var total = 0;
+    for (final entry in todayMap.entries) {
+      total += MealCheckinCatalog.findOption(entry.key, entry.value)?.approxCalories ?? 0;
+    }
+    return total;
+  }
+
+  static Future<Map<String, Map<MealSlot, String>>> saveLocalAndEnqueue(
+    MealSlot slot,
+    MealOption option, {
+    String source = 'app',
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final history = await loadHistory();
+    final today = todayKey();
+    final updatedToday = Map<MealSlot, String>.from(history[today] ?? const {})
+      ..[slot] = option.id;
+    history[today] = updatedToday;
+
+    final sortedKeys = history.keys.toList()..sort();
+    while (sortedKeys.length > 14) {
+      history.remove(sortedKeys.removeAt(0));
+    }
+
+    final encoded = <String, Map<String, String>>{};
+    for (final dayEntry in history.entries) {
+      encoded[dayEntry.key] = {
+        for (final s in dayEntry.value.entries) s.key.key: s.value,
+      };
+    }
+    await prefs.setString(kStorageKey, jsonEncode(encoded));
+
+    // Queue for backend DB sync
+    final pending = _decodePending(prefs.getString(kPendingSyncKey));
+    final key = '${today}_${slot.key}';
+    pending[key] = {
+      'date': today,
+      'slot': slot.key,
+      'optionId': option.id,
+      'optionTitle': option.title,
+      'approxCalories': option.approxCalories,
+      'isSkipped': option.isSkipped,
+    };
+    await prefs.setString(kPendingSyncKey, jsonEncode(pending));
+
+    await appendLog('[$source] Saved ${slot.shortLabel}=${option.title} (${option.approxCalories} kcal)');
+    return history;
+  }
+
+  static Future<bool> syncPendingToBackend({Dio? dioOverride}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final pending = _decodePending(prefs.getString(kPendingSyncKey));
+    if (pending.isEmpty) return true;
+
+    const secureStorage = FlutterSecureStorage();
+    final accessToken = await secureStorage.read(key: 'access_token');
+    if (accessToken == null || accessToken.isEmpty) {
+      return false;
+    }
+
+    final dio = dioOverride ??
+        Dio(
+          BaseOptions(
+            baseUrl: AppConstants.defaultBaseUrl,
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+          ),
+        );
+
+    var currentToken = accessToken;
+    final remaining = Map<String, Map<String, dynamic>>.from(pending);
+    for (final entry in pending.entries) {
+      try {
+        await dio.post(
+          '/activity/meal-checkin',
+          data: entry.value,
+          options: dioOverride != null
+              ? null
+              : Options(headers: {'Authorization': 'Bearer $currentToken'}),
+        );
+        remaining.remove(entry.key);
+        await appendLog('[DB_SYNC_OK] ${entry.value['date']} ${entry.value['slot']}=${entry.value['optionId']}');
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 401 && dioOverride == null) {
+          final refreshed = await _refreshBackgroundToken(dio, secureStorage);
+          if (refreshed != null) {
+            currentToken = refreshed;
+            try {
+              await dio.post(
+                '/activity/meal-checkin',
+                data: entry.value,
+                options: Options(headers: {'Authorization': 'Bearer $currentToken'}),
+              );
+              remaining.remove(entry.key);
+              await appendLog('[DB_SYNC_OK_REFRESHED] ${entry.value['date']} ${entry.value['slot']}=${entry.value['optionId']}');
+              continue;
+            } catch (retryErr) {
+              await appendLog('[DB_SYNC_DEFERRED] ${entry.value['slot']}: $retryErr');
+              continue;
+            }
+          }
+        }
+        debugPrint('MealCheckin backend sync deferred: $e');
+        await appendLog('[DB_SYNC_DEFERRED] ${entry.value['slot']}: $e');
+      } catch (e) {
+        debugPrint('MealCheckin backend sync deferred: $e');
+        await appendLog('[DB_SYNC_DEFERRED] ${entry.value['slot']}: $e');
+      }
+    }
+
+    if (remaining.isEmpty) {
+      await prefs.remove(kPendingSyncKey);
+      return true;
+    } else {
+      await prefs.setString(kPendingSyncKey, jsonEncode(remaining));
+      return false;
+    }
+  }
+
+  static Future<String?> _refreshBackgroundToken(
+    Dio dio,
+    FlutterSecureStorage secureStorage,
+  ) async {
+    try {
+      final refreshToken = await secureStorage.read(key: 'refresh_token');
+      if (refreshToken == null ||
+          refreshToken.isEmpty ||
+          refreshToken == 'google_auth_refresh' ||
+          refreshToken.startsWith('demo_') ||
+          refreshToken.startsWith('apple_demo_') ||
+          refreshToken.startsWith('mock_')) {
+        return null;
+      }
+      final res = await dio.post(
+        '/auth/refresh',
+        data: {'refreshToken': refreshToken},
+      );
+      final raw = res.data;
+      final data = (raw is Map && raw['data'] is Map)
+          ? Map<String, dynamic>.from(raw['data'] as Map)
+          : (raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{});
+      final newAccess = data['accessToken']?.toString();
+      final newRefresh = data['refreshToken']?.toString();
+      if (newAccess != null && newAccess.isNotEmpty) {
+        await secureStorage.write(key: 'access_token', value: newAccess);
+        if (newRefresh != null && newRefresh.isNotEmpty) {
+          await secureStorage.write(key: 'refresh_token', value: newRefresh);
+        }
+        await appendLog('[TOKEN_REFRESH_OK] Refreshed access token in background');
+        return newAccess;
+      }
+    } catch (e) {
+      await appendLog('[TOKEN_REFRESH_ERR] $e');
+    }
+    return null;
+  }
+
+  static Future<Map<String, Map<MealSlot, String>>> fetchAndMergeFromBackend(
+    Dio dio,
+  ) async {
+    final local = await loadHistory();
+    try {
+      final now = DateTime.now();
+      final from = DateFormat('yyyy-MM-dd')
+          .format(now.subtract(const Duration(days: 13)));
+      final to = todayKey();
+      final response = await dio.get(
+        '/activity/meal-checkins',
+        queryParameters: {'from': from, 'to': to},
+      );
+      final raw = response.data;
+      final list = (raw is Map && raw['data'] is List)
+          ? raw['data'] as List<dynamic>
+          : (raw is List ? raw : const <dynamic>[]);
+
+      var changed = false;
+      for (final item in list) {
+        if (item is! Map) continue;
+        final rawDate = item['date']?.toString();
+        final slot = MealSlotInfo.fromKey(item['slot']?.toString());
+        final optionId = item['optionId']?.toString();
+        if (rawDate == null || rawDate.length < 10 || slot == null || optionId == null) {
+          continue;
+        }
+        final dateStr = rawDate.substring(0, 10);
+        final dayMap = local.putIfAbsent(dateStr, () => <MealSlot, String>{});
+        if (!dayMap.containsKey(slot)) {
+          dayMap[slot] = optionId;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        final prefs = await SharedPreferences.getInstance();
+        final encoded = <String, Map<String, String>>{};
+        for (final dayEntry in local.entries) {
+          encoded[dayEntry.key] = {
+            for (final s in dayEntry.value.entries) s.key.key: s.value,
+          };
+        }
+        await prefs.setString(kStorageKey, jsonEncode(encoded));
+      }
+    } catch (e) {
+      debugPrint('Could not fetch meal check-ins from backend: $e');
+    }
+    return local;
+  }
+
+  static Future<void> appendLog(String message) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ts = DateFormat('MM-dd HH:mm:ss').format(DateTime.now());
+      final existing = prefs.getStringList(kNotifLogsKey) ?? <String>[];
+      final updated = [...existing, '$ts $message'];
+      while (updated.length > 60) {
+        updated.removeAt(0);
+      }
+      await prefs.setStringList(kNotifLogsKey, updated);
+    } catch (_) {}
+  }
+
+  static Future<List<String>> getLogs() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    return (prefs.getStringList(kNotifLogsKey) ?? <String>[]).reversed.toList();
+  }
+
+  static Future<void> clearLogs() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(kNotifLogsKey);
+  }
+
+  static Map<String, Map<String, dynamic>> _decodePending(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map(
+        (k, v) => MapEntry(k, Map<String, dynamic>.from(v as Map)),
+      );
+    } catch (_) {
+      return {};
+    }
+  }
+}

@@ -1,11 +1,24 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/meal_checkin.dart';
+import 'meal_checkin_repository.dart';
+
+/// Top-level background entry-point invoked by Android when the user taps a
+/// notification action button while the app is in background or terminated.
+@pragma('vm:entry-point')
+Future<void> notificationTapBackground(NotificationResponse response) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.handleNotificationResponse(
+    response,
+    fromBackgroundIsolate: true,
+  );
+}
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -20,6 +33,9 @@ class NotificationService {
   static const String kLiveStatsChannelName = 'Real-time Step & Calorie Tracker';
   static const String kMealChannelId = 'meal_checkin_reminders_channel';
   static const String kMealChannelName = 'Daily Meal & Chai Check-in';
+  static const String kMealConfirmChannelId = 'meal_checkin_confirm_channel';
+  static const String kMealConfirmChannelName = 'Meal Check-in Confirmation';
+  static const int kMealConfirmNotificationId = 9199;
   static const String kPrefPersistentNotificationEnabled =
       'pref_persistent_notification_enabled';
   static const String kPrefMealRemindersEnabled =
@@ -29,8 +45,12 @@ class NotificationService {
   MealSlot? _pendingLaunchMeal;
   final StreamController<MealSlot> _mealTapController =
       StreamController<MealSlot>.broadcast();
+  final StreamController<MealSlot> _mealCheckinUpdatedController =
+      StreamController<MealSlot>.broadcast();
 
   Stream<MealSlot> get onMealNotificationTap => _mealTapController.stream;
+  Stream<MealSlot> get onMealCheckinUpdated =>
+      _mealCheckinUpdatedController.stream;
 
   MealSlot? consumePendingLaunchMeal() {
     final slot = _pendingLaunchMeal;
@@ -51,12 +71,14 @@ class NotificationService {
       await _notificationsPlugin.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (response) {
-          final slot = _parseMealPayload(response.payload);
-          if (slot != null) {
-            _pendingLaunchMeal = slot;
-            _mealTapController.add(slot);
-          }
+          unawaited(
+            handleNotificationResponse(
+              response,
+              fromBackgroundIsolate: false,
+            ),
+          );
         },
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
       );
 
       final launchDetails =
@@ -87,6 +109,15 @@ class NotificationService {
         playSound: true,
       );
 
+      const mealConfirmChannel = AndroidNotificationChannel(
+        kMealConfirmChannelId,
+        kMealConfirmChannelName,
+        description: 'Silent confirmation when a meal is logged from notification',
+        importance: Importance.low,
+        playSound: false,
+        showBadge: false,
+      );
+
       final androidImplementation = _notificationsPlugin
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
@@ -94,6 +125,7 @@ class NotificationService {
       if (androidImplementation != null) {
         await androidImplementation.createNotificationChannel(liveChannel);
         await androidImplementation.createNotificationChannel(mealChannel);
+        await androidImplementation.createNotificationChannel(mealConfirmChannel);
         try {
           await androidImplementation.requestNotificationsPermission();
         } catch (_) {}
@@ -145,14 +177,100 @@ class NotificationService {
     }
   }
 
-  /// Schedules 4 daily offline reminders (Breakfast, Lunch, Tea/Coffee, Dinner)
-  /// that fire even when the app is closed or after device reboot.
-  Future<void> scheduleDailyMealReminders() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
-    if (!_isInitialized) await init();
-    if (!await isMealRemindersEnabled()) return;
+  static Future<void> handleNotificationResponse(
+    NotificationResponse response, {
+    required bool fromBackgroundIsolate,
+  }) async {
+    final actionId = response.actionId;
+    if (actionId != null && actionId.startsWith('meal_opt:')) {
+      final parts = actionId.split(':');
+      if (parts.length == 3) {
+        final slot = MealSlotInfo.fromKey(parts[1]);
+        final option =
+            slot != null ? MealCheckinCatalog.findOption(slot, parts[2]) : null;
+        if (slot != null && option != null) {
+          await MealCheckinRepository.saveLocalAndEnqueue(
+            slot,
+            option,
+            source: fromBackgroundIsolate ? 'notif_bg' : 'notif_fg',
+          );
+          await MealCheckinRepository.syncPendingToBackend();
+          final todayKcal = await MealCheckinRepository.getTodayEatenCalories();
+          await _showQuickLoggedConfirmation(slot, option, todayKcal);
+          if (!fromBackgroundIsolate) {
+            NotificationService()._mealCheckinUpdatedController.add(slot);
+          }
+          return;
+        }
+      }
+    }
 
-    const mealDetails = NotificationDetails(
+    final slot = NotificationService()._parseMealPayload(response.payload);
+    if (slot != null && !fromBackgroundIsolate) {
+      NotificationService()._pendingLaunchMeal = slot;
+      NotificationService()._mealTapController.add(slot);
+    }
+  }
+
+  static Future<void> _showQuickLoggedConfirmation(
+    MealSlot slot,
+    MealOption option,
+    int todayEatenKcal,
+  ) async {
+    try {
+      final plugin = FlutterLocalNotificationsPlugin();
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      await plugin.initialize(
+        const InitializationSettings(android: androidSettings),
+      );
+
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          kMealConfirmChannelId,
+          kMealConfirmChannelName,
+          channelDescription:
+              'Silent confirmation when a meal is logged from notification',
+          importance: Importance.low,
+          priority: Priority.low,
+          onlyAlertOnce: true,
+          autoCancel: true,
+          timeoutAfter: 6000,
+          icon: '@mipmap/ic_launcher',
+        ),
+      );
+
+      await plugin.show(
+        kMealConfirmNotificationId,
+        '✓ ${slot.shortLabel} logged: ${option.title}',
+        '~${option.approxCalories} kcal • Today eaten: $todayEatenKcal kcal',
+        details,
+      );
+    } catch (e) {
+      debugPrint('Could not show confirmation notification: $e');
+    }
+  }
+
+  NotificationDetails _buildMealNotificationDetails(MealSlot slot) {
+    final actions = <AndroidNotificationAction>[];
+    for (final optId in slot.quickNotificationOptionIds) {
+      final opt = MealCheckinCatalog.findOption(slot, optId);
+      if (opt == null) continue;
+      final shortTitle = opt.title.split(' ').first;
+      final label = opt.isSkipped
+          ? '$shortTitle (0)'
+          : '$shortTitle (${opt.approxCalories})';
+      actions.add(
+        AndroidNotificationAction(
+          'meal_opt:${slot.key}:${opt.id}',
+          label,
+          showsUserInterface: false,
+          cancelNotification: true,
+        ),
+      );
+    }
+
+    return NotificationDetails(
       android: AndroidNotificationDetails(
         kMealChannelId,
         kMealChannelName,
@@ -161,10 +279,22 @@ class NotificationService {
         importance: Importance.high,
         priority: Priority.high,
         icon: '@mipmap/ic_launcher',
+        styleInformation: BigTextStyleInformation(slot.notificationBody),
+        actions: actions,
       ),
     );
+  }
+
+  /// Schedules 4 daily offline reminders (Breakfast, Lunch, Tea/Coffee, Dinner)
+  /// that fire even when the app is closed or after device reboot, with 1-tap
+  /// inline action buttons that log directly without opening the app.
+  Future<void> scheduleDailyMealReminders() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (!_isInitialized) await init();
+    if (!await isMealRemindersEnabled()) return;
 
     for (final slot in MealSlot.values) {
+      final mealDetails = _buildMealNotificationDetails(slot);
       final scheduledTime = _nextInstanceOfTime(
         slot.defaultHour,
         slot.defaultMinute,
@@ -198,6 +328,49 @@ class NotificationService {
         );
       }
     }
+    await MealCheckinRepository.appendLog(
+      '[NOTIF_SCHEDULED] 4 daily meal reminders armed with 1-tap actions',
+    );
+  }
+
+  /// Fires a meal check-in notification (immediately or after [delaySeconds])
+  /// so the user can test logging from the notification shade even with the
+  /// app minimized or terminated.
+  Future<void> triggerMealReminderNotification(
+    MealSlot slot, {
+    int delaySeconds = 0,
+  }) async {
+    if (!_isInitialized) await init();
+    final details = _buildMealNotificationDetails(slot);
+    if (delaySeconds <= 0) {
+      await _notificationsPlugin.show(
+        slot.notificationId,
+        slot.promptTitle,
+        slot.notificationBody,
+        details,
+        payload: 'meal:${slot.key}',
+      );
+      await MealCheckinRepository.appendLog(
+        '[NOTIF_TEST_SHOWN] ${slot.shortLabel} notification shown',
+      );
+      return;
+    }
+
+    final when = tz.TZDateTime.now(tz.local).add(Duration(seconds: delaySeconds));
+    await _notificationsPlugin.zonedSchedule(
+      slot.notificationId + 50,
+      slot.promptTitle,
+      slot.notificationBody,
+      when,
+      details,
+      payload: 'meal:${slot.key}',
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+    await MealCheckinRepository.appendLog(
+      '[NOTIF_TEST_SCHEDULED] ${slot.shortLabel} in ${delaySeconds}s',
+    );
   }
 
   tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {

@@ -158,6 +158,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
   Future<void> _refreshFromNative() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
+      await _pullNativeRefreshedTokens();
       final snapshot = await _stepTrackingChannel
           .invokeMapMethod<String, dynamic>('getSnapshot');
       if (snapshot != null) await _applyNativeSnapshot(snapshot);
@@ -166,6 +167,25 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
       await _syncWithCloudOrLocal();
     } catch (error) {
       debugPrint('Could not refresh background step count: $error');
+    }
+  }
+
+  Future<void> _pullNativeRefreshedTokens() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final tokens = await _stepTrackingChannel
+          .invokeMapMethod<String, String>('consumeRefreshedTokens');
+      if (tokens == null) return;
+      final access = tokens['accessToken'];
+      final refresh = tokens['refreshToken'];
+      if (access != null && access.isNotEmpty && refresh != null && refresh.isNotEmpty) {
+        const secureStorage = FlutterSecureStorage();
+        await secureStorage.write(key: 'access_token', value: access);
+        await secureStorage.write(key: 'refresh_token', value: refresh);
+        await _ref.read(authProvider.notifier).saveTokens(access, refresh);
+      }
+    } catch (e) {
+      debugPrint('Could not pull native refreshed tokens: $e');
     }
   }
 
@@ -329,6 +349,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
           'weightKg': _profile.weightKg,
         });
 
+        await _pullNativeRefreshedTokens();
         final snapshot = await _stepTrackingChannel
             .invokeMapMethod<String, dynamic>('getSnapshot');
         if (snapshot != null) await _applyNativeSnapshot(snapshot);
@@ -646,6 +667,23 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
   }
 
   BiometricProfile get biometricProfile => _profile;
+
+  Future<List<String>> getNativeStepLogs() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return const [];
+    try {
+      final logs = await _stepTrackingChannel.invokeListMethod<String>('getLogs');
+      return logs ?? const [];
+    } catch (e) {
+      return ['Could not read native step logs: $e'];
+    }
+  }
+
+  Future<void> clearNativeStepLogs() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _stepTrackingChannel.invokeMethod<void>('clearLogs');
+    } catch (_) {}
+  }
 
   Future<void> updateBiometrics({
     required double heightCm,

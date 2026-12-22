@@ -99,4 +99,46 @@ export class ActivityService {
       },
     });
   }
+
+  async getMealCheckins(userId: string, from?: string, to?: string) {
+    const defaultFrom = new Date(Date.now() - 14 * 86400000);
+    const fromDate = from ? this.toDateOnly(from) : this.toDateOnly(defaultFrom);
+    const toDate = to ? this.toDateOnly(to) : this.toDateOnly();
+    return this.prisma.mealCheckin.findMany({
+      where: { userId, date: { gte: fromDate, lte: toDate } },
+      orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
+    });
+  }
+
+  async upsertMealCheckin(userId: string, data: any) {
+    const date = this.toDateOnly(data.date);
+    const slot = String(data.slot ?? '').trim();
+    const optionId = String(data.optionId ?? '').trim();
+    const optionTitle = String(data.optionTitle ?? optionId).trim();
+    const approxCalories = Math.max(0, Math.round(Number(data.approxCalories ?? 0)));
+    const isSkipped = Boolean(data.isSkipped);
+
+    if (!slot || !optionId) {
+      throw new Error('slot and optionId are required');
+    }
+
+    return this.prisma.mealCheckin.upsert({
+      where: { userId_date_slot: { userId, date, slot } },
+      update: {
+        optionId,
+        optionTitle,
+        approxCalories,
+        isSkipped,
+      },
+      create: {
+        userId,
+        date,
+        slot,
+        optionId,
+        optionTitle,
+        approxCalories,
+        isSkipped,
+      },
+    });
+  }
 }

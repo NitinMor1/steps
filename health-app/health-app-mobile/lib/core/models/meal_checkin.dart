@@ -30,10 +30,21 @@ extension MealSlotInfo on MealSlot {
       };
 
   String get notificationBody => switch (this) {
-        MealSlot.breakfast => 'Tap karo, 1 second mein breakfast log ho jayega',
-        MealSlot.lunch => 'Tap karo, 1 second mein lunch log ho jayega',
-        MealSlot.teaCoffee => 'Sugar ya bina sugar? 1 tap mein update karo',
-        MealSlot.dinner => 'Tap karo, aaj ka weight balance check karo',
+        MealSlot.breakfast =>
+          'Poha/Idli (Light), Roti-Sabzi (Moderate), ya Paratha (Heavy) — bina app khole tap karo',
+        MealSlot.lunch =>
+          'Khichdi/Salad (Light), Ghar ka Thali, ya Heavy — notification se hi 1-tap log karo',
+        MealSlot.teaCoffee =>
+          'None, No Sugar, ya With Sugar? Notification par hi 1-tap mein update karo',
+        MealSlot.dinner =>
+          'Soup/Khichdi (Light), Ghar ka Thali, ya Heavy — aaj ka balance update karo',
+      };
+
+  List<String> get quickNotificationOptionIds => switch (this) {
+        MealSlot.breakfast => const ['bf_light', 'bf_moderate', 'bf_heavy'],
+        MealSlot.lunch => const ['ln_light', 'ln_thali', 'ln_heavy'],
+        MealSlot.teaCoffee => const ['tc_none', 'tc_no_sugar', 'tc_sugar'],
+        MealSlot.dinner => const ['dn_light', 'dn_thali', 'dn_heavy'],
       };
 
   int get notificationId => switch (this) {

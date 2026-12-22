@@ -17,7 +17,7 @@ Run it with production environment variables supplied by the hosting provider:
 - `PORT` (use the port provided by the host; defaults to `3000`)
 - `DATABASE_URL` (PostgreSQL connection URL)
 - `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (generate separate, random secrets)
-- `JWT_ACCESS_EXPIRES_IN=15m`
+- `JWT_ACCESS_EXPIRES_IN=1d`
 - `JWT_REFRESH_EXPIRES_IN=30d`
 - `GOOGLE_CLIENT_ID` if Google sign-in is enabled
 

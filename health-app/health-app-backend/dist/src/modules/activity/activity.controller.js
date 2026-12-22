@@ -31,6 +31,12 @@ let ActivityController = class ActivityController {
     sync(user, data) {
         return this.activityService.syncSummary(user.id, data);
     }
+    getMealCheckins(user, from, to) {
+        return this.activityService.getMealCheckins(user.id, from, to);
+    }
+    upsertMealCheckin(user, data) {
+        return this.activityService.upsertMealCheckin(user.id, data);
+    }
 };
 exports.ActivityController = ActivityController;
 __decorate([
@@ -60,6 +66,25 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], ActivityController.prototype, "sync", null);
+__decorate([
+    (0, common_1.Get)('meal-checkins'),
+    (0, swagger_1.ApiOperation)({ summary: 'Get daily meal check-ins for a date range' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('from')),
+    __param(2, (0, common_1.Query)('to')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", void 0)
+], ActivityController.prototype, "getMealCheckins", null);
+__decorate([
+    (0, common_1.Post)('meal-checkin'),
+    (0, swagger_1.ApiOperation)({ summary: 'Upsert a 1-tap meal check-in' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], ActivityController.prototype, "upsertMealCheckin", null);
 exports.ActivityController = ActivityController = __decorate([
     (0, swagger_1.ApiTags)('activity'),
     (0, swagger_1.ApiBearerAuth)(),
