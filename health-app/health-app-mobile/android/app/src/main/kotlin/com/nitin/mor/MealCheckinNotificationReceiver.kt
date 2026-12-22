@@ -263,16 +263,14 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
             val pkg = context.packageName
 
             val collapsed = RemoteViews(pkg, R.layout.notif_meal_collapsed).apply {
-                setTextViewText(R.id.notif_collapsed_badge, "1-TAP ${slot.shortLabel.uppercase(Locale.US)}")
                 setTextViewText(R.id.notif_collapsed_title, slot.promptTitle)
                 setTextViewText(
                     R.id.notif_collapsed_subtitle,
-                    "Expand karke ${slot.options.size} options mein se choose karo (bina app khole)",
+                    "${slot.options.size} options • Bina app khole 1-tap log karo",
                 )
             }
 
             val expanded = RemoteViews(pkg, R.layout.notif_meal_expanded).apply {
-                setTextViewText(R.id.notif_expanded_slot, "${slot.shortLabel} • Approx kcal")
                 setTextViewText(R.id.notif_expanded_title, slot.promptTitle)
             }
 
@@ -340,10 +338,12 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
             val notification = NotificationCompat.Builder(context, MEAL_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(slot.promptTitle)
-                .setContentText("Expand karke option choose karo")
+                .setContentText("${slot.options.size} options ready")
+                .setSubText("1-Tap Check-in")
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(collapsed)
                 .setCustomBigContentView(expanded)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(false)
