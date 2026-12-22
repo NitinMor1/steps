@@ -786,7 +786,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final kcalPerStep = kcalPer1000Steps > 0 ? kcalPer1000Steps / 1000.0 : 0.04;
 
     final int dailyTarget = dailyGoal > 0 ? dailyGoal : 10000;
-    final mealState = ref.watch(mealCheckinProvider);
+    ref.watch(mealCheckinProvider);
     final activeKcalToday =
         HealthCalculator.calculateActiveCalories(todaySteps, profile.biometric);
     final balance = ref.read(mealCheckinProvider.notifier).evaluateTodayBalance(
@@ -794,18 +794,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           todaySteps: todaySteps,
           activeCalories: activeKcalToday,
         );
+    final isGainGoal = goalWeightKg > profile.currentWeightKg + 0.3;
     final double targetStepDeficitPerDay = dailyTarget * kcalPerStep;
-    final double mealAdjustedDailyDeficit = mealState.loggedCount >= 2 &&
-            balance.netCalories < 0
-        ? ((-balance.netCalories).toDouble())
-            .clamp(targetStepDeficitPerDay * 0.6, targetStepDeficitPerDay * 2.0)
-        : targetStepDeficitPerDay;
+    final int? weeklyAvgNet = balance.weeklyAvgNetCalories;
+    final double effectiveDailyDelta = isGainGoal
+        ? (weeklyAvgNet != null && weeklyAvgNet > 100
+            ? weeklyAvgNet.toDouble().clamp(150.0, 650.0)
+            : 350.0)
+        : (weeklyAvgNet != null && weeklyAvgNet < -80
+            ? (-weeklyAvgNet).toDouble().clamp(
+                targetStepDeficitPerDay * 0.6,
+                targetStepDeficitPerDay * 2.2,
+              )
+            : (balance.loggedCount >= 3 && balance.netCalories < 0
+                ? (-balance.netCalories).toDouble().clamp(
+                    targetStepDeficitPerDay * 0.6,
+                    targetStepDeficitPerDay * 2.2,
+                  )
+                : targetStepDeficitPerDay));
 
     final int daysNeeded = isAtTarget
         ? 0
-        : isUnderweight
+        : isUnderweight && !isGainGoal
             ? (weightDiffKg / 0.35 * 7).ceil().clamp(7, 365)
-            : ((weightDiffKg * 7700) / mealAdjustedDailyDeficit)
+            : ((weightDiffKg * 7700) / effectiveDailyDelta)
                 .ceil()
                 .clamp(1, 999);
 
@@ -933,7 +945,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   Text(
                     isAtTarget
                         ? 'Keep walking ${_formatNumber(dailyTarget)} steps/day to maintain.'
-                        : 'Steps aur meal check-ins ke 7-din average se auto-adjust',
+                        : 'Daily budget ${balance.dailyBudgetCalories} kcal • ${weeklyAvgNet != null ? '7-day avg ${weeklyAvgNet >= 0 ? '+' : ''}$weeklyAvgNet kcal/day' : '${_formatNumber(dailyTarget)} steps/day pace'}',
                     style: const TextStyle(
                       color: _mutedText,
                       fontSize: 11.5,

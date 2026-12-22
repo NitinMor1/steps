@@ -284,10 +284,18 @@ class DailyWeightBalance {
   final int eatenCalories;
   final int burnedSoFarCalories;
   final int fullDayBurnCalories;
+  final int dailyBudgetCalories;
+  final int remainingBudgetCalories;
+  final int bmrCalories;
+  final int neatCalories;
+  final int activeStepCalories;
+  final int extraSnackCalories;
   final int netCalories;
   final double estimatedWeightChangeGrams;
   final int extraStepsNeeded;
   final int loggedCount;
+  final bool isPartialDay;
+  final int? weeklyAvgNetCalories;
   final WeightVerdictTier tier;
   final String headline;
 
@@ -295,10 +303,18 @@ class DailyWeightBalance {
     required this.eatenCalories,
     required this.burnedSoFarCalories,
     required this.fullDayBurnCalories,
+    required this.dailyBudgetCalories,
+    required this.remainingBudgetCalories,
+    required this.bmrCalories,
+    required this.neatCalories,
+    required this.activeStepCalories,
+    required this.extraSnackCalories,
     required this.netCalories,
     required this.estimatedWeightChangeGrams,
     required this.extraStepsNeeded,
     required this.loggedCount,
+    required this.isPartialDay,
+    this.weeklyAvgNetCalories,
     required this.tier,
     required this.headline,
   });

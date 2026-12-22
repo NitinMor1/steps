@@ -17,11 +17,15 @@ final pendingMealPromptProvider = StateProvider<MealSlot?>((ref) => null);
 class MealCheckinState {
   final Map<MealSlot, String> todaySelections;
   final Map<String, Map<MealSlot, String>> historyByDate;
+  final Map<String, int> extraCaloriesByDate;
+  final Map<String, Map<MealSlot, double>> portionsByDate;
   final bool isLoaded;
 
   const MealCheckinState({
     this.todaySelections = const {},
     this.historyByDate = const {},
+    this.extraCaloriesByDate = const {},
+    this.portionsByDate = const {},
     this.isLoaded = false,
   });
 
@@ -37,34 +41,43 @@ class MealCheckinState {
     return MealCheckinCatalog.findOption(slot, selectionsForDate(dateKey)[slot]);
   }
 
+  double portionForDate(String dateKey, MealSlot slot) {
+    return portionsByDate[dateKey]?[slot] ?? 1.0;
+  }
+
+  int extraCaloriesForDate(String dateKey) {
+    return extraCaloriesByDate[dateKey] ?? 0;
+  }
+
   int eatenCaloriesForDate(String dateKey) {
     var total = 0;
     for (final slot in MealSlot.values) {
-      total += selectedOptionForDate(dateKey, slot)?.approxCalories ?? 0;
+      final base = selectedOptionForDate(dateKey, slot)?.approxCalories ?? 0;
+      final mult = portionForDate(dateKey, slot);
+      total += (base * mult).round();
     }
+    total += extraCaloriesForDate(dateKey);
     return total;
   }
 
   int loggedCountForDate(String dateKey) => selectionsForDate(dateKey).length;
 
-  int get todayEatenCalories {
-    var total = 0;
-    for (final slot in MealSlot.values) {
-      total += selectedOption(slot)?.approxCalories ?? 0;
-    }
-    return total;
-  }
+  int get todayEatenCalories => eatenCaloriesForDate(MealCheckinRepository.todayKey());
 
   int get loggedCount => todaySelections.length;
 
   MealCheckinState copyWith({
     Map<MealSlot, String>? todaySelections,
     Map<String, Map<MealSlot, String>>? historyByDate,
+    Map<String, int>? extraCaloriesByDate,
+    Map<String, Map<MealSlot, double>>? portionsByDate,
     bool? isLoaded,
   }) {
     return MealCheckinState(
       todaySelections: todaySelections ?? this.todaySelections,
       historyByDate: historyByDate ?? this.historyByDate,
+      extraCaloriesByDate: extraCaloriesByDate ?? this.extraCaloriesByDate,
+      portionsByDate: portionsByDate ?? this.portionsByDate,
       isLoaded: isLoaded ?? this.isLoaded,
     );
   }
@@ -111,10 +124,14 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
 
   Future<void> reloadFromStorage() async {
     final history = await MealCheckinRepository.loadHistory();
+    final extras = await MealCheckinRepository.loadExtraCalories();
+    final portions = await MealCheckinRepository.loadPortions();
     final today = _todayKey();
     state = MealCheckinState(
       todaySelections: Map<MealSlot, String>.from(history[today] ?? const {}),
       historyByDate: history,
+      extraCaloriesByDate: extras,
+      portionsByDate: portions,
       isLoaded: true,
     );
     await _syncWithBackendIfLoggedIn();
@@ -131,11 +148,32 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
     await MealCheckinRepository.syncPendingToBackend(dioOverride: dio);
     final merged = await MealCheckinRepository.fetchAndMergeFromBackend(dio);
     final today = _todayKey();
-    state = MealCheckinState(
+    state = state.copyWith(
       todaySelections: Map<MealSlot, String>.from(merged[today] ?? const {}),
       historyByDate: merged,
       isLoaded: true,
     );
+  }
+
+  Future<void> addExtraCalories(int delta, {String? dateKey}) async {
+    final target = dateKey ?? _todayKey();
+    final current = state.extraCaloriesForDate(target);
+    final next = (current + delta).clamp(0, 3000);
+    final updated = await MealCheckinRepository.saveExtraCalories(target, next);
+    state = state.copyWith(extraCaloriesByDate: updated);
+  }
+
+  Future<void> resetExtraCalories({String? dateKey}) async {
+    final target = dateKey ?? _todayKey();
+    final updated = await MealCheckinRepository.saveExtraCalories(target, 0);
+    state = state.copyWith(extraCaloriesByDate: updated);
+  }
+
+  Future<void> setPortion(MealSlot slot, double multiplier, {String? dateKey}) async {
+    final target = dateKey ?? _todayKey();
+    final updated =
+        await MealCheckinRepository.savePortion(target, slot, multiplier);
+    state = state.copyWith(portionsByDate: updated);
   }
 
   Future<void> selectOption(
@@ -177,42 +215,101 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
   }) {
     final isToday = dateKey == _todayKey();
     final bio = profile?.biometric ?? const BiometricProfile();
-    final dailyBmr = HealthCalculator.calculateDailyBmr(bio);
-    final restingKcal = isToday
-        ? HealthCalculator.calculateRestingCaloriesToday(bio)
-        : dailyBmr;
-    final burnedKcal = (restingKcal + activeCalories).round();
-    final fullDayBurn = (dailyBmr + activeCalories).round();
-    final eaten = state.eatenCaloriesForDate(dateKey);
-    final loggedCount = state.loggedCountForDate(dateKey);
+    final activityLevel = profile?.activityLevel ?? ActivityLevel.sedentary;
+    final burn = HealthCalculator.calculateFullDayBurn(
+      profile: bio,
+      activityLevel: activityLevel,
+      activeStepCalories: activeCalories,
+    );
+    final fullDayBurn = burn.total.round();
+    final currentKg = profile?.currentWeightKg ?? bio.weightKg;
+    final targetKg = profile?.targetWeightKg ?? currentKg;
+    final dailyBudget = HealthCalculator.calculateDailyCalorieBudget(
+      fullDayBurn: burn.total,
+      currentWeightKg: currentKg,
+      targetWeightKg: targetKg,
+    );
 
-    if (loggedCount == 0) {
+    final restingSoFar = isToday
+        ? HealthCalculator.calculateRestingCaloriesToday(bio) +
+            (burn.neat * ((DateTime.now().hour * 60 + DateTime.now().minute) / 1440.0))
+        : burn.bmr + burn.neat;
+    final burnedSoFar = (restingSoFar + activeCalories).round();
+
+    final eaten = state.eatenCaloriesForDate(dateKey);
+    final extraSnacks = state.extraCaloriesForDate(dateKey);
+    final loggedCount = state.loggedCountForDate(dateKey);
+    final remainingBudget = dailyBudget - eaten;
+    final weeklyAvgNet = _computeWeeklyAvgNet(burn.total);
+
+    final nowHour = DateTime.now().hour;
+    final isPartialDay = isToday && loggedCount < 3 && nowHour < 20;
+
+    if (loggedCount == 0 && extraSnacks == 0) {
       return DailyWeightBalance(
         eatenCalories: 0,
-        burnedSoFarCalories: burnedKcal,
+        burnedSoFarCalories: burnedSoFar,
         fullDayBurnCalories: fullDayBurn,
+        dailyBudgetCalories: dailyBudget,
+        remainingBudgetCalories: dailyBudget,
+        bmrCalories: burn.bmr.round(),
+        neatCalories: burn.neat.round(),
+        activeStepCalories: activeCalories.round(),
+        extraSnackCalories: 0,
         netCalories: -activeCalories.round(),
         estimatedWeightChangeGrams: -(activeCalories / 7.7),
         extraStepsNeeded: 0,
         loggedCount: 0,
+        isPartialDay: isToday,
+        weeklyAvgNetCalories: weeklyAvgNet,
         tier: activeCalories >= 200
             ? WeightVerdictTier.slightLoss
             : WeightVerdictTier.neutral,
         headline: isToday
-            ? 'Daily Check-in button se aaj ka meal log karo aur real-time weight balance dekho.'
+            ? 'Aaj ka daily budget $dailyBudget kcal hai — Log Meal se check-in start karo.'
             : 'Is din koi meal check-in log nahi hua — neeche se add kar sakte ho.',
       );
     }
 
-    final net = eaten - burnedKcal;
+    final net = eaten - fullDayBurn;
     final grams = net / 7.7;
     final activeKcalPerStep =
         HealthCalculator.calculateActiveCalories(1000, bio) / 1000.0;
     final stepsPerKcal = activeKcalPerStep > 0 ? (1.0 / activeKcalPerStep) : 25.0;
-    final extraSteps = net > 80 ? (net * stepsPerKcal).round() : 0;
-    final isGainGoal = profile != null &&
-        profile.targetWeightKg > 0 &&
-        profile.targetWeightKg > profile.currentWeightKg + 0.4;
+    final overBudget = eaten - dailyBudget;
+    final extraSteps = overBudget > 60 ? (overBudget * stepsPerKcal).round() : 0;
+    final isGainGoal = targetKg > currentKg + 0.4;
+
+    if (isPartialDay) {
+      final paceTier = overBudget > 150
+          ? WeightVerdictTier.slightGain
+          : (remainingBudget > 250
+              ? WeightVerdictTier.slightLoss
+              : WeightVerdictTier.neutral);
+      final paceHeadline = remainingBudget >= 0
+          ? 'Abhi tak $eaten kcal logged — aaj ke goal ke hisaab se ~$remainingBudget kcal aur le sakte ho.'
+          : 'Abhi tak $eaten kcal ho chuke hain (${-remainingBudget} kcal budget se upar) — ~$extraSteps steps walk se balance hoga.';
+
+      return DailyWeightBalance(
+        eatenCalories: eaten,
+        burnedSoFarCalories: burnedSoFar,
+        fullDayBurnCalories: fullDayBurn,
+        dailyBudgetCalories: dailyBudget,
+        remainingBudgetCalories: remainingBudget,
+        bmrCalories: burn.bmr.round(),
+        neatCalories: burn.neat.round(),
+        activeStepCalories: activeCalories.round(),
+        extraSnackCalories: extraSnacks,
+        netCalories: net,
+        estimatedWeightChangeGrams: grams,
+        extraStepsNeeded: extraSteps,
+        loggedCount: loggedCount,
+        isPartialDay: true,
+        weeklyAvgNetCalories: weeklyAvgNet,
+        tier: paceTier,
+        headline: paceHeadline,
+      );
+    }
 
     final WeightVerdictTier tier;
     final String headline;
@@ -220,8 +317,8 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
     if (net <= -350) {
       tier = WeightVerdictTier.loss;
       headline = isGainGoal
-          ? 'Is din ~${(-grams).round()}g deficit raha — weight gain goal ke liye thoda aur nutrition add karo.'
-          : 'Solid deficit! ~${(-grams).round()}g fat loss track par — keep going.';
+          ? 'Aaj ~${(-grams).round()}g deficit raha — weight gain goal ke liye thoda aur nutrition add karo.'
+          : 'Solid deficit! ~${(-grams).round()}g fat loss track par (Burn $fullDayBurn vs Eaten $eaten kcal).';
     } else if (net <= -100) {
       tier = WeightVerdictTier.slightLoss;
       headline = isGainGoal
@@ -236,25 +333,50 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
       tier = WeightVerdictTier.slightGain;
       headline = isGainGoal
           ? 'Badhiya! +${grams.round()}g healthy surplus raha — weight gain goal ke track par.'
-          : 'Thoda surplus raha — balance karne ke liye ~$extraSteps steps aur chalo.';
+          : 'Thoda surplus (+$net kcal) — balance karne ke liye ~$extraSteps steps aur chalo.';
     } else {
       tier = WeightVerdictTier.gain;
       headline = isGainGoal
           ? '+${grams.round()}g surplus raha — weight gain goal ke hisaab se strong intake.'
-          : 'Heavy intake raha — target par wapas aane ke liye ~$extraSteps steps aur chalo.';
+          : 'Heavy intake (+$net kcal) — target par wapas aane ke liye ~$extraSteps steps aur chalo.';
     }
 
     return DailyWeightBalance(
       eatenCalories: eaten,
-      burnedSoFarCalories: burnedKcal,
+      burnedSoFarCalories: burnedSoFar,
       fullDayBurnCalories: fullDayBurn,
+      dailyBudgetCalories: dailyBudget,
+      remainingBudgetCalories: remainingBudget,
+      bmrCalories: burn.bmr.round(),
+      neatCalories: burn.neat.round(),
+      activeStepCalories: activeCalories.round(),
+      extraSnackCalories: extraSnacks,
       netCalories: net,
       estimatedWeightChangeGrams: grams,
       extraStepsNeeded: extraSteps,
       loggedCount: loggedCount,
+      isPartialDay: false,
+      weeklyAvgNetCalories: weeklyAvgNet,
       tier: tier,
       headline: headline,
     );
+  }
+
+  int? _computeWeeklyAvgNet(double baselineFullDayBurn) {
+    final now = DateTime.now();
+    var sumNet = 0;
+    var count = 0;
+    for (int i = 0; i < 7; i++) {
+      final d = now.subtract(Duration(days: i));
+      final key =
+          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      if (state.loggedCountForDate(key) >= 2) {
+        sumNet += state.eatenCaloriesForDate(key) - baselineFullDayBurn.round();
+        count++;
+      }
+    }
+    if (count == 0) return null;
+    return (sumNet / count).round();
   }
 
   DailyWeightBalance evaluateTodayBalance({
@@ -262,81 +384,11 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
     required int todaySteps,
     required double activeCalories,
   }) {
-    final bio = profile?.biometric ?? const BiometricProfile();
-    final dailyBmr = HealthCalculator.calculateDailyBmr(bio);
-    final restingSoFar = HealthCalculator.calculateRestingCaloriesToday(bio);
-    final burnedSoFar = (restingSoFar + activeCalories).round();
-    final fullDayBurn = (dailyBmr + activeCalories).round();
-    final eaten = state.todayEatenCalories;
-    final loggedCount = state.loggedCount;
-
-    if (loggedCount == 0) {
-      return DailyWeightBalance(
-        eatenCalories: 0,
-        burnedSoFarCalories: burnedSoFar,
-        fullDayBurnCalories: fullDayBurn,
-        netCalories: -activeCalories.round(),
-        estimatedWeightChangeGrams: -(activeCalories / 7.7),
-        extraStepsNeeded: 0,
-        loggedCount: 0,
-        tier: activeCalories >= 200
-            ? WeightVerdictTier.slightLoss
-            : WeightVerdictTier.neutral,
-        headline:
-            'Tap Breakfast, Lunch, Chai ya Dinner below — 1 second mein aaj ka weight verdict dekho.',
-      );
-    }
-
-    final net = eaten - burnedSoFar;
-    final grams = net / 7.7; // ~7,700 kcal per kg body weight
-    final activeKcalPerStep =
-        HealthCalculator.calculateActiveCalories(1000, bio) / 1000.0;
-    final stepsPerKcal = activeKcalPerStep > 0 ? (1.0 / activeKcalPerStep) : 25.0;
-    final extraSteps = net > 80 ? (net * stepsPerKcal).round() : 0;
-    final isGainGoal = profile != null &&
-        profile.targetWeightKg > 0 &&
-        profile.targetWeightKg > profile.currentWeightKg + 0.4;
-
-    final WeightVerdictTier tier;
-    final String headline;
-
-    if (net <= -350) {
-      tier = WeightVerdictTier.loss;
-      headline = isGainGoal
-          ? 'Aaj ~${(-grams).round()}g deficit hai — weight gain goal ke liye thoda aur nutrition add karo.'
-          : 'Solid deficit! Aaj ~${(-grams).round()}g fat loss track par hai — keep going.';
-    } else if (net <= -100) {
-      tier = WeightVerdictTier.slightLoss;
-      headline = isGainGoal
-          ? 'Aaj halka deficit hai (~${(-grams).round()}g). Target weight ke liye balanced meal lo.'
-          : 'Aaj halka deficit hai (~${(-grams).round()}g loss). Thoda aur chaloge toh aur tez hoga.';
-    } else if (net < 100) {
-      tier = WeightVerdictTier.neutral;
-      headline = isGainGoal
-          ? 'Aaj weight neutral zone mein hai — healthy surplus ke liye ek nutritious snack add karo.'
-          : 'Aaj weight neutral/steady zone mein hai — ~1,500 steps aur chalne se loss zone mein aa jaoge.';
-    } else if (net < 350) {
-      tier = WeightVerdictTier.slightGain;
-      headline = isGainGoal
-          ? 'Badhiya! Aaj +${grams.round()}g healthy surplus par ho — weight gain goal ke track par.'
-          : 'Aaj thoda surplus hua — balance karne ke liye ~$extraSteps steps aur chalo.';
-    } else {
-      tier = WeightVerdictTier.gain;
-      headline = isGainGoal
-          ? 'Aaj +${grams.round()}g surplus hai — weight gain goal ke hisaab se strong intake raha.'
-          : 'Aaj heavy intake raha — target par wapas aane ke liye ~$extraSteps steps aur chalo.';
-    }
-
-    return DailyWeightBalance(
-      eatenCalories: eaten,
-      burnedSoFarCalories: burnedSoFar,
-      fullDayBurnCalories: fullDayBurn,
-      netCalories: net,
-      estimatedWeightChangeGrams: grams,
-      extraStepsNeeded: extraSteps,
-      loggedCount: loggedCount,
-      tier: tier,
-      headline: headline,
+    return evaluateBalanceForDate(
+      dateKey: _todayKey(),
+      profile: profile,
+      steps: todaySteps,
+      activeCalories: activeCalories,
     );
   }
 }

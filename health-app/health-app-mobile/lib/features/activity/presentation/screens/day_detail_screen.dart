@@ -419,13 +419,12 @@ class _DayBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = _tierColor(balance.tier);
     final activeIdx = balance.tier.segmentIndex;
-    final maxKcal = (balance.eatenCalories > balance.burnedSoFarCalories
+    final maxKcal = (balance.eatenCalories > balance.fullDayBurnCalories
             ? balance.eatenCalories
-            : balance.burnedSoFarCalories)
-        .clamp(600, 4000);
+            : balance.fullDayBurnCalories)
+        .clamp(1200, 4500);
     final eatenRatio = (balance.eatenCalories / maxKcal).clamp(0.0, 1.0);
-    final burnedRatio =
-        (balance.burnedSoFarCalories / maxKcal).clamp(0.0, 1.0);
+    final burnedRatio = (balance.fullDayBurnCalories / maxKcal).clamp(0.0, 1.0);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -503,15 +502,18 @@ class _DayBalanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _BarRow(
-            label: 'Eaten',
+            label: balance.extraSnackCalories > 0
+                ? 'Eaten (Meals + ${balance.extraSnackCalories} snack)'
+                : 'Eaten (Budget ${balance.dailyBudgetCalories} kcal)',
             value: '${balance.eatenCalories} kcal',
             ratio: eatenRatio,
             color: _amberAccent,
           ),
           const SizedBox(height: 10),
           _BarRow(
-            label: 'Total Burned (BMR + steps)',
-            value: '${balance.burnedSoFarCalories} kcal',
+            label:
+                'Full-Day Burn (${balance.bmrCalories} BMR + ${balance.neatCalories} Move + ${balance.activeStepCalories} Steps)',
+            value: '${balance.fullDayBurnCalories} kcal',
             ratio: burnedRatio,
             color: _emeraldAccent,
           ),
@@ -557,10 +559,17 @@ class _BarRow extends StatelessWidget {
     return Column(
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label,
-                style: const TextStyle(color: _lightSecondary, fontSize: 12)),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _lightSecondary, fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 8),
             Text(
               value,
               style: const TextStyle(

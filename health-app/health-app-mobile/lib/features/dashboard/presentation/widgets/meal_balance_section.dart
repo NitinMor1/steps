@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/health_profile.dart';
 import '../../../../core/models/meal_checkin.dart';
 import '../../../../core/providers/meal_checkin_provider.dart';
+import '../../../../core/services/meal_checkin_repository.dart';
 import '../../../../core/services/notification_service.dart';
 
 const _bgCanvas = Color(0xFF0C120E);
@@ -70,13 +71,17 @@ class _AajKaBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = _verdictColor(balance.tier);
     final activeIdx = balance.tier.segmentIndex;
-    final maxKcal = (balance.eatenCalories > balance.burnedSoFarCalories
+    final budgetRatio = balance.dailyBudgetCalories > 0
+        ? (balance.eatenCalories / balance.dailyBudgetCalories).clamp(0.0, 1.0)
+        : 0.0;
+    final maxKcal = (balance.eatenCalories > balance.fullDayBurnCalories
             ? balance.eatenCalories
-            : balance.burnedSoFarCalories)
-        .clamp(600, 4000);
+            : balance.fullDayBurnCalories)
+        .clamp(1200, 4500);
     final eatenRatio = (balance.eatenCalories / maxKcal).clamp(0.0, 1.0);
-    final burnedRatio =
-        (balance.burnedSoFarCalories / maxKcal).clamp(0.0, 1.0);
+    final burnedRatio = (balance.fullDayBurnCalories / maxKcal).clamp(0.0, 1.0);
+    final remaining = balance.remainingBudgetCalories;
+    final isOver = remaining < 0;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -157,31 +162,131 @@ class _AajKaBalanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
+          // Goal-based Daily Calorie Budget Box
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _bgCanvas,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _borderSubtle),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Daily Budget: ${balance.dailyBudgetCalories} kcal',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _lightSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      isOver
+                          ? 'Over by ${-remaining} kcal'
+                          : '$remaining kcal left',
+                      style: TextStyle(
+                        color: isOver ? _coralAccent : _emeraldAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: budgetRatio,
+                    minHeight: 7,
+                    backgroundColor: _cardElevated,
+                    valueColor: AlwaysStoppedAnimation(
+                      isOver ? _coralAccent : _emeraldAccent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
             balance.headline,
             style: const TextStyle(
               color: _lightPrimary,
-              fontSize: 14.5,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               height: 1.35,
             ),
           ),
           const SizedBox(height: 14),
           _KcalComparisonBar(
-            label: 'Eaten (approx)',
+            label: balance.extraSnackCalories > 0
+                ? 'Eaten (Meals + ${balance.extraSnackCalories} snack)'
+                : 'Eaten (Logged meals)',
             kcal: balance.eatenCalories,
             ratio: eatenRatio,
-            barColor: balance.eatenCalories > balance.burnedSoFarCalories
-                ? _amberAccent
-                : _lightSecondary,
+            barColor: isOver ? _amberAccent : _lightSecondary,
           ),
           const SizedBox(height: 10),
           _KcalComparisonBar(
-            label: 'Burned (BMR + steps)',
-            kcal: balance.burnedSoFarCalories,
+            label:
+                'Burn (${balance.bmrCalories} BMR + ${balance.neatCalories} Move + ${balance.activeStepCalories} Steps)',
+            kcal: balance.fullDayBurnCalories,
             ratio: burnedRatio,
             barColor: _emeraldAccent,
           ),
+          if (balance.weeklyAvgNetCalories != null ||
+              balance.extraStepsNeeded > 0) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (balance.weeklyAvgNetCalories != null)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _cardElevated,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: _borderSubtle),
+                    ),
+                    child: Text(
+                      '7-Day Avg Net: ${balance.weeklyAvgNetCalories! >= 0 ? '+' : ''}${balance.weeklyAvgNetCalories} kcal/day',
+                      style: const TextStyle(
+                        color: _lightSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                if (balance.extraStepsNeeded > 0)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _amberAccent.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: _amberAccent.withOpacity(0.35)),
+                    ),
+                    child: Text(
+                      '+${balance.extraStepsNeeded} steps to balance',
+                      style: const TextStyle(
+                        color: _amberAccent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -206,12 +311,17 @@ class _KcalComparisonBar extends StatelessWidget {
     return Column(
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: const TextStyle(color: _lightSecondary, fontSize: 12),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _lightSecondary, fontSize: 12),
+              ),
             ),
+            const SizedBox(width: 8),
             Text(
               '$kcal kcal',
               style: const TextStyle(
@@ -385,10 +495,11 @@ Future<void> showManualMealCheckinModal(
           return StatefulBuilder(
             builder: (ctx, setModalState) {
               final state = modalRef.watch(mealCheckinProvider);
-          final selections = dateKey != null
-              ? state.selectionsForDate(dateKey)
-              : state.todaySelections;
+          final targetDate = dateKey ?? MealCheckinRepository.todayKey();
+          final selections = state.selectionsForDate(targetDate);
           final currentId = selections[activeSlot];
+          final currentPortion = state.portionForDate(targetDate, activeSlot);
+          final extraSnacks = state.extraCaloriesForDate(targetDate);
           final options = MealCheckinCatalog.optionsFor(activeSlot);
 
           return SafeArea(
@@ -555,7 +666,9 @@ Future<void> showManualMealCheckinModal(
                                   ),
                                 ),
                                 Text(
-                                  opt.isSkipped ? '0' : '~${opt.approxCalories} kcal',
+                                  opt.isSkipped
+                                      ? '0'
+                                      : '~${(opt.approxCalories * currentPortion).round()} kcal',
                                   style: TextStyle(
                                     color: opt.isSkipped
                                         ? _mutedText
@@ -571,6 +684,141 @@ Future<void> showManualMealCheckinModal(
                       ),
                     );
                   }),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Text(
+                        'Portion:',
+                        style: TextStyle(
+                          color: _mutedText,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      for (final p in const [
+                        (label: 'Small 0.8×', val: 0.8),
+                        (label: 'Normal 1×', val: 1.0),
+                        (label: 'Large 1.25×', val: 1.25),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: GestureDetector(
+                            onTap: () async {
+                              HapticFeedback.selectionClick();
+                              await modalRef
+                                  .read(mealCheckinProvider.notifier)
+                                  .setPortion(activeSlot, p.val, dateKey: targetDate);
+                              if (ctx.mounted) setModalState(() {});
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: (currentPortion - p.val).abs() < 0.05
+                                    ? _emeraldAccent.withOpacity(0.18)
+                                    : _bgCanvas,
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(
+                                  color: (currentPortion - p.val).abs() < 0.05
+                                      ? _emeraldAccent
+                                      : _borderSubtle,
+                                ),
+                              ),
+                              child: Text(
+                                p.label,
+                                style: TextStyle(
+                                  color: (currentPortion - p.val).abs() < 0.05
+                                      ? _emeraldAccent
+                                      : _lightSecondary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: _bgCanvas,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _borderSubtle),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Extra Snacks / Drinks',
+                                style: TextStyle(
+                                  color: _lightPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                extraSnacks > 0
+                                    ? '+$extraSnacks kcal added today'
+                                    : 'Fruits, sweets, cold drinks etc.',
+                                style: const TextStyle(
+                                  color: _mutedText,
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        for (final kcal in const [100, 200])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: GestureDetector(
+                              onTap: () async {
+                                HapticFeedback.selectionClick();
+                                await modalRef
+                                    .read(mealCheckinProvider.notifier)
+                                    .addExtraCalories(kcal, dateKey: targetDate);
+                                if (ctx.mounted) setModalState(() {});
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: _cardElevated,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: _borderSubtle),
+                                ),
+                                child: Text(
+                                  '+$kcal',
+                                  style: const TextStyle(
+                                    color: _amberAccent,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (extraSnacks > 0)
+                          GestureDetector(
+                            onTap: () async {
+                              await modalRef
+                                  .read(mealCheckinProvider.notifier)
+                                  .resetExtraCalories(dateKey: targetDate);
+                              if (ctx.mounted) setModalState(() {});
+                            },
+                            child: const Icon(Icons.close_rounded,
+                                color: _mutedText, size: 18),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

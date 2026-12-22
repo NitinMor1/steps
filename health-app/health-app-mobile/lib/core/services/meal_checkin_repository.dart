@@ -14,11 +14,97 @@ import '../models/meal_checkin.dart';
 /// notification action isolate (when the app is terminated).
 class MealCheckinRepository {
   static const String kStorageKey = 'daily_meal_checkins_v1';
+  static const String kExtraCaloriesKey = 'daily_extra_calories_v1';
+  static const String kPortionsKey = 'daily_meal_portions_v1';
   static const String kPendingSyncKey = 'pending_meal_checkin_sync_v1';
   static const String kNotifLogsKey = 'meal_notif_logs_v1';
   static const String kNativeNotifLogsKey = 'meal_notif_native_logs_v1';
 
   static String todayKey() => DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+  static Future<Map<String, int>> loadExtraCalories() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final raw = prefs.getString(kExtraCaloriesKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((k, v) => MapEntry(k, (v as num).toInt()));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<Map<String, int>> saveExtraCalories(
+    String dateKey,
+    int calories,
+  ) async {
+    final map = await loadExtraCalories();
+    if (calories <= 0) {
+      map.remove(dateKey);
+    } else {
+      map[dateKey] = calories;
+    }
+    final sorted = map.keys.toList()..sort();
+    while (sorted.length > 30) {
+      map.remove(sorted.removeAt(0));
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(kExtraCaloriesKey, jsonEncode(map));
+    return map;
+  }
+
+  static Future<Map<String, Map<MealSlot, double>>> loadPortions() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final raw = prefs.getString(kPortionsKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final result = <String, Map<MealSlot, double>>{};
+      for (final entry in decoded.entries) {
+        if (entry.value is Map) {
+          final slotMap = <MealSlot, double>{};
+          for (final inner in (entry.value as Map).entries) {
+            final slot = MealSlotInfo.fromKey(inner.key.toString());
+            if (slot != null && inner.value is num) {
+              slotMap[slot] = (inner.value as num).toDouble();
+            }
+          }
+          if (slotMap.isNotEmpty) result[entry.key] = slotMap;
+        }
+      }
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<Map<String, Map<MealSlot, double>>> savePortion(
+    String dateKey,
+    MealSlot slot,
+    double multiplier,
+  ) async {
+    final map = await loadPortions();
+    final dayMap = Map<MealSlot, double>.from(map[dateKey] ?? const {});
+    if ((multiplier - 1.0).abs() < 0.01) {
+      dayMap.remove(slot);
+    } else {
+      dayMap[slot] = multiplier;
+    }
+    if (dayMap.isEmpty) {
+      map.remove(dateKey);
+    } else {
+      map[dateKey] = dayMap;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = <String, Map<String, double>>{};
+    for (final e in map.entries) {
+      encoded[e.key] = {for (final s in e.value.entries) s.key.key: s.value};
+    }
+    await prefs.setString(kPortionsKey, jsonEncode(encoded));
+    return map;
+  }
 
   static Future<Map<String, Map<MealSlot, String>>> loadHistory() async {
     final prefs = await SharedPreferences.getInstance();

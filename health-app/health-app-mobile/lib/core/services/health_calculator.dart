@@ -1,3 +1,5 @@
+import '../models/health_profile.dart';
+
 enum UserGender { male, female, other }
 
 class BiometricProfile {
@@ -108,5 +110,46 @@ class HealthCalculator {
   static int calculateActiveMinutes(int steps) {
     if (steps <= 0) return 0;
     return (steps / 100).round();
+  }
+
+  /// 6. Baseline non-exercise activity (NEAT) multiplier above BMR
+  /// (excludes dedicated walking steps so steps are not double-counted).
+  static double calculateNeatMultiplier(ActivityLevel level) {
+    return switch (level) {
+      ActivityLevel.sedentary => 1.12,
+      ActivityLevel.lightlyActive => 1.18,
+      ActivityLevel.moderatelyActive => 1.25,
+      ActivityLevel.veryActive => 1.32,
+    };
+  }
+
+  /// 7. Full-day energy expenditure (BMR + baseline NEAT + step burn)
+  static ({double bmr, double neat, double activeSteps, double total})
+      calculateFullDayBurn({
+    required BiometricProfile profile,
+    required ActivityLevel activityLevel,
+    required double activeStepCalories,
+  }) {
+    final bmr = calculateDailyBmr(profile);
+    final neat = bmr * (calculateNeatMultiplier(activityLevel) - 1.0);
+    final total = bmr + neat + activeStepCalories;
+    return (bmr: bmr, neat: neat, activeSteps: activeStepCalories, total: total);
+  }
+
+  /// 8. Goal-adjusted daily calorie budget
+  static int calculateDailyCalorieBudget({
+    required double fullDayBurn,
+    required double currentWeightKg,
+    required double targetWeightKg,
+  }) {
+    if (targetWeightKg > 0 && targetWeightKg < currentWeightKg - 0.4) {
+      // Safe ~0.4 kg/week fat-loss target
+      return (fullDayBurn - 400).round().clamp(1200, 4500);
+    }
+    if (targetWeightKg > 0 && targetWeightKg > currentWeightKg + 0.4) {
+      // Healthy lean-gain surplus
+      return (fullDayBurn + 350).round().clamp(1400, 5000);
+    }
+    return fullDayBurn.round().clamp(1200, 5000);
   }
 }
