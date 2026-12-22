@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,7 +42,13 @@ class NotificationService {
   static const String kPrefMealRemindersEnabled =
       'pref_meal_reminders_enabled';
 
+  static const MethodChannel _mealNotifChannel =
+      MethodChannel('com.nitin.mor/meal_checkin_notif');
+  static const EventChannel _mealNotifEvents =
+      EventChannel('com.nitin.mor/meal_checkin_notif/events');
+
   bool _isInitialized = false;
+  StreamSubscription<dynamic>? _nativeMealUpdateSub;
   MealSlot? _pendingLaunchMeal;
   final StreamController<MealSlot> _mealTapController =
       StreamController<MealSlot>.broadcast();
@@ -132,6 +139,13 @@ class NotificationService {
       }
 
       _isInitialized = true;
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        _nativeMealUpdateSub ??= _mealNotifEvents
+            .receiveBroadcastStream()
+            .listen((_) {
+          _mealCheckinUpdatedController.add(MealSlot.breakfast);
+        }, onError: (_) {});
+      }
       await scheduleDailyMealReminders();
     } catch (e) {
       debugPrint('NotificationService init error: $e');
@@ -171,6 +185,11 @@ class NotificationService {
     if (enabled) {
       await scheduleDailyMealReminders();
     } else {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          await _mealNotifChannel.invokeMethod<void>('cancelDailyReminders');
+        } catch (_) {}
+      }
       for (final slot in MealSlot.values) {
         await _notificationsPlugin.cancel(slot.notificationId);
       }
@@ -293,6 +312,13 @@ class NotificationService {
     if (!_isInitialized) await init();
     if (!await isMealRemindersEnabled()) return;
 
+    try {
+      await _mealNotifChannel.invokeMethod<void>('scheduleDailyReminders');
+      return;
+    } catch (e) {
+      debugPrint('Native custom meal reminder schedule fallback: $e');
+    }
+
     for (final slot in MealSlot.values) {
       final mealDetails = _buildMealNotificationDetails(slot);
       final scheduledTime = _nextInstanceOfTime(
@@ -341,6 +367,17 @@ class NotificationService {
     int delaySeconds = 0,
   }) async {
     if (!_isInitialized) await init();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _mealNotifChannel.invokeMethod<void>('triggerMealNotification', {
+          'slot': slot.key,
+          'delaySeconds': delaySeconds,
+        });
+        return;
+      } catch (e) {
+        debugPrint('Native custom meal notification fallback: $e');
+      }
+    }
     final details = _buildMealNotificationDetails(slot);
     if (delaySeconds <= 0) {
       await _notificationsPlugin.show(

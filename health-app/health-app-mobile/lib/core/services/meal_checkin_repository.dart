@@ -16,6 +16,7 @@ class MealCheckinRepository {
   static const String kStorageKey = 'daily_meal_checkins_v1';
   static const String kPendingSyncKey = 'pending_meal_checkin_sync_v1';
   static const String kNotifLogsKey = 'meal_notif_logs_v1';
+  static const String kNativeNotifLogsKey = 'meal_notif_native_logs_v1';
 
   static String todayKey() => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
@@ -281,12 +282,25 @@ class MealCheckinRepository {
   static Future<List<String>> getLogs() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
-    return (prefs.getStringList(kNotifLogsKey) ?? <String>[]).reversed.toList();
+    final flutterLogs = prefs.getStringList(kNotifLogsKey) ?? <String>[];
+    final nativeLogs = <String>[];
+    final rawNative = prefs.getString(kNativeNotifLogsKey);
+    if (rawNative != null && rawNative.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawNative) as List<dynamic>;
+        for (final item in decoded) {
+          if (item is String) nativeLogs.add(item);
+        }
+      } catch (_) {}
+    }
+    final merged = [...flutterLogs, ...nativeLogs]..sort();
+    return merged.reversed.toList();
   }
 
   static Future<void> clearLogs() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(kNotifLogsKey);
+    await prefs.remove(kNativeNotifLogsKey);
   }
 
   static Map<String, Map<String, dynamic>> _decodePending(String? raw) {

@@ -1,0 +1,1 @@
+-- Baseline: gamification schema already exists in production.

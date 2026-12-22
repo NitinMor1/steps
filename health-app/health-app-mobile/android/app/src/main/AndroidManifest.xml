@@ -55,6 +55,10 @@
             </intent-filter>
         </receiver>
         <receiver
+            android:name=".MealCheckinNotificationReceiver"
+            android:enabled="true"
+            android:exported="false" />
+        <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver

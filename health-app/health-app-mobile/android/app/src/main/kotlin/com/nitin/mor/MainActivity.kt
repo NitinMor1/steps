@@ -14,8 +14,13 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val methodChannelName = "com.nitin.mor/step_tracking"
     private val eventChannelName = "com.nitin.mor/step_tracking/events"
+    private val mealNotifChannelName = "com.nitin.mor/meal_checkin_notif"
+    private val mealNotifEventsName = "com.nitin.mor/meal_checkin_notif/events"
     private var stepReceiver: BroadcastReceiver? = null
     private var stepEventSink: EventChannel.EventSink? = null
+    private var mealReceiver: BroadcastReceiver? = null
+    private var mealEventSink: EventChannel.EventSink? = null
+    private var mealReceiverRegistered = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -128,9 +133,72 @@ class MainActivity : FlutterActivity() {
                     stepEventSink = null
                 }
             })
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, mealNotifChannelName)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "scheduleDailyReminders" -> {
+                            MealCheckinNotificationReceiver.scheduleDailyReminders(this)
+                            result.success(null)
+                        }
+                        "cancelDailyReminders" -> {
+                            MealCheckinNotificationReceiver.cancelDailyReminders(this)
+                            result.success(null)
+                        }
+                        "triggerMealNotification" -> {
+                            val slot = call.argument<String>("slot") ?: "breakfast"
+                            val delaySeconds = call.argument<Int>("delaySeconds") ?: 0
+                            MealCheckinNotificationReceiver.triggerMealNotification(
+                                this,
+                                slot,
+                                delaySeconds,
+                            )
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("MEAL_NOTIF_ERROR", error.message, null)
+                }
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, mealNotifEventsName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    mealEventSink = events
+                    if (mealReceiver == null) mealReceiver = object : BroadcastReceiver() {
+                        override fun onReceive(context: Context?, intent: Intent?) {
+                            mealEventSink?.success(true)
+                        }
+                    }
+                    val filter = IntentFilter(MealCheckinNotificationReceiver.ACTION_MEAL_CHECKIN_UPDATED)
+                    if (mealReceiver != null && !mealReceiverRegistered) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            registerReceiver(mealReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            registerReceiver(mealReceiver, filter)
+                        }
+                        mealReceiverRegistered = true
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    mealEventSink = null
+                }
+            })
     }
 
     override fun onDestroy() {
+        if (mealReceiverRegistered) {
+            mealReceiver?.let {
+                try { unregisterReceiver(it) } catch (_: IllegalArgumentException) { }
+            }
+        }
+        mealReceiverRegistered = false
+        mealEventSink = null
+        mealReceiver = null
         if (receiverRegistered) {
             stepReceiver?.let {
                 try { unregisterReceiver(it) } catch (_: IllegalArgumentException) { }

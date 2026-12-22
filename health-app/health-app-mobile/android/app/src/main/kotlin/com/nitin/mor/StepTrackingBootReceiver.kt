@@ -32,6 +32,10 @@ class StepTrackingBootReceiver : BroadcastReceiver() {
             action == "android.intent.action.QUICKBOOT_POWERON" ||
             action == "com.htc.intent.action.QUICKBOOT_POWERON"
 
+        if (isDeviceBoot || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            MealCheckinNotificationReceiver.scheduleDailyReminders(context)
+        }
+
         if (isDeviceBoot) {
             // Hardware step counter resets to 0 on device reboot.
             prefs.edit().putLong("last_raw_steps", 0L).commit()
