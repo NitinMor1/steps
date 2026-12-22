@@ -45,6 +45,9 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SHOW_MEAL_REMINDER = "com.nitin.mor.action.SHOW_MEAL_REMINDER"
         const val ACTION_SELECT_MEAL_OPTION = "com.nitin.mor.action.SELECT_MEAL_OPTION"
+        const val ACTION_MEAL_NOTIF_DISMISSED = "com.nitin.mor.action.MEAL_NOTIF_DISMISSED"
+        const val ACTION_HOURLY_MEAL_NUDGE = "com.nitin.mor.action.HOURLY_MEAL_NUDGE"
+        const val ACTION_MIDNIGHT_CLEANUP = "com.nitin.mor.action.MIDNIGHT_MEAL_CLEANUP"
         const val ACTION_MEAL_CHECKIN_UPDATED = "com.nitin.mor.action.MEAL_CHECKIN_UPDATED"
 
         private const val MEAL_CHANNEL_ID = "meal_checkin_reminders_channel"
@@ -52,12 +55,15 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
         private const val CONFIRM_CHANNEL_ID = "meal_checkin_confirm_channel"
         private const val CONFIRM_CHANNEL_NAME = "Meal Check-in Confirmation"
         private const val CONFIRM_NOTIF_ID = 9199
+        private const val HOURLY_NUDGE_REQ_CODE = 9250
+        private const val MIDNIGHT_CLEANUP_REQ_CODE = 9251
 
         private const val FLUTTER_PREFS = "FlutterSharedPreferences"
         private const val KEY_MEAL_CHECKINS = "flutter.daily_meal_checkins_v1"
         private const val KEY_PENDING_MEAL_SYNC = "flutter.pending_meal_checkin_sync_v1"
         private const val KEY_NATIVE_MEAL_LOGS = "flutter.meal_notif_native_logs_v1"
         private const val SERVICE_PREFS = "step_counter_service"
+        private const val KEY_DISMISSED_PREFIX = "meal_dismissed_"
 
         private val bgExecutor = Executors.newSingleThreadExecutor()
 
@@ -128,6 +134,9 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
         fun findOption(slot: MealSlotSpec, optionId: String?): MealOptionSpec? =
             slot.options.firstOrNull { it.id == optionId }
 
+        private fun todayString(): String =
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
         fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -164,7 +173,8 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
             for (slot in slots) {
                 scheduleSlotForNextOccurrence(context, slot, forceTomorrow = false)
             }
-            appendNativeLog(context, "[NOTIF_SCHEDULED] 4 daily custom check-in alarms armed")
+            scheduleMidnightCleanup(context)
+            appendNativeLog(context, "[NOTIF_SCHEDULED] 4 daily custom check-in alarms + midnight reset armed")
         }
 
         fun cancelDailyReminders(context: Context) {
@@ -184,12 +194,24 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
                 am.cancel(pi)
                 nm.cancel(slot.notificationId)
             }
+            cancelHourlyNudge(context)
+        }
+
+        fun cancelSlotNotification(context: Context, slotKey: String, dateKey: String?) {
+            val slot = findSlot(slotKey) ?: return
+            val today = todayString()
+            if (dateKey == null || dateKey == today) {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.cancel(slot.notificationId)
+                clearDismissedFlag(context, today, slot.key)
+            }
         }
 
         fun triggerMealNotification(context: Context, slotKey: String, delaySeconds: Int) {
             val slot = findSlot(slotKey) ?: return
+            val today = todayString()
             if (delaySeconds <= 0) {
-                showMealNotification(context, slot)
+                showMealNotification(context, slot, today, isGentleNudge = false)
                 appendNativeLog(context, "[NOTIF_SHOWN] ${slot.shortLabel} custom notification displayed")
                 return
             }
@@ -240,6 +262,67 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
             setExactCompat(am, cal.timeInMillis, pi)
         }
 
+        private fun scheduleMidnightCleanup(context: Context) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val cal = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 5)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val intent = Intent(context, MealCheckinNotificationReceiver::class.java).apply {
+                action = ACTION_MIDNIGHT_CLEANUP
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                MIDNIGHT_CLEANUP_REQ_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            setExactCompat(am, cal.timeInMillis, pi)
+        }
+
+        private fun scheduleHourlyNudgeIfToday(context: Context) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val triggerAt = System.currentTimeMillis() + 60L * 60L * 1000L // +1 hour
+
+            // Only schedule if +1 hour is still on the same calendar day (before 23:59)
+            val endOfDay = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 23)
+                set(Calendar.MINUTE, 59)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            if (triggerAt > endOfDay) return
+
+            val intent = Intent(context, MealCheckinNotificationReceiver::class.java).apply {
+                action = ACTION_HOURLY_MEAL_NUDGE
+                putExtra("targetDate", todayString())
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                HOURLY_NUDGE_REQ_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            setExactCompat(am, triggerAt, pi)
+        }
+
+        private fun cancelHourlyNudge(context: Context) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(context, MealCheckinNotificationReceiver::class.java).apply {
+                action = ACTION_HOURLY_MEAL_NUDGE
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                HOURLY_NUDGE_REQ_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            am.cancel(pi)
+        }
+
         private fun setExactCompat(am: AlarmManager, triggerAtMillis: Long, pi: PendingIntent) {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
@@ -258,16 +341,66 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
             }
         }
 
-        fun showMealNotification(context: Context, slot: MealSlotSpec) {
+        private fun isSlotLoggedForDate(context: Context, dateKey: String, slotKey: String): Boolean {
+            val flutterPrefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+            val historyObj = try {
+                JSONObject(flutterPrefs.getString(KEY_MEAL_CHECKINS, "{}") ?: "{}")
+            } catch (_: Exception) {
+                return false
+            }
+            val dayObj = historyObj.optJSONObject(dateKey) ?: return false
+            return dayObj.optString(slotKey, "").isNotEmpty()
+        }
+
+        private fun isNotificationCurrentlyActive(context: Context, notificationId: Int): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            return nm.activeNotifications.any { it.id == notificationId }
+        }
+
+        private fun hasSlotTimePassedToday(slot: MealSlotSpec): Boolean {
+            val now = Calendar.getInstance()
+            val slotCal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, slot.defaultHour)
+                set(Calendar.MINUTE, slot.defaultMinute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            return now.timeInMillis >= slotCal.timeInMillis
+        }
+
+        private fun markDismissedFlag(context: Context, dateKey: String, slotKey: String) {
+            val prefs = context.getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("${KEY_DISMISSED_PREFIX}${dateKey}_$slotKey", true).apply()
+        }
+
+        private fun clearDismissedFlag(context: Context, dateKey: String, slotKey: String) {
+            val prefs = context.getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+            prefs.edit().remove("${KEY_DISMISSED_PREFIX}${dateKey}_$slotKey").apply()
+        }
+
+        private fun wasDismissedToday(context: Context, dateKey: String, slotKey: String): Boolean {
+            val prefs = context.getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+            return prefs.getBoolean("${KEY_DISMISSED_PREFIX}${dateKey}_$slotKey", false)
+        }
+
+        fun showMealNotification(
+            context: Context,
+            slot: MealSlotSpec,
+            targetDate: String,
+            isGentleNudge: Boolean = false,
+        ) {
             ensureChannels(context)
             val pkg = context.packageName
+            val subtitleText = if (isGentleNudge) {
+                "Reminder: ${slot.shortLabel} abhi tak log nahi hua • 1-tap choose karo"
+            } else {
+                "${slot.options.size} options • Bina app khole 1-tap log karo"
+            }
 
             val collapsed = RemoteViews(pkg, R.layout.notif_meal_collapsed).apply {
                 setTextViewText(R.id.notif_collapsed_title, slot.promptTitle)
-                setTextViewText(
-                    R.id.notif_collapsed_subtitle,
-                    "${slot.options.size} options • Bina app khole 1-tap log karo",
-                )
+                setTextViewText(R.id.notif_collapsed_subtitle, subtitleText)
             }
 
             val expanded = RemoteViews(pkg, R.layout.notif_meal_expanded).apply {
@@ -325,6 +458,7 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
                     action = ACTION_SELECT_MEAL_OPTION
                     putExtra("slot", slot.key)
                     putExtra("optionId", opt.id)
+                    putExtra("targetDate", targetDate)
                 }
                 val pi = PendingIntent.getBroadcast(
                     context,
@@ -335,18 +469,33 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
                 expanded.setOnClickPendingIntent(rowIds[i], pi)
             }
 
+            // Detect if the user clears/swipes away the notification without logging
+            val deleteIntent = Intent(context, MealCheckinNotificationReceiver::class.java).apply {
+                action = ACTION_MEAL_NOTIF_DISMISSED
+                putExtra("slot", slot.key)
+                putExtra("targetDate", targetDate)
+            }
+            val deletePi = PendingIntent.getBroadcast(
+                context,
+                slot.notificationId + 200,
+                deleteIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
             val notification = NotificationCompat.Builder(context, MEAL_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(slot.promptTitle)
-                .setContentText("${slot.options.size} options ready")
-                .setSubText("1-Tap Check-in")
+                .setContentText(subtitleText)
+                .setSubText(if (isGentleNudge) "Gentle Reminder" else "1-Tap Check-in")
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(collapsed)
                 .setCustomBigContentView(expanded)
-                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setDeleteIntent(deletePi)
+                .setOngoing(true)
+                .setPriority(if (isGentleNudge) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(false)
-                .setOnlyAlertOnce(false)
+                .setOnlyAlertOnce(isGentleNudge)
                 .build()
 
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -381,23 +530,98 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
                 val slotKey = intent.getStringExtra("slot") ?: return
                 val slot = findSlot(slotKey) ?: return
                 val isTest = intent.getBooleanExtra("isTest", false)
-                showMealNotification(context, slot)
-                appendNativeLog(context, "[NOTIF_FIRED] ${slot.shortLabel} shown (test=$isTest)")
+                val today = todayString()
+
                 if (!isTest) {
                     scheduleSlotForNextOccurrence(context, slot, forceTomorrow = true)
+                    if (isSlotLoggedForDate(context, today, slot.key)) {
+                        appendNativeLog(context, "[NOTIF_SKIP] ${slot.shortLabel} already logged today")
+                        return
+                    }
+                    if (isNotificationCurrentlyActive(context, slot.notificationId)) {
+                        appendNativeLog(context, "[NOTIF_KEEP] ${slot.shortLabel} already visible in shade")
+                        return
+                    }
                 }
+
+                clearDismissedFlag(context, today, slot.key)
+                showMealNotification(context, slot, today, isGentleNudge = false)
+                appendNativeLog(context, "[NOTIF_FIRED] ${slot.shortLabel} shown (test=$isTest)")
+            }
+
+            ACTION_MEAL_NOTIF_DISMISSED -> {
+                val slotKey = intent.getStringExtra("slot") ?: return
+                val targetDate = intent.getStringExtra("targetDate") ?: todayString()
+                val today = todayString()
+                // Only schedule hourly reminders for today if the slot wasn't logged
+                if (targetDate == today && !isSlotLoggedForDate(context, today, slotKey)) {
+                    markDismissedFlag(context, today, slotKey)
+                    scheduleHourlyNudgeIfToday(context)
+                    appendNativeLog(context, "[NOTIF_CLEARED] $slotKey cleared without logging -> hourly nudge armed")
+                }
+            }
+
+            ACTION_HOURLY_MEAL_NUDGE -> {
+                val targetDate = intent.getStringExtra("targetDate") ?: todayString()
+                val today = todayString()
+                if (targetDate != today) {
+                    // Day ended — do not carry over yesterday's nudges
+                    return
+                }
+
+                var anyStillPendingAndCleared = false
+                for (slot in slots) {
+                    if (!hasSlotTimePassedToday(slot)) continue
+                    if (isSlotLoggedForDate(context, today, slot.key)) {
+                        clearDismissedFlag(context, today, slot.key)
+                        continue
+                    }
+                    // If notification is still sitting in shade (not cleared), do NOT re-send
+                    if (isNotificationCurrentlyActive(context, slot.notificationId)) {
+                        continue
+                    }
+                    if (wasDismissedToday(context, today, slot.key)) {
+                        showMealNotification(context, slot, today, isGentleNudge = true)
+                        anyStillPendingAndCleared = true
+                        appendNativeLog(context, "[HOURLY_NUDGE] Re-showed cleared unlogged ${slot.shortLabel}")
+                    }
+                }
+
+                if (anyStillPendingAndCleared) {
+                    scheduleHourlyNudgeIfToday(context)
+                }
+            }
+
+            ACTION_MIDNIGHT_CLEANUP -> {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                for (slot in slots) {
+                    nm.cancel(slot.notificationId)
+                }
+                cancelHourlyNudge(context)
+                // Clear old dismissed flags
+                val prefs = context.getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+                val editor = prefs.edit()
+                for (k in prefs.all.keys) {
+                    if (k.startsWith(KEY_DISMISSED_PREFIX)) {
+                        editor.remove(k)
+                    }
+                }
+                editor.apply()
+                scheduleMidnightCleanup(context)
+                appendNativeLog(context, "[MIDNIGHT_RESET] Cleared previous day notifications for fresh new day")
             }
 
             ACTION_SELECT_MEAL_OPTION -> {
                 val slotKey = intent.getStringExtra("slot") ?: return
                 val optionId = intent.getStringExtra("optionId") ?: return
+                val targetDate = intent.getStringExtra("targetDate") ?: todayString()
                 val slot = findSlot(slotKey) ?: return
                 val option = findOption(slot, optionId) ?: return
 
                 val pendingResult = goAsync()
                 bgExecutor.execute {
                     try {
-                        handleOptionSelected(context, slot, option)
+                        handleOptionSelected(context, slot, option, targetDate)
                     } finally {
                         pendingResult.finish()
                     }
@@ -410,38 +634,38 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
         context: Context,
         slot: MealSlotSpec,
         option: MealOptionSpec,
+        targetDate: String,
     ) {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val flutterPrefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+        clearDismissedFlag(context, targetDate, slot.key)
 
-        // 1. Update local meal history JSON (same format as Flutter MealCheckinRepository)
+        // 1. Update local meal history JSON under the exact targetDate
         val historyObj = try {
             JSONObject(flutterPrefs.getString(KEY_MEAL_CHECKINS, "{}") ?: "{}")
         } catch (_: Exception) {
             JSONObject()
         }
-        val todayObj = historyObj.optJSONObject(today) ?: JSONObject()
-        todayObj.put(slot.key, option.id)
-        historyObj.put(today, todayObj)
+        val dayObj = historyObj.optJSONObject(targetDate) ?: JSONObject()
+        dayObj.put(slot.key, option.id)
+        historyObj.put(targetDate, dayObj)
 
-        // Compute today's total eaten kcal
-        var todayEatenKcal = 0
+        var eatenKcalForDay = 0
         for (s in slots) {
-            val selectedId = todayObj.optString(s.key, "")
+            val selectedId = dayObj.optString(s.key, "")
             if (selectedId.isNotEmpty()) {
-                todayEatenKcal += findOption(s, selectedId)?.approxCalories ?: 0
+                eatenKcalForDay += findOption(s, selectedId)?.approxCalories ?: 0
             }
         }
 
-        // 2. Queue for backend sync (fallback if offline)
+        // 2. Queue for backend sync
         val pendingObj = try {
             JSONObject(flutterPrefs.getString(KEY_PENDING_MEAL_SYNC, "{}") ?: "{}")
         } catch (_: Exception) {
             JSONObject()
         }
-        val syncKey = "${today}_${slot.key}"
+        val syncKey = "${targetDate}_${slot.key}"
         val payload = JSONObject()
-            .put("date", today)
+            .put("date", targetDate)
             .put("slot", slot.key)
             .put("optionId", option.id)
             .put("optionTitle", option.title)
@@ -456,10 +680,10 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
 
         appendNativeLog(
             context,
-            "[notif_bg_ui] Saved ${slot.shortLabel}=${option.title} (${option.approxCalories} kcal)",
+            "[notif_bg_ui] Saved $targetDate ${slot.shortLabel}=${option.title} (${option.approxCalories} kcal)",
         )
 
-        // 3. Try immediate backend DB sync using native encrypted tokens
+        // 3. Try immediate backend DB sync
         val synced = syncPendingToBackend(context, flutterPrefs)
 
         // 4. Dismiss the prompt notification and show silent confirmation
@@ -470,7 +694,7 @@ class MealCheckinNotificationReceiver : BroadcastReceiver() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("✓ ${slot.shortLabel} logged: ${option.title}")
             .setContentText(
-                "~${option.approxCalories} kcal • Today eaten: $todayEatenKcal kcal" +
+                "~${option.approxCalories} kcal • Day total: $eatenKcalForDay kcal" +
                     if (synced) " • Saved to DB" else " • Saved locally",
             )
             .setPriority(NotificationCompat.PRIORITY_LOW)

@@ -52,10 +52,10 @@ class MealBalanceSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _AajKaBalanceCard(balance: balance),
-        const SizedBox(height: 16),
-        _OneTapCheckinStrip(
+        const SizedBox(height: 14),
+        _ManualCheckinActionCard(
           checkinState: checkinState,
-          onSlotTap: (slot) => showMealCheckinSheet(context, ref, slot),
+          onLogTap: () => showManualMealCheckinModal(context, ref),
         ),
       ],
     );
@@ -238,168 +238,362 @@ class _KcalComparisonBar extends StatelessWidget {
   }
 }
 
-class _OneTapCheckinStrip extends StatelessWidget {
+class _ManualCheckinActionCard extends StatelessWidget {
   final MealCheckinState checkinState;
-  final void Function(MealSlot slot) onSlotTap;
+  final VoidCallback onLogTap;
 
-  const _OneTapCheckinStrip({
+  const _ManualCheckinActionCard({
     required this.checkinState,
-    required this.onSlotTap,
+    required this.onLogTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Text(
-              '1-TAP CHECK-IN',
-              style: TextStyle(
-                color: _mutedText,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-              ),
+    final logged = checkinState.loggedCount;
+    final eaten = checkinState.todayEatenCalories;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: _cardSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.07)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: _emeraldAccent.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(13),
             ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () async {
-                HapticFeedback.selectionClick();
-                final nextSlot = MealSlot.values.firstWhere(
-                  (s) => !checkinState.todaySelections.containsKey(s),
-                  orElse: () => MealSlot.breakfast,
-                );
-                await NotificationService().triggerMealReminderNotification(
-                  nextSlot,
-                  delaySeconds: 5,
-                );
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        '${nextSlot.shortLabel} notification 5s mein aayegi — app minimize/close karke notification se hi 1-tap try karo!',
-                      ),
-                      duration: const Duration(seconds: 4),
-                    ),
-                  );
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: _emeraldAccent.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: _emeraldAccent.withOpacity(0.35)),
-                ),
-                child: const Text(
-                  'Test Notif',
+            child: const Icon(
+              Icons.restaurant_menu_rounded,
+              color: _emeraldAccent,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Daily Meal Check-in',
                   style: TextStyle(
-                    color: _emeraldAccent,
-                    fontSize: 10,
+                    color: _lightPrimary,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ),
-            const Spacer(),
-            Text(
-              '${checkinState.loggedCount}/4 logged',
-              style: const TextStyle(
-                color: _lightSecondary,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: List.generate(MealSlot.values.length, (index) {
-            final slot = MealSlot.values[index];
-            final selected = checkinState.selectedOption(slot);
-            final isDone = selected != null;
-
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: index == MealSlot.values.length - 1 ? 0 : 8,
+                const SizedBox(height: 2),
+                Text(
+                  logged > 0
+                      ? '$logged/4 logged today • $eaten kcal'
+                      : 'Notification se ya manually log karo',
+                  style: const TextStyle(
+                    color: _lightSecondary,
+                    fontSize: 11.5,
+                  ),
                 ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onSlotTap(slot);
-                    },
-                    child: Ink(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDone ? _cardElevated : _cardSurface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isDone
-                              ? _emeraldAccent.withOpacity(0.75)
-                              : _borderSubtle,
-                          width: isDone ? 1.3 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            isDone
-                                ? Icons.check_circle_rounded
-                                : Icons.add_circle_outline_rounded,
-                            color: isDone ? _emeraldAccent : _mutedText,
-                            size: 19,
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            slot.shortLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: _lightPrimary,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            selected?.title ?? 'Pending',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isDone ? _lightSecondary : _mutedText,
-                              fontSize: 10.5,
-                            ),
-                          ),
-                        ],
-                      ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () async {
+              HapticFeedback.selectionClick();
+              final nextSlot = MealSlot.values.firstWhere(
+                (s) => !checkinState.todaySelections.containsKey(s),
+                orElse: () => MealSlot.breakfast,
+              );
+              await NotificationService().triggerMealReminderNotification(
+                nextSlot,
+                delaySeconds: 5,
+              );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '${nextSlot.shortLabel} notification 5s mein aayegi — app minimize/close karke try karo!',
                     ),
+                    duration: const Duration(seconds: 4),
+                  ),
+                );
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+              decoration: BoxDecoration(
+                color: _cardElevated,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: _borderSubtle),
+              ),
+              child: const Icon(
+                Icons.notifications_active_outlined,
+                color: _lightSecondary,
+                size: 16,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: _emeraldAccent,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onLogTap();
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                child: Text(
+                  'Log Meal',
+                  style: TextStyle(
+                    color: Color(0xFF071A10),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-            );
-          }),
-        ),
-      ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+Future<void> showManualMealCheckinModal(
+  BuildContext context,
+  WidgetRef ref, {
+  String? dateKey,
+  MealSlot initialSlot = MealSlot.breakfast,
+}) async {
+  var activeSlot = initialSlot;
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: _cardSurface,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (sheetCtx) {
+      return Consumer(
+        builder: (consumerCtx, modalRef, _) {
+          return StatefulBuilder(
+            builder: (ctx, setModalState) {
+              final state = modalRef.watch(mealCheckinProvider);
+          final selections = dateKey != null
+              ? state.selectionsForDate(dateKey)
+              : state.todaySelections;
+          final currentId = selections[activeSlot];
+          final options = MealCheckinCatalog.optionsFor(activeSlot);
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: _borderSubtle,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'MANUAL CHECK-IN',
+                    style: TextStyle(
+                      color: _mutedText,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    activeSlot.promptTitle,
+                    style: const TextStyle(
+                      color: _lightPrimary,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: MealSlot.values.map((slot) {
+                        final isActive = slot == activeSlot;
+                        final isLogged = selections.containsKey(slot);
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setModalState(() => activeSlot = slot);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isActive ? _emeraldAccent : _bgCanvas,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isActive
+                                      ? _emeraldAccent
+                                      : (isLogged
+                                          ? _emeraldAccent.withOpacity(0.5)
+                                          : _borderSubtle),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isLogged) ...[
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 14,
+                                      color: isActive
+                                          ? const Color(0xFF071A10)
+                                          : _emeraldAccent,
+                                    ),
+                                    const SizedBox(width: 5),
+                                  ],
+                                  Text(
+                                    slot.shortLabel,
+                                    style: TextStyle(
+                                      color: isActive
+                                          ? const Color(0xFF071A10)
+                                          : _lightPrimary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ...options.map((opt) {
+                    final isSelected = currentId == opt.id;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () async {
+                            HapticFeedback.mediumImpact();
+                            await modalRef
+                                .read(mealCheckinProvider.notifier)
+                                .selectOption(activeSlot, opt, dateKey: dateKey);
+                            if (ctx.mounted) {
+                              setModalState(() {});
+                            }
+                          },
+                          child: Ink(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 11,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected ? _cardElevated : _bgCanvas,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isSelected
+                                    ? _emeraldAccent.withOpacity(0.85)
+                                    : _borderSubtle,
+                                width: isSelected ? 1.4 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  opt.icon,
+                                  color: isSelected
+                                      ? _emeraldAccent
+                                      : _lightSecondary,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        opt.title,
+                                        style: const TextStyle(
+                                          color: _lightPrimary,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        opt.subtitle,
+                                        style: const TextStyle(
+                                          color: _mutedText,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  opt.isSkipped ? '0' : '~${opt.approxCalories} kcal',
+                                  style: TextStyle(
+                                    color: opt.isSkipped
+                                        ? _mutedText
+                                        : _amberAccent,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          );
+        },
+          );
+        },
+      );
+    },
+  );
 }
 
 Future<void> showMealCheckinSheet(
   BuildContext context,
   WidgetRef ref,
-  MealSlot slot,
-) async {
+  MealSlot slot, {
+  String? dateKey,
+}) async {
   final options = MealCheckinCatalog.optionsFor(slot);
-  final currentId = ref.read(mealCheckinProvider).todaySelections[slot];
+  final checkinState = ref.read(mealCheckinProvider);
+  final currentId = dateKey != null
+      ? checkinState.selectionsForDate(dateKey)[slot]
+      : checkinState.todaySelections[slot];
 
   await showModalBottomSheet<void>(
     context: context,
@@ -473,7 +667,7 @@ Future<void> showMealCheckinSheet(
                         HapticFeedback.mediumImpact();
                         await ref
                             .read(mealCheckinProvider.notifier)
-                            .selectOption(slot, opt);
+                            .selectOption(slot, opt, dateKey: dateKey);
                         if (sheetCtx.mounted) {
                           Navigator.of(sheetCtx).pop();
                         }

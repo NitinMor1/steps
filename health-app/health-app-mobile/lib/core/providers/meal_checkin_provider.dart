@@ -29,6 +29,24 @@ class MealCheckinState {
     return MealCheckinCatalog.findOption(slot, todaySelections[slot]);
   }
 
+  Map<MealSlot, String> selectionsForDate(String dateKey) {
+    return historyByDate[dateKey] ?? const {};
+  }
+
+  MealOption? selectedOptionForDate(String dateKey, MealSlot slot) {
+    return MealCheckinCatalog.findOption(slot, selectionsForDate(dateKey)[slot]);
+  }
+
+  int eatenCaloriesForDate(String dateKey) {
+    var total = 0;
+    for (final slot in MealSlot.values) {
+      total += selectedOptionForDate(dateKey, slot)?.approxCalories ?? 0;
+    }
+    return total;
+  }
+
+  int loggedCountForDate(String dateKey) => selectionsForDate(dateKey).length;
+
   int get todayEatenCalories {
     var total = 0;
     for (final slot in MealSlot.values) {
@@ -120,11 +138,20 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
     );
   }
 
-  Future<void> selectOption(MealSlot slot, MealOption option) async {
+  Future<void> selectOption(
+    MealSlot slot,
+    MealOption option, {
+    String? dateKey,
+  }) async {
     final updatedHistory = await MealCheckinRepository.saveLocalAndEnqueue(
       slot,
       option,
-      source: 'app_sheet',
+      source: 'app_manual',
+      dateKey: dateKey,
+    );
+    await NotificationService().cancelSlotMealNotification(
+      slot,
+      dateKey: dateKey ?? _todayKey(),
     );
     final today = _todayKey();
     state = state.copyWith(
@@ -140,6 +167,94 @@ class MealCheckinNotifier extends StateNotifier<MealCheckinState>
         dioOverride: _ref.read(dioProvider),
       );
     }
+  }
+
+  DailyWeightBalance evaluateBalanceForDate({
+    required String dateKey,
+    required HealthProfile? profile,
+    required int steps,
+    required double activeCalories,
+  }) {
+    final isToday = dateKey == _todayKey();
+    final bio = profile?.biometric ?? const BiometricProfile();
+    final dailyBmr = HealthCalculator.calculateDailyBmr(bio);
+    final restingKcal = isToday
+        ? HealthCalculator.calculateRestingCaloriesToday(bio)
+        : dailyBmr;
+    final burnedKcal = (restingKcal + activeCalories).round();
+    final fullDayBurn = (dailyBmr + activeCalories).round();
+    final eaten = state.eatenCaloriesForDate(dateKey);
+    final loggedCount = state.loggedCountForDate(dateKey);
+
+    if (loggedCount == 0) {
+      return DailyWeightBalance(
+        eatenCalories: 0,
+        burnedSoFarCalories: burnedKcal,
+        fullDayBurnCalories: fullDayBurn,
+        netCalories: -activeCalories.round(),
+        estimatedWeightChangeGrams: -(activeCalories / 7.7),
+        extraStepsNeeded: 0,
+        loggedCount: 0,
+        tier: activeCalories >= 200
+            ? WeightVerdictTier.slightLoss
+            : WeightVerdictTier.neutral,
+        headline: isToday
+            ? 'Daily Check-in button se aaj ka meal log karo aur real-time weight balance dekho.'
+            : 'Is din koi meal check-in log nahi hua — neeche se add kar sakte ho.',
+      );
+    }
+
+    final net = eaten - burnedKcal;
+    final grams = net / 7.7;
+    final activeKcalPerStep =
+        HealthCalculator.calculateActiveCalories(1000, bio) / 1000.0;
+    final stepsPerKcal = activeKcalPerStep > 0 ? (1.0 / activeKcalPerStep) : 25.0;
+    final extraSteps = net > 80 ? (net * stepsPerKcal).round() : 0;
+    final isGainGoal = profile != null &&
+        profile.targetWeightKg > 0 &&
+        profile.targetWeightKg > profile.currentWeightKg + 0.4;
+
+    final WeightVerdictTier tier;
+    final String headline;
+
+    if (net <= -350) {
+      tier = WeightVerdictTier.loss;
+      headline = isGainGoal
+          ? 'Is din ~${(-grams).round()}g deficit raha — weight gain goal ke liye thoda aur nutrition add karo.'
+          : 'Solid deficit! ~${(-grams).round()}g fat loss track par — keep going.';
+    } else if (net <= -100) {
+      tier = WeightVerdictTier.slightLoss;
+      headline = isGainGoal
+          ? 'Halka deficit (~${(-grams).round()}g). Target weight ke liye balanced meal lo.'
+          : 'Halka deficit (~${(-grams).round()}g loss). Thoda aur chaloge toh aur tez hoga.';
+    } else if (net < 100) {
+      tier = WeightVerdictTier.neutral;
+      headline = isGainGoal
+          ? 'Weight neutral zone mein raha — healthy surplus ke liye ek nutritious snack add karo.'
+          : 'Weight neutral/steady zone mein raha — ~1,500 steps aur chalne se loss zone mein aa jaoge.';
+    } else if (net < 350) {
+      tier = WeightVerdictTier.slightGain;
+      headline = isGainGoal
+          ? 'Badhiya! +${grams.round()}g healthy surplus raha — weight gain goal ke track par.'
+          : 'Thoda surplus raha — balance karne ke liye ~$extraSteps steps aur chalo.';
+    } else {
+      tier = WeightVerdictTier.gain;
+      headline = isGainGoal
+          ? '+${grams.round()}g surplus raha — weight gain goal ke hisaab se strong intake.'
+          : 'Heavy intake raha — target par wapas aane ke liye ~$extraSteps steps aur chalo.';
+    }
+
+    return DailyWeightBalance(
+      eatenCalories: eaten,
+      burnedSoFarCalories: burnedKcal,
+      fullDayBurnCalories: fullDayBurn,
+      netCalories: net,
+      estimatedWeightChangeGrams: grams,
+      extraStepsNeeded: extraSteps,
+      loggedCount: loggedCount,
+      tier: tier,
+      headline: headline,
+    );
   }
 
   DailyWeightBalance evaluateTodayBalance({

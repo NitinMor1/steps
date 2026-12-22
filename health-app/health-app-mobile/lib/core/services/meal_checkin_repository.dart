@@ -63,17 +63,18 @@ class MealCheckinRepository {
     MealSlot slot,
     MealOption option, {
     String source = 'app',
+    String? dateKey,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     final history = await loadHistory();
-    final today = todayKey();
-    final updatedToday = Map<MealSlot, String>.from(history[today] ?? const {})
+    final targetDate = dateKey ?? todayKey();
+    final updatedDay = Map<MealSlot, String>.from(history[targetDate] ?? const {})
       ..[slot] = option.id;
-    history[today] = updatedToday;
+    history[targetDate] = updatedDay;
 
     final sortedKeys = history.keys.toList()..sort();
-    while (sortedKeys.length > 14) {
+    while (sortedKeys.length > 30) {
       history.remove(sortedKeys.removeAt(0));
     }
 
@@ -87,9 +88,9 @@ class MealCheckinRepository {
 
     // Queue for backend DB sync
     final pending = _decodePending(prefs.getString(kPendingSyncKey));
-    final key = '${today}_${slot.key}';
+    final key = '${targetDate}_${slot.key}';
     pending[key] = {
-      'date': today,
+      'date': targetDate,
       'slot': slot.key,
       'optionId': option.id,
       'optionTitle': option.title,
@@ -98,7 +99,7 @@ class MealCheckinRepository {
     };
     await prefs.setString(kPendingSyncKey, jsonEncode(pending));
 
-    await appendLog('[$source] Saved ${slot.shortLabel}=${option.title} (${option.approxCalories} kcal)');
+    await appendLog('[$source] Saved $targetDate ${slot.shortLabel}=${option.title} (${option.approxCalories} kcal)');
     return history;
   }
 
@@ -222,7 +223,7 @@ class MealCheckinRepository {
     try {
       final now = DateTime.now();
       final from = DateFormat('yyyy-MM-dd')
-          .format(now.subtract(const Duration(days: 13)));
+          .format(now.subtract(const Duration(days: 29)));
       final to = todayKey();
       final response = await dio.get(
         '/activity/meal-checkins',

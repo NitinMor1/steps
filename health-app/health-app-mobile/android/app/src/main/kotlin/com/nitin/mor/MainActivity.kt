@@ -146,6 +146,12 @@ class MainActivity : FlutterActivity() {
                             MealCheckinNotificationReceiver.cancelDailyReminders(this)
                             result.success(null)
                         }
+                        "cancelSlotNotification" -> {
+                            val slot = call.argument<String>("slot") ?: ""
+                            val dateKey = call.argument<String>("dateKey")
+                            MealCheckinNotificationReceiver.cancelSlotNotification(this, slot, dateKey)
+                            result.success(null)
+                        }
                         "triggerMealNotification" -> {
                             val slot = call.argument<String>("slot") ?: "breakfast"
                             val delaySeconds = call.argument<Int>("delaySeconds") ?: 0

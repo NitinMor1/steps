@@ -10,6 +10,7 @@ import '../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../features/social/presentation/screens/community_screen.dart';
 import '../features/gamification/presentation/screens/challenges_screen.dart';
 import '../features/activity/presentation/screens/activity_screen.dart';
+import '../features/activity/presentation/screens/day_detail_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../features/profile/presentation/screens/bmi_details_screen.dart';
@@ -60,6 +61,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/profile/bmi',
           builder: (_, __) => const BmiDetailsScreen()),
+      GoRoute(
+          path: '/activity/day/:date',
+          builder: (_, state) =>
+              DayDetailScreen(dateKey: state.pathParameters['date'] ?? '')),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [

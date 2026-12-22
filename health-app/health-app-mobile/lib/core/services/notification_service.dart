@@ -480,4 +480,20 @@ class NotificationService {
   Future<void> cancelLiveStatsNotification() async {
     await _notificationsPlugin.cancel(kLiveStatsNotificationId);
   }
+
+  /// Cancel a specific meal slot's notification when logged manually in-app
+  Future<void> cancelSlotMealNotification(
+    MealSlot slot, {
+    String? dateKey,
+  }) async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _mealNotifChannel.invokeMethod<void>('cancelSlotNotification', {
+          'slot': slot.key,
+          'dateKey': dateKey,
+        });
+      } catch (_) {}
+    }
+    await _notificationsPlugin.cancel(slot.notificationId);
+  }
 }
