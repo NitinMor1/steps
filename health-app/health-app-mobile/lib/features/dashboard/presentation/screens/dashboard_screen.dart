@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/models/health_profile.dart';
@@ -114,7 +115,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final screenWidth = MediaQuery.of(context).size.width;
     final bgTopOffset = -screenWidth * 0.25;
 
-    return Scaffold(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: GoogleFonts.plusJakartaSansTextTheme(
+          Theme.of(context).textTheme,
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: _bgCanvas,
       body: Stack(
         children: [
@@ -266,6 +273,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -305,9 +313,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Color(0xFF334155),
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
+                  letterSpacing: 0.7,
                 ),
               ),
             ),
@@ -316,7 +324,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               onTap: () => context.go('/challenges'),
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.92),
                   borderRadius: BorderRadius.circular(20),
@@ -335,14 +343,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     const Icon(
                       Icons.local_fire_department_rounded,
                       color: _amberAccent,
-                      size: 16,
+                      size: 14,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '${streak > 0 ? streak : 1} day streak',
                       style: const TextStyle(
                         color: _textPrimary,
-                        fontSize: 12.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -350,7 +358,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     const Icon(
                       Icons.chevron_right_rounded,
                       color: _mutedText,
-                      size: 16,
+                      size: 15,
                     ),
                   ],
                 ),
@@ -359,25 +367,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ],
         ),
         const SizedBox(height: 6),
-         Text(
+        Text(
           user != null && user.name.isNotEmpty
               ? 'Hello, ${user.name.split(' ').first}!'
               : 'Hello!',
-          style: TextStyle(
+          style: const TextStyle(
             color: _textPrimary,
-            fontSize: 32,
+            fontSize: 27,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.8,
+            letterSpacing: -0.7,
             height: 1.08,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         const Text(
           'Stay active, stay healthy! 💚',
           style: TextStyle(
             color: _textSecondary,
-            fontSize: 14,
+            fontSize: 12.5,
             fontWeight: FontWeight.w500,
+            letterSpacing: -0.1,
           ),
         ),
       ],
@@ -468,9 +477,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     _formatNumber(animSteps),
                                     style: const TextStyle(
                                       color: _textPrimary,
-                                      fontSize: 28,
+                                      fontSize: 24.5,
                                       fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.8,
+                                      letterSpacing: -0.7,
                                       height: 1.05,
                                       fontFeatures: [
                                         FontFeature.tabularFigures()
@@ -482,7 +491,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     '/ ${_formatNumber(goal)}',
                                     style: const TextStyle(
                                       color: _textSecondary,
-                                      fontSize: 12.5,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -490,7 +499,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     'Steps',
                                     style: TextStyle(
                                       color: _mutedText,
-                                      fontSize: 11.5,
+                                      fontSize: 10.5,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -530,7 +539,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     'Distance',
                                     style: TextStyle(
                                       color: _mutedText,
-                                      fontSize: 12,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -539,8 +548,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     '${distanceKm.toStringAsFixed(1)} km',
                                     style: const TextStyle(
                                       color: _textPrimary,
-                                      fontSize: 18,
+                                      fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
                                       fontFeatures: [
                                         FontFeature.tabularFigures()
                                       ],
@@ -570,7 +580,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     'Burned',
                                     style: TextStyle(
                                       color: _mutedText,
-                                      fontSize: 12,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -579,8 +589,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     '${activeCalories.round()} kcal',
                                     style: const TextStyle(
                                       color: _textPrimary,
-                                      fontSize: 18,
+                                      fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
                                       fontFeatures: [
                                         FontFeature.tabularFigures()
                                       ],
@@ -616,7 +627,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: _textPrimary,
-                                      fontSize: 11,
+                                      fontSize: 10.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -706,8 +717,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   'Weekly Momentum',
                   style: TextStyle(
                     color: _textPrimary,
-                    fontSize: 15.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const Spacer(),
@@ -715,7 +727,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   'Avg ${_formatNumber(avgSteps)} steps',
                   style: const TextStyle(
                     color: _emeraldDark,
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
@@ -985,7 +997,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     return _BouncyTapCard(
       onTap: () => context.push('/profile/bmi'),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
         decoration: BoxDecoration(
           color: _cardSurface,
           borderRadius: BorderRadius.circular(24),
@@ -1001,16 +1013,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         child: Row(
           children: [
             Container(
-              width: 72,
-              height: 72,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFF3F6F9),
-                border: Border.all(color: const Color(0xFFE9EFF5)),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFF6FAF4), Color(0xFFEAF3EC)],
+                ),
+                border: Border.all(color: const Color(0xFFDDEBE0)),
               ),
               child: Center(
                 child: CustomPaint(
-                  size: const Size(54, 42),
+                  size: const Size(48, 38),
                   painter: _MeasuringTapePainter(),
                 ),
               ),
@@ -1023,38 +1039,66 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   const Text(
                     'Your Weight Goal',
                     style: TextStyle(
-                      color: _textPrimary,
-                      fontSize: 13.5,
+                      color: _textSecondary,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        '${profile.currentWeightKg.toStringAsFixed(profile.currentWeightKg % 1 == 0 ? 0 : 1)} kg',
+                        profile.currentWeightKg.toStringAsFixed(
+                            profile.currentWeightKg % 1 == 0 ? 0 : 1),
                         style: const TextStyle(
                           color: _textPrimary,
-                          fontSize: 18,
+                          fontSize: 17,
                           fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Icon(
+                      const Text(
+                        ' kg',
+                        style: TextStyle(
+                          color: _mutedText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 7),
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE8F6EC),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
                           Icons.arrow_forward_rounded,
-                          color: _textPrimary,
-                          size: 16,
+                          color: _emeraldDark,
+                          size: 12,
                         ),
                       ),
                       Text(
-                        '${goalWeightKg.toStringAsFixed(goalWeightKg % 1 == 0 ? 0 : 1)} kg',
+                        goalWeightKg.toStringAsFixed(
+                            goalWeightKg % 1 == 0 ? 0 : 1),
                         style: const TextStyle(
-                          color: _textPrimary,
-                          fontSize: 18,
+                          color: _emeraldDark,
+                          fontSize: 17,
                           fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
                           fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const Text(
+                        ' kg',
+                        style: TextStyle(
+                          color: _emeraldDark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -1065,7 +1109,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       const Icon(
                         Icons.access_time_rounded,
                         color: _mutedText,
-                        size: 14,
+                        size: 13,
                       ),
                       const SizedBox(width: 5),
                       Expanded(
@@ -1076,8 +1120,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: _textSecondary,
-                            fontSize: 12,
+                            color: _mutedText,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1089,10 +1133,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(
-                color: const Color(0xFFE5F6EB),
+                color: const Color(0xFFE7F6EC),
                 borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFCBEEDB)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1100,9 +1145,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   const Text(
                     'BMI',
                     style: TextStyle(
-                      color: _textPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      color: _textSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.7,
                     ),
                   ),
                   const SizedBox(height: 1),
@@ -1110,9 +1156,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     bmiValue.toStringAsFixed(1),
                     style: const TextStyle(
                       color: _textPrimary,
-                      fontSize: 19,
+                      fontSize: 17.5,
                       fontWeight: FontWeight.w800,
                       height: 1.15,
+                      letterSpacing: -0.3,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -1121,7 +1168,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     categoryLabel,
                     style: TextStyle(
                       color: categoryColor,
-                      fontSize: 11.5,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1131,7 +1178,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             const SizedBox(width: 4),
             const Icon(
               Icons.chevron_right_rounded,
-              color: _textSecondary,
+              color: _mutedText,
               size: 18,
             ),
           ],

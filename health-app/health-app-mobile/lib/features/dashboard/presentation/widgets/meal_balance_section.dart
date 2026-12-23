@@ -117,9 +117,9 @@ class _AajKaBalanceCard extends StatelessWidget {
                 'AAJ KA BALANCE',
                 style: TextStyle(
                   color: _homeTextPrimary,
-                  fontSize: 13.5,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
+                  letterSpacing: 0.6,
                 ),
               ),
               const Spacer(),
@@ -145,7 +145,7 @@ class _AajKaBalanceCard extends StatelessWidget {
                           : balance.tier.label,
                       style: const TextStyle(
                         color: Color(0xFF065F46),
-                        fontSize: 11.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -226,17 +226,17 @@ class _AajKaBalanceCard extends StatelessWidget {
               Text('Loss',
                   style: TextStyle(
                       color: _homeTextSecondary,
-                      fontSize: 11.5,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w500)),
               Text('Neutral',
                   style: TextStyle(
                       color: _homeTextSecondary,
-                      fontSize: 11.5,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w500)),
               Text('Gain',
                   style: TextStyle(
                       color: _homeTextSecondary,
-                      fontSize: 11.5,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w500)),
             ],
           ),
@@ -257,19 +257,20 @@ class _AajKaBalanceCard extends StatelessWidget {
                           'Eaten',
                           style: TextStyle(
                             color: _homeTextSecondary,
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 5),
                     Text(
                       '${_formatKcal(balance.eatenCalories)} kcal',
                       style: const TextStyle(
                         color: _homeTextPrimary,
-                        fontSize: 16.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -295,19 +296,20 @@ class _AajKaBalanceCard extends StatelessWidget {
                           'Burn',
                           style: TextStyle(
                             color: _homeTextSecondary,
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 5),
                     Text(
                       '${_formatKcal(balance.fullDayBurnCalories)} kcal',
                       style: const TextStyle(
                         color: _homeTextPrimary,
-                        fontSize: 16.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -328,7 +330,7 @@ class _AajKaBalanceCard extends StatelessWidget {
                       'Balance',
                       style: TextStyle(
                         color: _homeTextPrimary,
-                        fontSize: 11.5,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -339,8 +341,9 @@ class _AajKaBalanceCard extends StatelessWidget {
                         color: net <= 0
                             ? const Color(0xFFEA580C)
                             : _homeCoralAccent,
-                        fontSize: 16,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -376,7 +379,7 @@ class _AajKaBalanceCard extends StatelessWidget {
                               '7-Day Avg Net',
                               style: TextStyle(
                                 color: _homeTextSecondary,
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -385,7 +388,7 @@ class _AajKaBalanceCard extends StatelessWidget {
                               '${weeklyAvgNet >= 0 ? '+' : ''}$weeklyAvgNet kcal/day',
                               style: const TextStyle(
                                 color: _homeTextPrimary,
-                                fontSize: 12.5,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
@@ -418,7 +421,7 @@ class _AajKaBalanceCard extends StatelessWidget {
                               '+${_formatKcal(stepsToBalance > 0 ? stepsToBalance : 2500)} steps',
                               style: const TextStyle(
                                 color: _homeTextPrimary,
-                                fontSize: 12.5,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
@@ -428,7 +431,7 @@ class _AajKaBalanceCard extends StatelessWidget {
                               'to balance',
                               style: TextStyle(
                                 color: _homeTextSecondary,
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -545,7 +548,7 @@ class MealCheckinCard extends ConsumerWidget {
                   'Meal Check-in',
                   style: TextStyle(
                     color: _homeTextPrimary,
-                    fontSize: 16,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
                   ),
@@ -559,7 +562,7 @@ class MealCheckinCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: _homeTextSecondary,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -575,7 +578,7 @@ class MealCheckinCard extends ConsumerWidget {
                     },
                     child: const Padding(
                       padding:
-                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          EdgeInsets.symmetric(horizontal: 15, vertical: 7),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -583,7 +586,7 @@ class MealCheckinCard extends ConsumerWidget {
                             'Log Meal',
                             style: TextStyle(
                               color: Color(0xFF0F291E),
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
