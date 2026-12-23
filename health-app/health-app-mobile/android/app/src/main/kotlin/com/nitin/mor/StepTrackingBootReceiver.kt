@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 class StepTrackingBootReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_RESTART_STEP_SERVICE = "com.nitin.mor.action.RESTART_STEP_SERVICE"
+        const val ACTION_WATCHDOG_STEP_SERVICE = "com.nitin.mor.action.WATCHDOG_STEP_SERVICE"
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -19,7 +20,8 @@ class StepTrackingBootReceiver : BroadcastReceiver() {
             action != Intent.ACTION_MY_PACKAGE_REPLACED &&
             action != "android.intent.action.QUICKBOOT_POWERON" &&
             action != "com.htc.intent.action.QUICKBOOT_POWERON" &&
-            action != ACTION_RESTART_STEP_SERVICE
+            action != ACTION_RESTART_STEP_SERVICE &&
+            action != ACTION_WATCHDOG_STEP_SERVICE
         ) return
 
         val prefs = context.getSharedPreferences("step_counter_service", Context.MODE_PRIVATE)
@@ -42,6 +44,26 @@ class StepTrackingBootReceiver : BroadcastReceiver() {
         }
 
         try {
+            if ((action == ACTION_WATCHDOG_STEP_SERVICE || action == ACTION_RESTART_STEP_SERVICE) &&
+                StepCounterForegroundService.isServiceRunning
+            ) {
+                val flushIntent = Intent(context, StepCounterForegroundService::class.java)
+                    .setAction(StepCounterForegroundService.ACTION_WATCHDOG_FLUSH)
+                try {
+                    context.startService(flushIntent)
+                } catch (_: Exception) {
+                    ContextCompat.startForegroundService(context, flushIntent)
+                }
+                return
+            }
+
+            if (!isDeviceBoot && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
+                StepCounterForegroundService.appendLog(
+                    context,
+                    "WATCHDOG_RESTART",
+                    "Restarting StepCounterForegroundService from $action",
+                )
+            }
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, StepCounterForegroundService::class.java)
@@ -51,6 +73,13 @@ class StepTrackingBootReceiver : BroadcastReceiver() {
             )
         } catch (e: Exception) {
             android.util.Log.w("StepTrackingBootReceiver", "Could not start step service from receiver", e)
+            StepCounterForegroundService.appendLog(
+                context,
+                "WATCHDOG_ERR",
+                "Failed to restart service from $action: ${e.javaClass.simpleName}",
+            )
+            // Keep watchdog armed so the next cycle can retry if OS blocked this window.
+            StepCounterForegroundService.scheduleWatchdogAlarm(context)
         }
     }
 }

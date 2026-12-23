@@ -16,12 +16,13 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
+import android.hardware.SensorEventListener2
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -38,7 +39,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-class StepCounterForegroundService : Service(), SensorEventListener {
+class StepCounterForegroundService : Service(), SensorEventListener2 {
     companion object {
         const val ACTION_START = "com.nitin.mor.action.START_STEP_TRACKING"
         const val ACTION_UPDATE_CREDENTIALS = "com.nitin.mor.action.UPDATE_STEP_CREDENTIALS"
@@ -47,7 +48,68 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         const val ACTION_SYNC_NOW = "com.nitin.mor.action.SYNC_STEP_NOW"
         const val ACTION_RESET_ACCOUNT = "com.nitin.mor.action.RESET_STEP_ACCOUNT"
         const val ACTION_SET_TODAY_STEPS = "com.nitin.mor.action.SET_TODAY_STEPS"
+        const val ACTION_WATCHDOG_FLUSH = "com.nitin.mor.action.WATCHDOG_FLUSH"
         const val ACTION_STEP_UPDATE = "com.nitin.mor.action.STEP_UPDATE"
+
+        private const val WATCHDOG_INTERVAL_MS = 2 * 60 * 1000L
+        private const val WATCHDOG_REQUEST_CODE = 9002
+
+        @Volatile
+        var isServiceRunning: Boolean = false
+            private set
+
+        fun scheduleWatchdogAlarm(context: Context, delayMs: Long = WATCHDOG_INTERVAL_MS) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("tracking_enabled", false)) return
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val watchdogIntent = Intent(context, StepTrackingBootReceiver::class.java).apply {
+                action = StepTrackingBootReceiver.ACTION_WATCHDOG_STEP_SERVICE
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                WATCHDOG_REQUEST_CODE,
+                watchdogIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val triggerAt = SystemClock.elapsedRealtime() + delayMs
+            scheduleExactOrInexactAlarm(alarmManager, triggerAt, pendingIntent)
+        }
+
+        private fun scheduleExactOrInexactAlarm(
+            alarmManager: AlarmManager,
+            triggerAtElapsedMs: Long,
+            pendingIntent: PendingIntent,
+        ) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (alarmManager.canScheduleExactAlarms()) {
+                        alarmManager.setExactAndAllowWhileIdle(
+                            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                            triggerAtElapsedMs,
+                            pendingIntent,
+                        )
+                    } else {
+                        alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                            triggerAtElapsedMs,
+                            pendingIntent,
+                        )
+                    }
+                } else {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAtElapsedMs,
+                        pendingIntent,
+                    )
+                }
+            } catch (_: SecurityException) {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAtElapsedMs,
+                    pendingIntent,
+                )
+            }
+        }
 
         private const val CHANNEL_ID = "live_step_tracking_channel"
         private const val NOTIFICATION_ID = 888
@@ -253,9 +315,11 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     private var burstMaxAccelMag = 0.0
     private var burstAccelSamples = 0
     private var stepsSinceLastGaitCheck = 0
+    private var flushWakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
+        isServiceRunning = true
         createNotificationChannel()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sensorThread = HandlerThread("health-app-step-sensor").also { it.start() }
@@ -267,9 +331,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         if (screenReceiver != null) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (isRegistered) {
-                    sensorManager?.flush(this@StepCounterForegroundService)
-                }
+                ensureSensorRegisteredAndFlush()
                 updateNotification()
                 broadcastSnapshot()
             }
@@ -288,6 +350,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        isServiceRunning = true
         ensureCurrentDay(prefs)
         startForegroundCompat(buildNotification())
 
@@ -371,17 +434,22 @@ class StepCounterForegroundService : Service(), SensorEventListener {
                 syncExecutor.execute { syncAllPendingAndToday() }
             }
             ACTION_SET_GOAL -> {
-                prefs.edit().putInt("step_goal", intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1)).apply()
+                val goal = intent.getIntExtra("stepGoal", 10000).coerceAtLeast(1)
+                prefs.edit().putInt("step_goal", goal).apply()
                 updateNotification()
                 broadcastSnapshot()
                 appendLog(
                     this,
-                    "SERVICE_START",
-                    "action=ACTION_START todaySteps=${prefs.getInt("today_steps", 0)} lastRaw=${prefs.getLong("last_raw_steps", -1L)} date=${prefs.getString("date", "")}",
+                    "GOAL_SET",
+                    "stepGoal=$goal todaySteps=${prefs.getInt("today_steps", 0)}",
                 )
-                if (isRegistered) {
-                    sensorManager?.flush(this)
-                }
+                ensureSensorRegisteredAndFlush()
+            }
+            ACTION_WATCHDOG_FLUSH -> {
+                acquireShortFlushWakeLock()
+                ensureSensorRegisteredAndFlush()
+                updateNotification()
+                broadcastSnapshot()
             }
             ACTION_SYNC_NOW -> {
                 syncExecutor.execute {
@@ -424,7 +492,51 @@ class StepCounterForegroundService : Service(), SensorEventListener {
 
         registerStepSensor()
         scheduleBackendSync()
+        if (prefs.getBoolean("tracking_enabled", false)) {
+            scheduleWatchdogAlarm(this)
+        }
         return START_STICKY
+    }
+
+    private fun acquireShortFlushWakeLock() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            val wl = flushWakeLock ?: pm.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "health_app:StepFlushWakeLock",
+            ).apply {
+                setReferenceCounted(false)
+                flushWakeLock = this
+            }
+            wl.acquire(3000L)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseFlushWakeLock() {
+        try {
+            if (flushWakeLock?.isHeld == true) {
+                flushWakeLock?.release()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun ensureSensorRegisteredAndFlush() {
+        if (!isRegistered) {
+            registerStepSensor()
+            return
+        }
+        val flushed = sensorManager?.flush(this) == true
+        if (!flushed) {
+            appendLog(this, "SENSOR_RECOVER", "Sensor flush returned false; re-registering listener")
+            try {
+                sensorManager?.unregisterListener(this)
+            } catch (_: Exception) {
+            }
+            isRegistered = false
+            registerStepSensor()
+        }
     }
 
     private fun startForegroundCompat(notification: Notification) {
@@ -655,6 +767,12 @@ class StepCounterForegroundService : Service(), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    override fun onFlushCompleted(sensor: Sensor?) {
+        releaseFlushWakeLock()
+        updateNotification()
+        broadcastSnapshot()
+    }
+
     private fun scheduleBackendSync() {
         if (syncTaskStarted) return
         syncTaskStarted = true
@@ -859,7 +977,7 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         sendBroadcast(Intent(ACTION_STEP_UPDATE).setPackage(packageName))
     }
 
-    private fun scheduleServiceRestart() {
+    private fun scheduleServiceRestart(delayMs: Long = 2000L) {
         if (!prefs.getBoolean("tracking_enabled", false)) return
         val restartIntent = Intent(this, StepTrackingBootReceiver::class.java).apply {
             action = StepTrackingBootReceiver.ACTION_RESTART_STEP_SERVICE
@@ -868,23 +986,26 @@ class StepCounterForegroundService : Service(), SensorEventListener {
             this,
             9001,
             restartIntent,
-            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-        alarmManager?.setAndAllowWhileIdle(
-            AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            SystemClock.elapsedRealtime() + 2000L,
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        scheduleExactOrInexactAlarm(
+            alarmManager,
+            SystemClock.elapsedRealtime() + delayMs,
             pendingIntent,
         )
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Keep tracking when the user swipes the app away from the recent-apps screen.
-        scheduleServiceRestart()
+        scheduleServiceRestart(1500L)
+        scheduleWatchdogAlarm(this)
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        isServiceRunning = false
+        releaseFlushWakeLock()
         stopBurstAccelMonitor()
         screenReceiver?.let {
             try { unregisterReceiver(it) } catch (_: IllegalArgumentException) { }
@@ -894,6 +1015,10 @@ class StepCounterForegroundService : Service(), SensorEventListener {
         isRegistered = false
         sensorThread?.quitSafely()
         syncExecutor.shutdownNow()
+        if (prefs.getBoolean("tracking_enabled", false)) {
+            scheduleServiceRestart(2000L)
+            scheduleWatchdogAlarm(this)
+        }
         super.onDestroy()
     }
 
