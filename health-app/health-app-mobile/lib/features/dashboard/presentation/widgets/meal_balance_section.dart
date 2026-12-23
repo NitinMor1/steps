@@ -79,11 +79,11 @@ class _AajKaBalanceCard extends StatelessWidget {
     final accent = _verdictColor(balance.tier);
     final net = balance.netCalories;
     final indicatorPos = switch (balance.tier) {
-      WeightVerdictTier.loss => 0.16,
-      WeightVerdictTier.slightLoss => 0.36,
-      WeightVerdictTier.neutral => 0.61,
-      WeightVerdictTier.slightGain => 0.76,
-      WeightVerdictTier.gain => 0.90,
+      WeightVerdictTier.loss => 0.14,
+      WeightVerdictTier.slightLoss => 0.32,
+      WeightVerdictTier.neutral => 0.50,
+      WeightVerdictTier.slightGain => 0.72,
+      WeightVerdictTier.gain => 0.88,
     };
     final weeklyAvgNet = balance.weeklyAvgNetCalories ?? net;
     final stepsToBalance = balance.extraStepsNeeded;
@@ -155,60 +155,128 @@ class _AajKaBalanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          // Animated continuous gradient spectrum bar with white thumb indicator
+          // Realistic 3D continuous gradient spectrum bar (Loss -> Neutral -> Gain)
           LayoutBuilder(
             builder: (context, constraints) {
               final w = constraints.maxWidth;
               return TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0.1, end: indicatorPos),
-                duration: const Duration(milliseconds: 900),
+                duration: const Duration(milliseconds: 950),
                 curve: Curves.easeOutCubic,
                 builder: (context, animPos, _) {
-                  final fillW = (w * (animPos + 0.16)).clamp(24.0, w);
-                  final thumbLeft = (w * animPos - 3.5).clamp(0.0, w - 7);
+                  const thumbW = 9.0;
+                  final thumbLeft =
+                      (w * animPos - thumbW / 2).clamp(0.0, w - thumbW);
                   return SizedBox(
-                    height: 22,
+                    height: 24,
                     child: Stack(
                       alignment: Alignment.centerLeft,
                       children: [
+                        // Full-width spectrum gradient (Loss -> Neutral -> Gain)
                         Container(
                           height: 12,
                           width: w,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8EDF2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                        Container(
-                          height: 12,
-                          width: fillW,
-                          decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(6),
                             gradient: const LinearGradient(
                               colors: [
-                                Color(0xFFF97316),
-                                Color(0xFFFACC15),
-                                Color(0xFF84CC16),
-                                Color(0xFF10B981),
+                                Color(0xFFF97316), // Loss (Orange)
+                                Color(0xFFFACC15), // Slight Loss (Yellow)
+                                Color(0xFF10B981), // Neutral / Healthy (Emerald)
+                                Color(0xFFF59E0B), // Slight Gain (Amber)
+                                Color(0xFFEF4444), // Gain (Coral Red)
+                              ],
+                              stops: [0.0, 0.25, 0.50, 0.76, 1.0],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: accent.withOpacity(0.20),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Stack(
+                              children: [
+                                // Top specular highlight
+                                Positioned(
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  height: 5,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.white.withOpacity(0.36),
+                                          Colors.white.withOpacity(0.0),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // Subtle calibrated zone ticks
+                                for (final t in const [0.25, 0.50, 0.75])
+                                  Positioned(
+                                    left: w * t,
+                                    top: 2,
+                                    bottom: 2,
+                                    child: Container(
+                                      width: 1,
+                                      color: Colors.white.withOpacity(0.30),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
                         ),
+                        // Tactile 3D white ceramic thumb indicator
                         Positioned(
                           left: thumbLeft,
                           child: Container(
-                            width: 7,
-                            height: 20,
+                            width: thumbW,
+                            height: 22,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(3.5),
+                              borderRadius: BorderRadius.circular(4.5),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color(0xFFFFFFFF),
+                                  Color(0xFFF1F5F9),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: const Color(0xFFCBD5E1).withOpacity(0.7),
+                                width: 0.7,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.18),
-                                  blurRadius: 4,
+                                  color: Colors.black.withOpacity(0.20),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.08),
+                                  blurRadius: 2,
                                   offset: const Offset(0, 1),
                                 ),
                               ],
+                            ),
+                            child: Center(
+                              child: Container(
+                                width: 2.2,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color:
+                                      const Color(0xFF94A3B8).withOpacity(0.35),
+                                  borderRadius: BorderRadius.circular(1.5),
+                                ),
+                              ),
                             ),
                           ),
                         ),
