@@ -21,17 +21,19 @@ import '../../../../core/services/step_tracker_service.dart';
 import '../../../../core/widgets/tracking_logs_sheet.dart';
 import '../widgets/meal_balance_section.dart';
 
-// ── Design Tokens (Deep Forest Charcoal & Mint Emerald) ─────────────────────
-const _bgCanvas = Color(0xFF0C120E);
-const _cardSurface = Color(0xFF141E18);
-const _cardElevated = Color(0xFF1B2820);
-const _violetPrimary = Color(0xFF2CE59B);
-const _violetGlow = Color(0xFF2CE59B);
-const _violetSoft = Color(0xFFA7B5AC);
-const _cyanAccent = Color(0xFF7DD3FC);
-const _emeraldAccent = Color(0xFF2CE59B);
-const _amberAccent = Color(0xFFF5A623);
-const _mutedText = Color(0xFF7D8C83);
+// ── Design Tokens (Light Frosted Airy & Emerald-Teal) ──────────────────────
+const _bgCanvas = Color(0xFFEDF2F7);
+const _cardSurface = Color(0xFFFFFFFF);
+const _cardElevated = Color(0xFFF4F7FA);
+const _cardBorder = Color(0xFFE6ECF2);
+const _textPrimary = Color(0xFF142033);
+const _textSecondary = Color(0xFF475569);
+const _tealAccent = Color(0xFF0D9488);
+const _cyanAccent = Color(0xFF0D9488);
+const _emeraldAccent = Color(0xFF10B981);
+const _emeraldDark = Color(0xFF059669);
+const _amberAccent = Color(0xFFF97316);
+const _mutedText = Color(0xFF64748B);
 
 String _formatNumber(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -110,19 +112,65 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final gamification = ref.watch(gamificationStatsProvider).valueOrNull;
     final goal = stepState.stepGoal > 0 ? stepState.stepGoal : 10000;
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bgTopOffset = -screenWidth * 0.25;
+
     return Scaffold(
       backgroundColor: _bgCanvas,
       body: Stack(
         children: [
-          // Ambient breathing aurora background
-          _AmbientAuroraBackground(pulseAnimation: _pulseAnimation),
+          // Exact scenic sunrise & frosted wave homepage background
+          // Shifted upward so the sunrise & sitting person align right beside "Home"
+          // and just above the Hero Step Card, matching the screenshot.
+          Positioned(
+            top: bgTopOffset,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Image.asset(
+                'assets/images/home_bg.jpg',
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.topCenter,
+              ),
+            ),
+          ),
+
+          // Subtle animated sunrise warmth pulse
+          Positioned(
+            top: 24,
+            right: -10,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _pulseAnimation,
+                builder: (context, _) {
+                  return Transform.scale(
+                    scale: _pulseAnimation.value,
+                    child: Container(
+                      width: 180,
+                      height: 180,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            const Color(0xFFFDE68A).withOpacity(0.16),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
 
           // Main scrollable content
           SafeArea(
             bottom: false,
             child: RefreshIndicator(
-              color: _violetGlow,
-              backgroundColor: _cardElevated,
+              color: _emeraldDark,
+              backgroundColor: _cardSurface,
               onRefresh: () async {
                 HapticFeedback.mediumImpact();
                 ref.invalidate(activityHistoryProvider(7));
@@ -133,7 +181,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics(),
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 132),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 118),
                 children: [
                   _StaggeredEntrance(
                     controller: _entranceController,
@@ -148,7 +196,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
                   if (stepState.error != null) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
                     _StaggeredEntrance(
                       controller: _entranceController,
                       start: 0.08,
@@ -156,7 +204,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       child: _buildStepTrackingNotice(stepState.error!),
                     ),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   _StaggeredEntrance(
                     controller: _entranceController,
                     start: 0.12,
@@ -171,7 +219,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       isLive: stepState.isTracking,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   _StaggeredEntrance(
                     controller: _entranceController,
                     start: 0.20,
@@ -182,7 +230,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       activeCalories: stepState.activeCalories,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   _StaggeredEntrance(
                     controller: _entranceController,
                     start: 0.32,
@@ -194,7 +242,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       goal,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   _StaggeredEntrance(
                     controller: _entranceController,
                     start: 0.44,
@@ -206,6 +254,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       goal,
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  _StaggeredEntrance(
+                    controller: _entranceController,
+                    start: 0.52,
+                    end: 1.0,
+                    child: const MealCheckinCard(),
+                  ),
                 ],
               ),
             ),
@@ -215,7 +270,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  // ── 1. Top Header (Mockup Match) ───────────────────────────────────────────
+  // ── 1. Top Header (Screenshot Match) ───────────────────────────────────────
   Widget _buildHomeHeader(
     BuildContext context,
     dynamic user, {
@@ -228,90 +283,142 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
       'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
     ];
-    final dateHeader = 'AAJ · ${now.day} ${months[now.month - 1]}';
+    const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final dateHeader =
+        'AAJ • ${now.day} ${months[now.month - 1]}, ${weekdays[(now.weekday - 1) % 7]}';
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.calendar_today_rounded,
+              color: Color(0xFF2C5E6B),
+              size: 14,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
                 dateHeader,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: _mutedText,
+                  color: Color(0xFF334155),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+                  letterSpacing: 0.6,
                 ),
               ),
-              const SizedBox(height: 2),
-              const Text(
-                'Home',
-                style: TextStyle(
-                  color: Color(0xFFF3F6F4),
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
+            ),
+            _BouncyTapCard(
+              onTap: () => showTrackingLogsSheet(context, ref),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.92),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withOpacity(0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.article_outlined,
+                        color: _textPrimary, size: 15),
+                    SizedBox(width: 5),
+                    Text(
+                      'Logs',
+                      style: TextStyle(
+                        color: _textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
+            const SizedBox(width: 8),
+            _BouncyTapCard(
+              onTap: () => context.go('/challenges'),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.92),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withOpacity(0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department_rounded,
+                      color: _amberAccent,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${streak > 0 ? streak : 1} din streak',
+                      style: const TextStyle(
+                        color: _textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: _mutedText,
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Home',
+          style: TextStyle(
+            color: _textPrimary,
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.8,
+            height: 1.08,
           ),
         ),
-        _BouncyTapCard(
-          onTap: () => showTrackingLogsSheet(context, ref),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: _cardSurface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white.withOpacity(0.1)),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.terminal_rounded, color: _emeraldAccent, size: 14),
-                SizedBox(width: 5),
-                Text(
-                  'Logs',
-                  style: TextStyle(
-                    color: _emeraldAccent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _BouncyTapCard(
-          onTap: () => context.go('/challenges'),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-            decoration: BoxDecoration(
-              color: const Color(0xFF262014),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: _amberAccent.withOpacity(0.25),
-              ),
-            ),
-            child: Text(
-              '${streak > 0 ? streak : 1} din streak',
-              style: const TextStyle(
-                color: _amberAccent,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+        const SizedBox(height: 4),
+        const Text(
+          'Stay active, stay healthy! 💚',
+          style: TextStyle(
+            color: _textSecondary,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
     );
   }
 
-  // ── 2. Hero Step Card (Mockup Match) ───────────────────────────────────────
+  // ── 2. Hero Step Card (Screenshot Match) ───────────────────────────────────
   Widget _buildHeroStepCard(
     BuildContext context, {
     required int steps,
@@ -328,166 +435,249 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     return _BouncyTapCard(
       onTap: () => _showEditGoalBottomSheet(context, goal),
       child: Container(
-        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: _cardSurface,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFF233329)),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 146,
-                  height: 146,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 140,
-                        height: 140,
-                        child: CircularProgressIndicator(
-                          value: targetRatio,
-                          strokeWidth: 11,
-                          strokeCap: StrokeCap.round,
-                          backgroundColor: const Color(0xFF233329),
-                          valueColor: const AlwaysStoppedAnimation(_emeraldAccent),
-                        ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _formatNumber(steps),
-                            style: const TextStyle(
-                              color: Color(0xFFF3F6F4),
-                              fontSize: 27,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.8,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '/ ${_formatNumber(goal)} steps',
-                            style: const TextStyle(
-                              color: _mutedText,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 22),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'DISTANCE',
-                        style: TextStyle(
-                          color: _mutedText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            distanceKm.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: Color(0xFFF3F6F4),
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          const Text(
-                            'km',
-                            style: TextStyle(
-                              color: _mutedText,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'BURNED',
-                        style: TextStyle(
-                          color: _mutedText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            activeCalories.round().toString(),
-                            style: const TextStyle(
-                              color: _amberAccent,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          const Text(
-                            'kcal',
-                            style: TextStyle(
-                              color: _mutedText,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF183527),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                goalReached
-                    ? 'Daily step target achieved! Awesome work'
-                    : '${_formatNumber(remaining)} steps left for today\'s target',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: _emeraldAccent,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+          border: Border.all(color: Colors.white.withOpacity(0.95)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withOpacity(0.06),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _HeroCardWavePainter(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 146,
+                      height: 146,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: targetRatio),
+                        duration: const Duration(milliseconds: 1100),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, animRatio, _) {
+                          final animSteps = (steps *
+                                  (targetRatio > 0
+                                      ? (animRatio / targetRatio)
+                                      : 1.0))
+                              .round()
+                              .clamp(0, steps);
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              SizedBox(
+                                width: 140,
+                                height: 140,
+                                child: CustomPaint(
+                                  painter: _GradientRingPainter(
+                                    progress: animRatio,
+                                    trackColor: const Color(0xFFE6EBF0),
+                                    startColor: const Color(0xFF0D9488),
+                                    endColor: const Color(0xFF10D48E),
+                                    strokeWidth: 10.5,
+                                  ),
+                                ),
+                              ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CustomPaint(
+                                    size: const Size(24, 18),
+                                    painter: _SneakerIconPainter(),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    _formatNumber(animSteps),
+                                    style: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.8,
+                                      height: 1.05,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '/ ${_formatNumber(goal)}',
+                                    style: const TextStyle(
+                                      color: _textSecondary,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Steps',
+                                    style: TextStyle(
+                                      color: _mutedText,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 118,
+                      margin: const EdgeInsets.symmetric(horizontal: 14),
+                      color: _cardBorder,
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Icon(
+                                  Icons.location_on_rounded,
+                                  color: _tealAccent,
+                                  size: 16,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Distance',
+                                    style: TextStyle(
+                                      color: _mutedText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    '${distanceKm.toStringAsFixed(1)} km',
+                                    style: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Icon(
+                                  Icons.local_fire_department_rounded,
+                                  color: _amberAccent,
+                                  size: 16,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Burned',
+                                    style: TextStyle(
+                                      color: _mutedText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    '${activeCalories.round()} kcal',
+                                    style: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE6F7EE),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Color(0xFF0F766E),
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    goalReached
+                                        ? 'Daily target achieved!'
+                                        : '${_formatNumber(remaining)} steps left for today!',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: _textSecondary,
+                                  size: 15,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ── 4. Interactive Weekly Momentum Card ────────────────────────────────────
+  // ── 4. Interactive Weekly Momentum Card (Screenshot Match) ─────────────────
   Widget _buildWeeklyOverviewCard(
     BuildContext context,
     AsyncValue<List<DailyActivityEntry>> weeklyAsync,
@@ -517,20 +707,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final safeSelected = _selectedDayIndex.clamp(0, days.length - 1);
     final goalLineRatio = maxSteps > 0 ? (goal / maxSteps).clamp(0.1, 1.0) : 0.7;
 
-    const weekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     return _BouncyTapCard(
       onTap: () => context.go('/activity'),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
         decoration: BoxDecoration(
           color: _cardSurface,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withOpacity(0.07)),
+          border: Border.all(color: Colors.white.withOpacity(0.95)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.28),
-              blurRadius: 18,
+              color: const Color(0xFF0F172A).withOpacity(0.06),
+              blurRadius: 22,
               offset: const Offset(0, 8),
             ),
           ],
@@ -540,41 +730,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           children: [
             Row(
               children: [
+                const Icon(
+                  Icons.bar_chart_rounded,
+                  color: _tealAccent,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
                 const Text(
-                  'WEEKLY MOMENTUM',
+                  'Weekly Momentum',
                   style: TextStyle(
-                    color: _mutedText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
+                    color: _textPrimary,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Spacer(),
                 Text(
                   'Avg ${_formatNumber(avgSteps)} steps',
                   style: const TextStyle(
-                    color: _mutedText,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    color: _emeraldDark,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: _textSecondary,
+                  size: 18,
+                ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
             // Animated Bar Chart with Dashed Goal Line
             SizedBox(
               height: 112,
               child: Stack(
                 children: [
-                  // Dashed Goal Line
                   Positioned.fill(
-                    bottom: 24, // leave room for weekday labels
+                    bottom: 24,
                     child: CustomPaint(
                       painter: _DashedGoalLinePainter(
                         ratioFromBottom: goalLineRatio,
-                        color: _violetSoft.withOpacity(0.28),
+                        color: const Color(0xFFCBD5E1),
                       ),
                     ),
                   ),
@@ -586,11 +786,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       final isSelected = i == safeSelected;
                       final dt = DateTime.tryParse(entry.date);
                       final label = dt != null
-                          ? weekdayLetters[(dt.weekday - 1) % 7]
-                          : weekdayLetters[i];
+                          ? weekdayLabels[(dt.weekday - 1) % 7]
+                          : weekdayLabels[i];
                       final targetBarRatio = maxSteps > 0
-                          ? (entry.steps / maxSteps).clamp(0.08, 1.0)
-                          : 0.08;
+                          ? (entry.steps / maxSteps).clamp(0.14, 1.0)
+                          : 0.14;
 
                       return Expanded(
                         child: GestureDetector(
@@ -607,9 +807,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                   alignment: Alignment.bottomCenter,
                                   child: TweenAnimationBuilder<double>(
                                     tween: Tween<double>(
-                                      begin: 0.06,
+                                      begin: 0.08,
                                       end: entry.steps == 0
-                                          ? 0.10
+                                          ? 0.14
                                           : targetBarRatio,
                                     ),
                                     duration:
@@ -621,13 +821,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                         child: AnimatedContainer(
                                           duration:
                                               const Duration(milliseconds: 220),
-                                          width: isToday || isSelected ? 24 : 20,
+                                          width: isToday || isSelected ? 26 : 24,
                                           decoration: BoxDecoration(
                                             borderRadius:
-                                                BorderRadius.circular(8),
-                                            color: isToday || isSelected
-                                                ? _emeraldAccent
-                                                : const Color(0xFF26533E),
+                                                BorderRadius.circular(7),
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: isToday || isSelected
+                                                  ? const [
+                                                      Color(0xFF34D399),
+                                                      Color(0xFF059669),
+                                                    ]
+                                                  : const [
+                                                      Color(0xFF4ADE80),
+                                                      Color(0xFF10B981),
+                                                    ],
+                                            ),
                                           ),
                                         ),
                                       );
@@ -636,26 +846,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? Colors.white.withOpacity(0.10)
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    color: isSelected || isToday
-                                        ? Colors.white
-                                        : _mutedText,
-                                    fontSize: 11,
-                                    fontWeight: isSelected || isToday
-                                        ? FontWeight.w800
-                                        : FontWeight.w500,
-                                  ),
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  color: isSelected || isToday
+                                      ? _textPrimary
+                                      : _textSecondary,
+                                  fontSize: 11.5,
+                                  fontWeight: isSelected || isToday
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -666,37 +866,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                 ],
               ),
-            ),
-
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Text(
-                  '${_formatNumber(totalSteps)} total',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Text(
-                  ' · ',
-                  style: TextStyle(color: _mutedText, fontSize: 12),
-                ),
-                Text(
-                  'Avg ${_formatNumber(avgSteps)}/day',
-                  style: const TextStyle(
-                    color: _mutedText,
-                    fontSize: 12,
-                  ),
-                ),
-                const Spacer(),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: _mutedText,
-                  size: 18,
-                ),
-              ],
             ),
           ],
         ),
@@ -720,34 +889,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: _cardSurface,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withOpacity(0.07)),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withOpacity(0.95)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withOpacity(0.06),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: _violetPrimary.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFFE6F7EE),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(Icons.monitor_weight_rounded,
-                    color: _violetSoft, size: 20),
+                    color: _tealAccent, size: 22),
               ),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
                   'Add your height, weight & age to unlock BMI and personalized step goals',
                   style: TextStyle(
-                    color: _mutedText,
+                    color: _textSecondary,
                     fontSize: 12.5,
                     height: 1.35,
                   ),
                 ),
               ),
               const Icon(Icons.chevron_right_rounded,
-                  color: _mutedText, size: 18),
+                  color: _mutedText, size: 20),
             ],
           ),
         ),
@@ -821,138 +997,176 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 .ceil()
                 .clamp(1, 999);
 
+    final categoryLabel = switch (category) {
+      AdultBmiCategory.underweight => 'Underweight',
+      AdultBmiCategory.normal => 'Healthy',
+      AdultBmiCategory.overweight => 'Overweight',
+      AdultBmiCategory.obesityI ||
+      AdultBmiCategory.obesityII ||
+      AdultBmiCategory.obesityIII =>
+        'Obese',
+    };
+    final categoryColor = switch (category) {
+      AdultBmiCategory.underweight => _tealAccent,
+      AdultBmiCategory.normal => _emeraldDark,
+      AdultBmiCategory.overweight => _amberAccent,
+      AdultBmiCategory.obesityI ||
+      AdultBmiCategory.obesityII ||
+      AdultBmiCategory.obesityIII =>
+        const Color(0xFFEF4444),
+    };
+
     return _BouncyTapCard(
       onTap: () => context.push('/profile/bmi'),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
         decoration: BoxDecoration(
           color: _cardSurface,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFF233329)),
+          border: Border.all(color: Colors.white.withOpacity(0.95)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withOpacity(0.06),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              children: [
-                const Text(
-                  'WEIGHT GOAL',
-                  style: TextStyle(
-                    color: _mutedText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: _cardElevated,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF233329)),
-                  ),
-                  child: Text(
-                    'BMI ${bmiValue.toStringAsFixed(1)}',
-                    style: const TextStyle(
-                      color: Color(0xFFF3F6F4),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  profile.currentWeightKg.toStringAsFixed(1),
-                  style: const TextStyle(
-                    color: Color(0xFFF3F6F4),
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    '→',
-                    style: TextStyle(
-                      color: _mutedText,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  goalWeightKg.toStringAsFixed(1),
-                  style: const TextStyle(
-                    color: _emeraldAccent,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Text(
-                  'kg',
-                  style: TextStyle(
-                    color: _mutedText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
-                color: const Color(0xFF0F1712),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFF1F2D24)),
+                shape: BoxShape.circle,
+                color: const Color(0xFFF3F6F9),
+                border: Border.all(color: const Color(0xFFE9EFF5)),
               ),
+              child: Center(
+                child: CustomPaint(
+                  size: const Size(54, 42),
+                  painter: _MeasuringTapePainter(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'At your current pace',
+                    'Your Weight Goal',
                     style: TextStyle(
-                      color: _mutedText,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      color: _textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Text(
+                        '${profile.currentWeightKg.toStringAsFixed(profile.currentWeightKg % 1 == 0 ? 0 : 1)} kg',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          color: _textPrimary,
+                          size: 16,
+                        ),
+                      ),
+                      Text(
+                        '${goalWeightKg.toStringAsFixed(goalWeightKg % 1 == 0 ? 0 : 1)} kg',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.access_time_rounded,
+                        color: _mutedText,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          isAtTarget
+                              ? 'Target weight achieved!'
+                              : '~ $daysNeeded days to goal',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: _textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5F6EB),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'BMI',
+                    style: TextStyle(
+                      color: _textPrimary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
                   Text(
-                    isAtTarget
-                        ? 'Target weight achieved!'
-                        : '~$daysNeeded days to goal',
+                    bmiValue.toStringAsFixed(1),
                     style: const TextStyle(
-                      color: Color(0xFFF3F6F4),
-                      fontSize: 22,
+                      color: _textPrimary,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
+                      height: 1.15,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 1),
                   Text(
-                    isAtTarget
-                        ? 'Keep walking ${_formatNumber(dailyTarget)} steps/day to maintain.'
-                        : 'Daily budget ${balance.dailyBudgetCalories} kcal • ${weeklyAvgNet != null ? '7-day avg ${weeklyAvgNet >= 0 ? '+' : ''}$weeklyAvgNet kcal/day' : '${_formatNumber(dailyTarget)} steps/day pace'}',
-                    style: const TextStyle(
-                      color: _mutedText,
+                    categoryLabel,
+                    style: TextStyle(
+                      color: categoryColor,
                       fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: _textSecondary,
+              size: 18,
             ),
           ],
         ),
@@ -966,19 +1180,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2D32),
+        color: const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF34383E)),
+        border: Border.all(color: const Color(0xFFFECACA)),
       ),
       child: Row(
         children: [
           const Icon(Icons.directions_walk_rounded,
-              color: Color(0xFFFF8A80), size: 20),
+              color: Color(0xFFEF4444), size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              style: const TextStyle(color: _textPrimary, fontSize: 12),
             ),
           ),
           if (needsSettings)
@@ -987,7 +1201,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               child: Text(
                 'Settings',
                 style: TextStyle(
-                  color: _violetSoft,
+                  color: _tealAccent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1028,7 +1242,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
+                        color: const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -1040,7 +1254,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       const Text(
                         'Daily Step Target',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: _textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.4,
@@ -1049,7 +1263,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close_rounded,
-                            color: Colors.white54),
+                            color: _mutedText),
                       ),
                     ],
                   ),
@@ -1063,7 +1277,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     child: Text(
                       '${_formatNumber(tempGoal.toInt())} steps',
                       style: const TextStyle(
-                        color: _violetSoft,
+                        color: _emeraldDark,
                         fontSize: 32,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.8,
@@ -1074,10 +1288,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   const SizedBox(height: 14),
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: _violetPrimary,
-                      inactiveTrackColor: Colors.white.withOpacity(0.10),
-                      thumbColor: Colors.white,
-                      overlayColor: _violetGlow.withOpacity(0.22),
+                      activeTrackColor: _emeraldAccent,
+                      inactiveTrackColor: const Color(0xFFE2E8F0),
+                      thumbColor: _emeraldDark,
+                      overlayColor: _emeraldAccent.withOpacity(0.18),
                       trackHeight: 6,
                     ),
                     child: Slider(
@@ -1107,19 +1321,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               horizontal: 11, vertical: 7),
                           decoration: BoxDecoration(
                             color: active
-                                ? _violetPrimary
-                                : Colors.white.withOpacity(0.06),
+                                ? _emeraldAccent
+                                : _cardElevated,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: active
-                                  ? _violetSoft
-                                  : Colors.white.withOpacity(0.08),
+                                  ? _emeraldDark
+                                  : _cardBorder,
                             ),
                           ),
-                            child: Text(
+                          child: Text(
                             '${p ~/ 1000}k',
                             style: TextStyle(
-                              color: active ? _bgCanvas : _mutedText,
+                              color: active ? Colors.white : _textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1134,8 +1348,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     height: 52,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _violetGlow,
-                        foregroundColor: _bgCanvas,
+                        backgroundColor: _emeraldDark,
+                        foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -1154,7 +1368,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               style:
                                   const TextStyle(fontWeight: FontWeight.w700),
                             ),
-                            backgroundColor: _cardElevated,
+                            backgroundColor: _textPrimary,
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -1253,88 +1467,6 @@ class _BouncyTapCardState extends State<_BouncyTapCard> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Ambient Breathing Aurora Background
-// ─────────────────────────────────────────────────────────────────────────────
-class _AmbientAuroraBackground extends StatelessWidget {
-  final Animation<double> pulseAnimation;
-
-  const _AmbientAuroraBackground({required this.pulseAnimation});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: pulseAnimation,
-      builder: (context, _) {
-        final scale = pulseAnimation.value;
-        return IgnorePointer(
-          child: Stack(
-            children: [
-              Positioned(
-                top: -90,
-                right: -70,
-                child: Transform.scale(
-                  scale: scale,
-                  child: Container(
-                    width: 300,
-                    height: 300,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          _violetPrimary.withOpacity(0.16),
-                          _violetGlow.withOpacity(0.05),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 320,
-                left: -100,
-                child: Transform.scale(
-                  scale: 2.0 - scale,
-                  child: Container(
-                    width: 260,
-                    height: 260,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          _cyanAccent.withOpacity(0.08),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 90,
-                right: -60,
-                child: Container(
-                  width: 240,
-                  height: 240,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _emeraldAccent.withOpacity(0.06),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Dashed Goal Reference Line Painter for Weekly Chart
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1372,4 +1504,218 @@ class _DashedGoalLinePainter extends CustomPainter {
     return oldDelegate.ratioFromBottom != ratioFromBottom ||
         oldDelegate.color != color;
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Subtle Teal Wave Decoration for Hero Step Card
+// ─────────────────────────────────────────────────────────────────────────────
+class _HeroCardWavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final wave1 = Path()
+      ..moveTo(w * 0.56, 0)
+      ..quadraticBezierTo(w * 0.72, h * 0.45, w * 0.58, h)
+      ..lineTo(w, h)
+      ..lineTo(w, 0)
+      ..close();
+
+    canvas.drawPath(
+      wave1,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            const Color(0xFF10B981).withOpacity(0.06),
+            const Color(0xFF0D9488).withOpacity(0.02),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Gradient Circular Step Ring Painter
+// ─────────────────────────────────────────────────────────────────────────────
+class _GradientRingPainter extends CustomPainter {
+  final double progress;
+  final Color trackColor;
+  final Color startColor;
+  final Color endColor;
+  final double strokeWidth;
+
+  const _GradientRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.startColor,
+    required this.endColor,
+    required this.strokeWidth,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress <= 0) return;
+
+    final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
+    final activePaint = Paint()
+      ..shader = SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 3 * math.pi / 2,
+        colors: [startColor, endColor, startColor],
+        stops: const [0.0, 0.7, 1.0],
+      ).createShader(rect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(rect, -math.pi / 2, sweepAngle, false, activePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GradientRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.trackColor != trackColor;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Coiled Lime-Green Measuring Tape Illustration Painter
+// ─────────────────────────────────────────────────────────────────────────────
+class _MeasuringTapePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Soft drop shadow under tape
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * 0.5, h * 0.82),
+        width: w * 0.82,
+        height: h * 0.28,
+      ),
+      Paint()
+        ..color = Colors.black.withOpacity(0.10)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+
+    // Inner back wall of coiled tape
+    final backRect = Rect.fromLTWH(w * 0.14, h * 0.18, w * 0.72, h * 0.44);
+    canvas.drawOval(
+      backRect,
+      Paint()
+        ..color = const Color(0xFF9AC94B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8.0,
+    );
+
+    // Outer front ribbon of measuring tape
+    final frontPath = Path()
+      ..moveTo(w * 0.06, h * 0.42)
+      ..quadraticBezierTo(w * 0.06, h * 0.74, w * 0.50, h * 0.76)
+      ..quadraticBezierTo(w * 0.94, h * 0.74, w * 0.94, h * 0.42)
+      ..lineTo(w * 0.94, h * 0.62)
+      ..quadraticBezierTo(w * 0.94, h * 0.90, w * 0.50, h * 0.92)
+      ..quadraticBezierTo(w * 0.06, h * 0.90, w * 0.06, h * 0.62)
+      ..close();
+
+    canvas.drawPath(
+      frontPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Color(0xFFB7E36B),
+            Color(0xFFD1F08B),
+            Color(0xFFA7D956),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // Measurement tick marks along the front ribbon
+    final tickPaint = Paint()
+      ..color = const Color(0xFF3F6212).withOpacity(0.65)
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round;
+
+    for (var i = 1; i <= 9; i++) {
+      final t = i / 10.0;
+      final x = w * (0.12 + t * 0.76);
+      final curveOffset = math.sin(t * math.pi) * (h * 0.14);
+      final yTop = h * 0.64 + curveOffset;
+      final tickLen = (i % 2 == 0) ? 5.5 : 3.5;
+      canvas.drawLine(
+        Offset(x, yTop),
+        Offset(x, yTop + tickLen),
+        tickPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sneaker Icon Painter for Hero Step Ring
+// ─────────────────────────────────────────────────────────────────────────────
+class _SneakerIconPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final shoePath = Path()
+      ..moveTo(w * 0.10, h * 0.72)
+      ..lineTo(w * 0.14, h * 0.34)
+      ..quadraticBezierTo(w * 0.28, h * 0.42, w * 0.42, h * 0.20)
+      ..lineTo(w * 0.56, h * 0.38)
+      ..quadraticBezierTo(w * 0.78, h * 0.45, w * 0.92, h * 0.60)
+      ..quadraticBezierTo(w * 0.96, h * 0.72, w * 0.88, h * 0.78)
+      ..lineTo(w * 0.12, h * 0.78)
+      ..close();
+
+    final paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_cyanAccent, _emeraldAccent],
+      ).createShader(Rect.fromLTWH(0, 0, w, h))
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(shoePath, paint);
+
+    // Subtle sole line
+    canvas.drawLine(
+      Offset(w * 0.10, h * 0.88),
+      Offset(w * 0.90, h * 0.88),
+      Paint()
+        ..color = _cyanAccent.withOpacity(0.85)
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

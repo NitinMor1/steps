@@ -8,23 +8,40 @@ import '../../../../core/providers/meal_checkin_provider.dart';
 import '../../../../core/services/meal_checkin_repository.dart';
 import '../../../../core/services/notification_service.dart';
 
-const _bgCanvas = Color(0xFF0C120E);
-const _cardSurface = Color(0xFF141E18);
-const _cardElevated = Color(0xFF1B2820);
-const _borderSubtle = Color(0xFF233329);
-const _lightPrimary = Color(0xFFF3F6F4);
-const _lightSecondary = Color(0xFFA7B5AC);
-const _mutedText = Color(0xFF7D8C83);
+const _bgCanvas = Color(0xFF0A1014);
+const _cardSurface = Color(0xFF131C24);
+const _cardElevated = Color(0xFF1A2631);
+const _borderSubtle = Color(0xFF23313D);
+const _lightPrimary = Color(0xFFF8FAFC);
+const _lightSecondary = Color(0xFF94A3B8);
+const _mutedText = Color(0xFF7A8B99);
 const _emeraldAccent = Color(0xFF2CE59B);
 const _amberAccent = Color(0xFFF5A623);
-const _coralAccent = Color(0xFFF87171);
+
+// Light Home Card Palette (matching screenshot)
+const _homeCardSurface = Color(0xFFFFFFFF);
+const _homeCardSubtleBg = Color(0xFFF4F7FA);
+const _homeBorderSubtle = Color(0xFFE6ECF2);
+const _homeTextPrimary = Color(0xFF142033);
+const _homeTextSecondary = Color(0xFF475569);
+const _homeTealAccent = Color(0xFF0D9488);
+const _homeEmeraldAccent = Color(0xFF10B981);
+const _homeEmeraldDark = Color(0xFF059669);
+const _homeMintBg = Color(0xFFE6F7EE);
+const _homeAmberAccent = Color(0xFFF97316);
+const _homeCoralAccent = Color(0xFFEF4444);
+
+String _formatKcal(int value) => value.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]},',
+    );
 
 Color _verdictColor(WeightVerdictTier tier) => switch (tier) {
-      WeightVerdictTier.loss => _emeraldAccent,
-      WeightVerdictTier.slightLoss => const Color(0xFF86EFAC),
-      WeightVerdictTier.neutral => _lightSecondary,
-      WeightVerdictTier.slightGain => _amberAccent,
-      WeightVerdictTier.gain => _coralAccent,
+      WeightVerdictTier.loss => _homeEmeraldDark,
+      WeightVerdictTier.slightLoss => _homeEmeraldAccent,
+      WeightVerdictTier.neutral => _homeEmeraldDark,
+      WeightVerdictTier.slightGain => _homeAmberAccent,
+      WeightVerdictTier.gain => _homeCoralAccent,
     };
 
 class MealBalanceSection extends ConsumerWidget {
@@ -41,7 +58,7 @@ class MealBalanceSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final checkinState = ref.watch(mealCheckinProvider);
+    ref.watch(mealCheckinProvider);
     final notifier = ref.read(mealCheckinProvider.notifier);
     final balance = notifier.evaluateTodayBalance(
       profile: profile,
@@ -49,17 +66,7 @@ class MealBalanceSection extends ConsumerWidget {
       activeCalories: activeCalories,
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _AajKaBalanceCard(balance: balance),
-        const SizedBox(height: 14),
-        _ManualCheckinActionCard(
-          checkinState: checkinState,
-          onLogTap: () => showManualMealCheckinModal(context, ref),
-        ),
-      ],
-    );
+    return _AajKaBalanceCard(balance: balance);
   }
 }
 
@@ -70,346 +77,531 @@ class _AajKaBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _verdictColor(balance.tier);
-    final activeIdx = balance.tier.segmentIndex;
-    final budgetRatio = balance.dailyBudgetCalories > 0
-        ? (balance.eatenCalories / balance.dailyBudgetCalories).clamp(0.0, 1.0)
-        : 0.0;
-    final maxKcal = (balance.eatenCalories > balance.fullDayBurnCalories
-            ? balance.eatenCalories
-            : balance.fullDayBurnCalories)
-        .clamp(1200, 4500);
-    final eatenRatio = (balance.eatenCalories / maxKcal).clamp(0.0, 1.0);
-    final burnedRatio = (balance.fullDayBurnCalories / maxKcal).clamp(0.0, 1.0);
-    final remaining = balance.remainingBudgetCalories;
-    final isOver = remaining < 0;
+    final net = balance.netCalories;
+    final indicatorPos = switch (balance.tier) {
+      WeightVerdictTier.loss => 0.16,
+      WeightVerdictTier.slightLoss => 0.36,
+      WeightVerdictTier.neutral => 0.61,
+      WeightVerdictTier.slightGain => 0.76,
+      WeightVerdictTier.gain => 0.90,
+    };
+    final weeklyAvgNet = balance.weeklyAvgNetCalories ?? net;
+    final stepsToBalance = balance.extraStepsNeeded;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        color: _homeCardSurface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withOpacity(0.9)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withOpacity(0.06),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              const Icon(
+                Icons.balance_rounded,
+                color: _homeTealAccent,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
               const Text(
                 'AAJ KA BALANCE',
                 style: TextStyle(
-                  color: _mutedText,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
+                  color: _homeTextPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
                 ),
               ),
               const Spacer(),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: accent.withOpacity(0.35)),
+                  color: _homeMintBg,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: Text(
-                  balance.tier.label,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: accent,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      balance.tier == WeightVerdictTier.neutral
+                          ? 'Healthy Balance'
+                          : balance.tier.label,
+                      style: const TextStyle(
+                        color: Color(0xFF065F46),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          // 5-segment Loss -> Neutral -> Gain meter
-          Row(
-            children: List.generate(5, (index) {
-              final isSelected = index == activeIdx;
-              final segColor = switch (index) {
-                0 => _emeraldAccent,
-                1 => const Color(0xFF86EFAC),
-                2 => _lightSecondary,
-                3 => _amberAccent,
-                _ => _coralAccent,
-              };
-              return Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  height: isSelected ? 7 : 5,
-                  margin: EdgeInsets.only(right: index == 4 ? 0 : 6),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? segColor
-                        : segColor.withOpacity(0.24),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
+          const SizedBox(height: 16),
+          // Animated continuous gradient spectrum bar with white thumb indicator
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.1, end: indicatorPos),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (context, animPos, _) {
+                  final fillW = (w * (animPos + 0.16)).clamp(24.0, w);
+                  final thumbLeft = (w * animPos - 3.5).clamp(0.0, w - 7);
+                  return SizedBox(
+                    height: 22,
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        Container(
+                          height: 12,
+                          width: w,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8EDF2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        Container(
+                          height: 12,
+                          width: fillW,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFF97316),
+                                Color(0xFFFACC15),
+                                Color(0xFF84CC16),
+                                Color(0xFF10B981),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: thumbLeft,
+                          child: Container(
+                            width: 7,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(3.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.18),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               );
-            }),
+            },
           ),
           const SizedBox(height: 6),
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Loss', style: TextStyle(color: _mutedText, fontSize: 10.5)),
+              Text('Loss',
+                  style: TextStyle(
+                      color: _homeTextSecondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500)),
               Text('Neutral',
-                  style: TextStyle(color: _mutedText, fontSize: 10.5)),
-              Text('Gain', style: TextStyle(color: _mutedText, fontSize: 10.5)),
+                  style: TextStyle(
+                      color: _homeTextSecondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500)),
+              Text('Gain',
+                  style: TextStyle(
+                      color: _homeTextSecondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500)),
             ],
           ),
-          const SizedBox(height: 14),
-          // Goal-based Daily Calorie Budget Box
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: _bgCanvas,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _borderSubtle),
-            ),
-            child: Column(
-              children: [
-                Row(
+          const SizedBox(height: 16),
+          // 3-column Eaten | Burn | Balance row
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Daily Budget: ${balance.dailyBudgetCalories} kcal',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _lightSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                    const Row(
+                      children: [
+                        Icon(Icons.restaurant_rounded,
+                            color: _homeTealAccent, size: 16),
+                        SizedBox(width: 6),
+                        Text(
+                          'Eaten',
+                          style: TextStyle(
+                            color: _homeTextSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 6),
                     Text(
-                      isOver
-                          ? 'Over by ${-remaining} kcal'
-                          : '$remaining kcal left',
-                      style: TextStyle(
-                        color: isOver ? _coralAccent : _emeraldAccent,
-                        fontSize: 12,
+                      '${_formatKcal(balance.eatenCalories)} kcal',
+                      style: const TextStyle(
+                        color: _homeTextPrimary,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 7),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: budgetRatio,
-                    minHeight: 7,
-                    backgroundColor: _cardElevated,
-                    valueColor: AlwaysStoppedAnimation(
-                      isOver ? _coralAccent : _emeraldAccent,
+              ),
+              Container(
+                width: 1,
+                height: 40,
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                color: _homeBorderSubtle,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.local_fire_department_rounded,
+                            color: _homeAmberAccent, size: 16),
+                        SizedBox(width: 6),
+                        Text(
+                          'Burn',
+                          style: TextStyle(
+                            color: _homeTextSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${_formatKcal(balance.fullDayBurnCalories)} kcal',
+                      style: const TextStyle(
+                        color: _homeTextPrimary,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9F6EC),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Balance',
+                      style: TextStyle(
+                        color: _homeTextPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${net >= 0 ? '+' : ''}${_formatKcal(net)} kcal',
+                      style: TextStyle(
+                        color: net <= 0
+                            ? const Color(0xFFEA580C)
+                            : _homeCoralAccent,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // 7-Day Avg Net & Steps to balance sub-card
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: _homeCardSubtleBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.bar_chart_rounded,
+                        color: _homeTealAccent,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '7-Day Avg Net',
+                              style: TextStyle(
+                                color: _homeTextSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              '${weeklyAvgNet >= 0 ? '+' : ''}$weeklyAvgNet kcal/day',
+                              style: const TextStyle(
+                                color: _homeTextPrimary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 30,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: _homeBorderSubtle,
+                ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      CustomPaint(
+                        size: const Size(22, 16),
+                        painter: _MiniSneakerPainter(),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '+${_formatKcal(stepsToBalance > 0 ? stepsToBalance : 2500)} steps',
+                              style: const TextStyle(
+                                color: _homeTextPrimary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            const Text(
+                              'to balance',
+                              style: TextStyle(
+                                color: _homeTextSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          Text(
-            balance.headline,
-            style: const TextStyle(
-              color: _lightPrimary,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 14),
-          _KcalComparisonBar(
-            label: balance.extraSnackCalories > 0
-                ? 'Eaten (Meals + ${balance.extraSnackCalories} snack)'
-                : 'Eaten (Logged meals)',
-            kcal: balance.eatenCalories,
-            ratio: eatenRatio,
-            barColor: isOver ? _amberAccent : _lightSecondary,
-          ),
-          const SizedBox(height: 10),
-          _KcalComparisonBar(
-            label:
-                'Burn (${balance.bmrCalories} BMR + ${balance.neatCalories} Move + ${balance.activeStepCalories} Steps)',
-            kcal: balance.fullDayBurnCalories,
-            ratio: burnedRatio,
-            barColor: _emeraldAccent,
-          ),
-          if (balance.weeklyAvgNetCalories != null ||
-              balance.extraStepsNeeded > 0) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                if (balance.weeklyAvgNetCalories != null)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _cardElevated,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: _borderSubtle),
-                    ),
-                    child: Text(
-                      '7-Day Avg Net: ${balance.weeklyAvgNetCalories! >= 0 ? '+' : ''}${balance.weeklyAvgNetCalories} kcal/day',
-                      style: const TextStyle(
-                        color: _lightSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                if (balance.extraStepsNeeded > 0)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _amberAccent.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: _amberAccent.withOpacity(0.35)),
-                    ),
-                    child: Text(
-                      '+${balance.extraStepsNeeded} steps to balance',
-                      style: const TextStyle(
-                        color: _amberAccent,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
         ],
       ),
     );
   }
 }
 
-class _KcalComparisonBar extends StatelessWidget {
-  final String label;
-  final int kcal;
-  final double ratio;
-  final Color barColor;
-
-  const _KcalComparisonBar({
-    required this.label,
-    required this.kcal,
-    required this.ratio,
-    required this.barColor,
-  });
-
+class _MiniSneakerPainter extends CustomPainter {
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _lightSecondary, fontSize: 12),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '$kcal kcal',
-              style: const TextStyle(
-                color: _lightPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: ratio,
-            minHeight: 6,
-            backgroundColor: _cardElevated,
-            valueColor: AlwaysStoppedAnimation(barColor),
-          ),
-        ),
-      ],
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final shoePath = Path()
+      ..moveTo(w * 0.10, h * 0.74)
+      ..lineTo(w * 0.14, h * 0.34)
+      ..quadraticBezierTo(w * 0.28, h * 0.42, w * 0.42, h * 0.20)
+      ..lineTo(w * 0.56, h * 0.38)
+      ..quadraticBezierTo(w * 0.78, h * 0.45, w * 0.92, h * 0.60)
+      ..quadraticBezierTo(w * 0.96, h * 0.74, w * 0.88, h * 0.80)
+      ..lineTo(w * 0.12, h * 0.80)
+      ..close();
+
+    final paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF0D9488), Color(0xFF10B981)],
+      ).createShader(Rect.fromLTWH(0, 0, w, h))
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(shoePath, paint);
+    canvas.drawLine(
+      Offset(w * 0.10, h * 0.90),
+      Offset(w * 0.90, h * 0.90),
+      Paint()
+        ..color = _homeTealAccent.withOpacity(0.85)
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round,
     );
   }
-}
-
-class _ManualCheckinActionCard extends StatelessWidget {
-  final MealCheckinState checkinState;
-  final VoidCallback onLogTap;
-
-  const _ManualCheckinActionCard({
-    required this.checkinState,
-    required this.onLogTap,
-  });
 
   @override
-  Widget build(BuildContext context) {
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class MealCheckinCard extends ConsumerWidget {
+  const MealCheckinCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final checkinState = ref.watch(mealCheckinProvider);
     final logged = checkinState.loggedCount;
     final eaten = checkinState.todayEatenCalories;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        color: _homeCardSurface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withOpacity(0.9)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withOpacity(0.06),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 74,
+            height: 74,
             decoration: BoxDecoration(
-              color: _emeraldAccent.withOpacity(0.14),
-              borderRadius: BorderRadius.circular(13),
+              shape: BoxShape.circle,
+              color: const Color(0xFFF1F5F9),
+              border: Border.all(
+                color: const Color(0xFFE2E8F0),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            child: const Icon(
-              Icons.restaurant_menu_rounded,
-              color: _emeraldAccent,
-              size: 20,
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/salad_bowl.png',
+                fit: BoxFit.cover,
+              ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Daily Meal Check-in',
+                  'Meal Check-in',
                   style: TextStyle(
-                    color: _lightPrimary,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    color: _homeTextPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   logged > 0
-                      ? '$logged/4 logged today • $eaten kcal'
-                      : 'Notification se ya manually log karo',
+                      ? '$logged/4 logged today • ${_formatKcal(eaten)} kcal'
+                      : '0/4 logged today • Tap to log',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: _lightSecondary,
-                    fontSize: 11.5,
+                    color: _homeTextSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Material(
+                  color: const Color(0xFF8EF0A7),
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      showManualMealCheckinModal(context, ref);
+                    },
+                    child: const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Log Meal',
+                            style: TextStyle(
+                              color: Color(0xFF0F291E),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Color(0xFF0F291E),
+                            size: 15,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 10),
           GestureDetector(
             onTap: () async {
               HapticFeedback.selectionClick();
@@ -432,41 +624,41 @@ class _ManualCheckinActionCard extends StatelessWidget {
                 );
               }
             },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-              decoration: BoxDecoration(
-                color: _cardElevated,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: _borderSubtle),
-              ),
-              child: const Icon(
-                Icons.notifications_active_outlined,
-                color: _lightSecondary,
-                size: 16,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: _emeraldAccent,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onLogTap();
-              },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                child: Text(
-                  'Log Meal',
-                  style: TextStyle(
-                    color: Color(0xFF071A10),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: _homeCardSubtleBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _homeBorderSubtle),
+                  ),
+                  child: const Icon(
+                    Icons.notifications_none_rounded,
+                    color: _homeTextPrimary,
+                    size: 22,
                   ),
                 ),
-              ),
+                if (logged < 4)
+                  Positioned(
+                    top: 9,
+                    right: 10,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _homeCardSubtleBg,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
