@@ -18,7 +18,6 @@ import '../../../../core/services/health_calculator.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/profile_health_insights.dart';
 import '../../../../core/services/step_tracker_service.dart';
-import '../../../../core/widgets/tracking_logs_sheet.dart';
 import '../widgets/meal_balance_section.dart';
 
 // ── Design Tokens (Light Frosted Airy & Emerald-Teal) ──────────────────────
@@ -285,7 +284,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     ];
     const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     final dateHeader =
-        'AAJ • ${now.day} ${months[now.month - 1]}, ${weekdays[(now.weekday - 1) % 7]}';
+        '${now.day} ${months[now.month - 1]}, ${weekdays[(now.weekday - 1) % 7]}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,42 +311,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               ),
             ),
-            _BouncyTapCard(
-              onTap: () => showTrackingLogsSheet(context, ref),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.92),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0F172A).withOpacity(0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.article_outlined,
-                        color: _textPrimary, size: 15),
-                    SizedBox(width: 5),
-                    Text(
-                      'Logs',
-                      style: TextStyle(
-                        color: _textPrimary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
+           
             _BouncyTapCard(
               onTap: () => context.go('/challenges'),
               child: Container(
@@ -375,7 +339,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${streak > 0 ? streak : 1} din streak',
+                      '${streak > 0 ? streak : 1} day streak',
                       style: const TextStyle(
                         color: _textPrimary,
                         fontSize: 12.5,
@@ -395,8 +359,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Home',
+         Text(
+          user != null && user.name.isNotEmpty
+              ? 'Hello, ${user.name.split(' ').first}!'
+              : 'Hello!',
           style: TextStyle(
             color: _textPrimary,
             fontSize: 32,
