@@ -143,6 +143,22 @@ class ProfileHealthInsights {
     return (min: 18.5 * heightM * heightM, max: 24.9 * heightM * heightM);
   }
 
+  /// Default target weight based on current BMI and healthy weight range.
+  static double recommendedTargetWeightKg(
+      double currentWeightKg, double heightCm) {
+    if (heightCm <= 0 || currentWeightKg <= 0) return currentWeightKg;
+    final bmiValue = bmi(currentWeightKg, heightCm);
+    final category = AdultBmiCategory.fromValue(bmiValue);
+    final range = healthyWeightRange(heightCm);
+    if (category == AdultBmiCategory.underweight) {
+      return double.parse(range.min.toStringAsFixed(1));
+    }
+    if (category != AdultBmiCategory.normal) {
+      return double.parse(range.max.toStringAsFixed(1));
+    }
+    return double.parse(currentWeightKg.toStringAsFixed(1));
+  }
+
   static int suggestedDailySteps(HealthProfile profile, int averageSteps) {
     final floor = switch (profile.activityLevel) {
       ActivityLevel.sedentary => 3000,

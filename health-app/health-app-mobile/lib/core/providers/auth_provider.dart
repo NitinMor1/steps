@@ -169,6 +169,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AppUser?>> {
       'profile_dob',
       'user_height_unit',
       'target_weight_kg',
+      'target_weight_custom',
       'activity_level',
       'waist_cm',
       'body_fat_percent',

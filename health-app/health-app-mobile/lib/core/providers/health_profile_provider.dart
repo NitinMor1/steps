@@ -7,6 +7,7 @@ import '../models/health_profile.dart';
 import '../network/dio_client.dart';
 import '../providers/auth_provider.dart';
 import '../services/local_health_storage.dart';
+import '../services/profile_health_insights.dart';
 import '../services/step_tracker_service.dart';
 
 final healthProfileProvider =
@@ -98,15 +99,26 @@ class HealthProfileNotifier extends StateNotifier<AsyncValue<HealthProfile>> {
         : fallbackAge == null
             ? null
             : DateTime(DateTime.now().year - fallbackAge, 1, 1);
+    final heightCm = prefs.getDouble('user_height_cm') ?? tracked.heightCm;
+    final currentWeightKg = prefs.getDouble('user_weight_kg') ?? tracked.weightKg;
+    final isCustomTarget = prefs.getBool('target_weight_custom') ?? false;
+    final savedTarget = prefs.getDouble('target_weight_kg');
+    final recommendedTarget = ProfileHealthInsights.recommendedTargetWeightKg(
+        currentWeightKg, heightCm);
+    final resolvedTarget = (isCustomTarget && savedTarget != null && savedTarget > 0)
+        ? savedTarget
+        : (savedTarget != null &&
+                savedTarget > 0 &&
+                (savedTarget - currentWeightKg).abs() >= 0.05)
+            ? savedTarget
+            : recommendedTarget;
     return HealthProfile(
       name: prefs.getString('profile_name') ?? user?.name ?? 'Your profile',
       dateOfBirth: dob,
-      heightCm: prefs.getDouble('user_height_cm') ?? tracked.heightCm,
+      heightCm: heightCm,
       heightUnit: prefs.getString('user_height_unit') ?? 'cm',
-      currentWeightKg: prefs.getDouble('user_weight_kg') ?? tracked.weightKg,
-      targetWeightKg: prefs.getDouble('target_weight_kg') ??
-          prefs.getDouble('user_weight_kg') ??
-          tracked.weightKg,
+      currentWeightKg: currentWeightKg,
+      targetWeightKg: resolvedTarget,
       gender: tracked.gender,
       activityLevel: ActivityLevelLabel.fromValue(
           prefs.getString('activity_level') ?? 'SEDENTARY'),
@@ -139,6 +151,22 @@ class HealthProfileNotifier extends StateNotifier<AsyncValue<HealthProfile>> {
               fallbackName: user.name,
               fallback: local,
             );
+            final isCustomTarget =
+                (await SharedPreferences.getInstance())
+                        .getBool('target_weight_custom') ??
+                    false;
+            if (!isCustomTarget &&
+                (resolved.targetWeightKg <= 0 ||
+                    (resolved.targetWeightKg - resolved.currentWeightKg).abs() <
+                        0.05)) {
+              resolved = resolved.copyWith(
+                targetWeightKg:
+                    ProfileHealthInsights.recommendedTargetWeightKg(
+                  resolved.currentWeightKg,
+                  resolved.heightCm,
+                ),
+              );
+            }
             await _persistLocal(resolved);
             await _syncTracker(resolved);
           }
@@ -157,7 +185,14 @@ class HealthProfileNotifier extends StateNotifier<AsyncValue<HealthProfile>> {
     }
   }
 
-  Future<bool> saveProfile(HealthProfile profile) async {
+  Future<bool> saveProfile(
+    HealthProfile profile, {
+    bool markTargetCustom = false,
+  }) async {
+    if (markTargetCustom) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('target_weight_custom', true);
+    }
     await _persistLocal(profile);
     await _syncTracker(profile);
     state = AsyncValue.data(profile);

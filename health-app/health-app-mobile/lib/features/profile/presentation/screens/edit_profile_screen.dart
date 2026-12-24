@@ -464,8 +464,9 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
       clearWaist: _waist.text.trim().isEmpty,
       clearBodyFat: _bodyFat.text.trim().isEmpty,
     );
-    final synced =
-        await ref.read(healthProfileProvider.notifier).saveProfile(updated);
+    final synced = await ref
+        .read(healthProfileProvider.notifier)
+        .saveProfile(updated, markTargetCustom: true);
     if (!mounted) return;
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

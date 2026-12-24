@@ -1002,25 +1002,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final bmiValue =
         ProfileHealthInsights.bmi(profile.currentWeightKg, profile.heightCm);
     final category = AdultBmiCategory.fromValue(bmiValue);
-    final healthyRange =
-        ProfileHealthInsights.healthyWeightRange(profile.heightCm);
 
-    double goalWeightKg = profile.currentWeightKg;
-    if (category == AdultBmiCategory.underweight) {
-      goalWeightKg = profile.targetWeightKg > profile.currentWeightKg
-          ? profile.targetWeightKg
-          : healthyRange.min;
-    } else if (category != AdultBmiCategory.normal) {
-      goalWeightKg = (profile.targetWeightKg > 0 &&
-              profile.targetWeightKg < profile.currentWeightKg)
-          ? profile.targetWeightKg
-          : healthyRange.max;
-    } else if ((profile.targetWeightKg - profile.currentWeightKg).abs() >=
-            0.5 &&
-        profile.targetWeightKg >= healthyRange.min &&
-        profile.targetWeightKg <= healthyRange.max) {
-      goalWeightKg = profile.targetWeightKg;
-    }
+    final double goalWeightKg = profile.targetWeightKg > 0
+        ? profile.targetWeightKg
+        : ProfileHealthInsights.recommendedTargetWeightKg(
+            profile.currentWeightKg,
+            profile.heightCm,
+          );
 
     final weightDiffKg = (profile.currentWeightKg - goalWeightKg).abs();
     final isUnderweight = category == AdultBmiCategory.underweight;
