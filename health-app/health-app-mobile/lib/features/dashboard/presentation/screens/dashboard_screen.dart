@@ -742,17 +742,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
             const SizedBox(height: 18),
 
-            // Animated Bar Chart with Dashed Goal Line
+            // Realistic Bar Chart with Recessed Channels, Specular Bars & Dashed Goal Line
             SizedBox(
-              height: 112,
+              height: 122,
               child: Stack(
                 children: [
                   Positioned.fill(
-                    bottom: 24,
+                    bottom: 28,
                     child: CustomPaint(
                       painter: _DashedGoalLinePainter(
                         ratioFromBottom: goalLineRatio,
                         color: const Color(0xFFCBD5E1),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 28 + (94 * goalLineRatio).clamp(8.0, 82.0) + 3,
+                    child: Text(
+                      '${goal ~/ 1000}k',
+                      style: TextStyle(
+                        color: _mutedText.withOpacity(0.75),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -769,6 +781,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       final targetBarRatio = maxSteps > 0
                           ? (entry.steps / maxSteps).clamp(0.14, 1.0)
                           : 0.14;
+                      final barWidth = isToday || isSelected ? 25.0 : 22.0;
 
                       return Expanded(
                         child: GestureDetector(
@@ -783,57 +796,135 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               Expanded(
                                 child: Align(
                                   alignment: Alignment.bottomCenter,
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(
-                                      begin: 0.08,
-                                      end: entry.steps == 0
-                                          ? 0.14
-                                          : targetBarRatio,
-                                    ),
-                                    duration:
-                                        Duration(milliseconds: 520 + i * 75),
-                                    curve: Curves.easeOutCubic,
-                                    builder: (context, animHeight, _) {
-                                      return FractionallySizedBox(
-                                        heightFactor: animHeight,
-                                        child: AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 220),
-                                          width: isToday || isSelected ? 26 : 24,
-                                          decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(7),
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: isToday || isSelected
-                                                  ? const [
-                                                      Color(0xFF34D399),
-                                                      Color(0xFF059669),
-                                                    ]
-                                                  : const [
-                                                      Color(0xFF4ADE80),
-                                                      Color(0xFF10B981),
-                                                    ],
-                                            ),
+                                  child: Stack(
+                                    alignment: Alignment.bottomCenter,
+                                    children: [
+                                      // Recessed track channel
+                                      Container(
+                                        width: barWidth,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF1F5F9),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: const Color(0xFFE5ECF3),
+                                            width: 0.6,
                                           ),
                                         ),
-                                      );
-                                    },
+                                      ),
+                                      // Animated 3D glossy bar
+                                      TweenAnimationBuilder<double>(
+                                        tween: Tween<double>(
+                                          begin: 0.08,
+                                          end: entry.steps == 0
+                                              ? 0.14
+                                              : targetBarRatio,
+                                        ),
+                                        duration: Duration(
+                                            milliseconds: 520 + i * 75),
+                                        curve: Curves.easeOutCubic,
+                                        builder: (context, animHeight, _) {
+                                          return FractionallySizedBox(
+                                            heightFactor: animHeight,
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                  milliseconds: 220),
+                                              width: barWidth,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: isToday || isSelected
+                                                      ? const [
+                                                          Color(0xFF34D399),
+                                                          Color(0xFF10B981),
+                                                          Color(0xFF059669),
+                                                        ]
+                                                      : const [
+                                                          Color(0xFF6EE7B7),
+                                                          Color(0xFF34D399),
+                                                          Color(0xFF10B981),
+                                                        ],
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: (isToday ||
+                                                                isSelected
+                                                            ? const Color(
+                                                                0xFF059669)
+                                                            : const Color(
+                                                                0xFF10B981))
+                                                        .withOpacity(
+                                                            isToday ||
+                                                                    isSelected
+                                                                ? 0.28
+                                                                : 0.14),
+                                                    blurRadius:
+                                                        isToday || isSelected
+                                                            ? 8
+                                                            : 4,
+                                                    offset: const Offset(0, 3),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                child: Align(
+                                                  alignment: Alignment.topCenter,
+                                                  child: Container(
+                                                    height: 4,
+                                                    decoration: BoxDecoration(
+                                                      gradient: LinearGradient(
+                                                        begin:
+                                                            Alignment.topCenter,
+                                                        end: Alignment
+                                                            .bottomCenter,
+                                                        colors: [
+                                                          Colors.white
+                                                              .withOpacity(0.42),
+                                                          Colors.white
+                                                              .withOpacity(0.0),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
-                                label,
-                                style: TextStyle(
-                                  color: isSelected || isToday
-                                      ? _textPrimary
-                                      : _textSecondary,
-                                  fontSize: 11.5,
-                                  fontWeight: isSelected || isToday
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? const Color(0xFFE6F7EE)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? _emeraldDark
+                                        : isToday
+                                            ? _textPrimary
+                                            : _textSecondary,
+                                    fontSize: 10.5,
+                                    fontWeight: isSelected || isToday
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1103,7 +1194,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 7),
+                  // Mini goal progress track
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: SizedBox(
+                      height: 4,
+                      child: Stack(
+                        children: [
+                          Container(color: const Color(0xFFE8EDF3)),
+                          FractionallySizedBox(
+                            widthFactor: isAtTarget
+                                ? 1.0
+                                : (1.0 - (weightDiffKg / 15.0))
+                                    .clamp(0.18, 0.92),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Color(0xFF34D399),
+                                    Color(0xFF059669),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       const Icon(
@@ -1135,9 +1255,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(
-                color: const Color(0xFFE7F6EC),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFECFDF5),
+                    Color(0xFFDDF5E7),
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFCBEEDB)),
+                border: Border.all(color: const Color(0xFFC5ECD6)),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF059669).withOpacity(0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1611,7 +1745,7 @@ class _GradientRingPainter extends CustomPainter {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Coiled Lime-Green Measuring Tape Illustration Painter
+// Realistic 3D Coiled Lime-Green Measuring Tape Illustration Painter
 // ─────────────────────────────────────────────────────────────────────────────
 class _MeasuringTapePainter extends CustomPainter {
   @override
@@ -1619,36 +1753,56 @@ class _MeasuringTapePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Soft drop shadow under tape
+    // Soft realistic contact shadow under coiled tape
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(w * 0.5, h * 0.82),
-        width: w * 0.82,
+        center: Offset(w * 0.50, h * 0.85),
+        width: w * 0.84,
         height: h * 0.28,
       ),
       Paint()
-        ..color = Colors.black.withOpacity(0.10)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        ..color = Colors.black.withOpacity(0.14)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
 
-    // Inner back wall of coiled tape
-    final backRect = Rect.fromLTWH(w * 0.14, h * 0.18, w * 0.72, h * 0.44);
+    // Outer & inner coiled spiral rings inside the roll
     canvas.drawOval(
-      backRect,
+      Rect.fromLTWH(w * 0.10, h * 0.14, w * 0.80, h * 0.48),
       Paint()
-        ..color = const Color(0xFF9AC94B)
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF7FA932), Color(0xFFA3D24D)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h))
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 8.0,
+        ..strokeWidth = 7.5,
     );
 
-    // Outer front ribbon of measuring tape
+    canvas.drawOval(
+      Rect.fromLTWH(w * 0.20, h * 0.21, w * 0.60, h * 0.34),
+      Paint()
+        ..color = const Color(0xFF8BB839).withOpacity(0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.0,
+    );
+
+    // Subtle inner rim highlight on back wall
+    canvas.drawOval(
+      Rect.fromLTWH(w * 0.12, h * 0.15, w * 0.76, h * 0.44),
+      Paint()
+        ..color = Colors.white.withOpacity(0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    // Outer front 3D cylindrical ribbon of measuring tape
     final frontPath = Path()
-      ..moveTo(w * 0.06, h * 0.42)
-      ..quadraticBezierTo(w * 0.06, h * 0.74, w * 0.50, h * 0.76)
-      ..quadraticBezierTo(w * 0.94, h * 0.74, w * 0.94, h * 0.42)
-      ..lineTo(w * 0.94, h * 0.62)
-      ..quadraticBezierTo(w * 0.94, h * 0.90, w * 0.50, h * 0.92)
-      ..quadraticBezierTo(w * 0.06, h * 0.90, w * 0.06, h * 0.62)
+      ..moveTo(w * 0.06, h * 0.40)
+      ..quadraticBezierTo(w * 0.06, h * 0.72, w * 0.50, h * 0.74)
+      ..quadraticBezierTo(w * 0.94, h * 0.72, w * 0.94, h * 0.40)
+      ..lineTo(w * 0.94, h * 0.63)
+      ..quadraticBezierTo(w * 0.94, h * 0.91, w * 0.50, h * 0.93)
+      ..quadraticBezierTo(w * 0.06, h * 0.91, w * 0.06, h * 0.63)
       ..close();
 
     canvas.drawPath(
@@ -1658,25 +1812,55 @@ class _MeasuringTapePainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Color(0xFFB7E36B),
-            Color(0xFFD1F08B),
-            Color(0xFFA7D956),
+            Color(0xFF9AC943),
+            Color(0xFFD5F191),
+            Color(0xFFBDE868),
+            Color(0xFF89B735),
           ],
+          stops: [0.0, 0.35, 0.68, 1.0],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
-    // Measurement tick marks along the front ribbon
+    // Top specular edge highlight along the front ribbon
+    final topEdge = Path()
+      ..moveTo(w * 0.07, h * 0.42)
+      ..quadraticBezierTo(w * 0.07, h * 0.72, w * 0.50, h * 0.74)
+      ..quadraticBezierTo(w * 0.93, h * 0.72, w * 0.93, h * 0.42);
+    canvas.drawPath(
+      topEdge,
+      Paint()
+        ..color = Colors.white.withOpacity(0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+
+    // Metallic silver end-clasp on right tip
+    final claspRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.89, h * 0.43, w * 0.06, h * 0.21),
+      const Radius.circular(1.5),
+    );
+    canvas.drawRRect(
+      claspRect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFE2E8F0), Color(0xFF94A3B8)],
+        ).createShader(claspRect.outerRect),
+    );
+
+    // Crisp centimeter & millimeter tick marks along the front ribbon
     final tickPaint = Paint()
-      ..color = const Color(0xFF3F6212).withOpacity(0.65)
-      ..strokeWidth = 1.1
+      ..color = const Color(0xFF365314).withOpacity(0.72)
+      ..strokeWidth = 1.05
       ..strokeCap = StrokeCap.round;
 
-    for (var i = 1; i <= 9; i++) {
-      final t = i / 10.0;
-      final x = w * (0.12 + t * 0.76);
+    for (var i = 1; i <= 11; i++) {
+      final t = i / 12.0;
+      final x = w * (0.11 + t * 0.75);
       final curveOffset = math.sin(t * math.pi) * (h * 0.14);
-      final yTop = h * 0.64 + curveOffset;
-      final tickLen = (i % 2 == 0) ? 5.5 : 3.5;
+      final yTop = h * 0.62 + curveOffset;
+      final tickLen = (i % 2 == 0) ? 6.0 : 3.5;
       canvas.drawLine(
         Offset(x, yTop),
         Offset(x, yTop + tickLen),
