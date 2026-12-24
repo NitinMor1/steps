@@ -113,6 +113,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final goal = stepState.stepGoal > 0 ? stepState.stepGoal : 10000;
 
     final screenWidth = MediaQuery.of(context).size.width;
+    final isFemale = (profile?.gender ??
+            ref.read(stepTrackerProvider.notifier).biometricProfile.gender) ==
+        UserGender.female;
     final bgTopOffset = -screenWidth * 0.25;
 
     return Theme(
@@ -127,7 +130,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         children: [
           // Exact scenic sunrise & frosted wave homepage background
           // Shifted upward so the sunrise & sitting person align right beside "Home"
-          // and just above the Hero Step Card, matching the screenshot.
+          // and just above the Hero Step Card.
           Positioned(
             top: bgTopOffset,
             left: 0,
@@ -135,7 +138,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             bottom: 0,
             child: IgnorePointer(
               child: Image.asset(
-                'assets/images/home_bg.jpg',
+                isFemale
+                    ? 'assets/images/home_bg_female.jpg'
+                    : 'assets/images/home_bg.jpg',
                 fit: BoxFit.fitWidth,
                 alignment: Alignment.topCenter,
               ),

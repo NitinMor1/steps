@@ -403,7 +403,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             right: 0,
             height: heroHeight + 48,
             child: Image.asset(
-              'assets/images/home_bg.jpg',
+              'assets/images/login_hero.jpg',
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
             ),
