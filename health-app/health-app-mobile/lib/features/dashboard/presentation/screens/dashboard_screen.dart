@@ -654,7 +654,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  // ── 4. Interactive Weekly Momentum Card (Screenshot Match) ─────────────────
+  // ── 4. Professional Weekly Momentum Card ────────────────────────────────────
   Widget _buildWeeklyOverviewCard(
     BuildContext context,
     AsyncValue<List<DailyActivityEntry>> weeklyAsync,
@@ -679,17 +679,59 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     final totalSteps = days.fold<int>(0, (sum, e) => sum + e.steps);
     final avgSteps = (totalSteps / 7).round();
+    final goalsHit = days.where((e) => e.steps >= goal).length;
+    final bestEntry = days.reduce((a, b) => a.steps >= b.steps ? a : b);
+    final bestDt = DateTime.tryParse(bestEntry.date);
     final maxSteps =
         days.fold<int>(goal, (m, e) => e.steps > m ? e.steps : m);
     final safeSelected = _selectedDayIndex.clamp(0, days.length - 1);
-    final goalLineRatio = maxSteps > 0 ? (goal / maxSteps).clamp(0.1, 1.0) : 0.7;
+    final selectedEntry = days[safeSelected];
+    final selectedDt = DateTime.tryParse(selectedEntry.date);
+    final selectedPct = goal > 0
+        ? ((selectedEntry.steps / goal) * 100).round().clamp(0, 999)
+        : 0;
+    final selectedGoalMet = selectedEntry.steps >= goal;
+    final selectedDistKm = selectedEntry.distanceMeters > 0
+        ? selectedEntry.distanceMeters / 1000.0
+        : selectedEntry.steps * 0.00075;
+    final goalLineRatio = maxSteps > 0 ? (goal / maxSteps).clamp(0.15, 0.96) : 0.7;
+
+    String formatAxisSteps(int val) {
+      if (val <= 0) return '0';
+      if (val >= 1000) {
+        final k = val / 1000.0;
+        return k % 1 == 0 ? '${k.toInt()}k' : '${k.toStringAsFixed(1)}k';
+      }
+      return '$val';
+    }
+
+    final yTopLabel = formatAxisSteps(maxSteps);
+    final yMidLabel = formatAxisSteps((maxSteps / 2).round());
 
     const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const monthLabels = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+
+    final selectedLabel = safeSelected == days.length - 1
+        ? 'Today'
+        : (selectedDt != null
+            ? '${weekdayLabels[(selectedDt.weekday - 1) % 7]}, ${selectedDt.day} ${monthLabels[selectedDt.month - 1]}'
+            : weekdayLabels[safeSelected]);
+
+    final bestDayLabel = bestDt != null
+        ? weekdayLabels[(bestDt.weekday - 1) % 7]
+        : '—';
+
+    final goalTag = goal % 1000 == 0
+        ? '${goal ~/ 1000}k goal'
+        : '${(goal / 1000).toStringAsFixed(1)}k goal';
 
     return _BouncyTapCard(
       onTap: () => context.go('/activity'),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
         decoration: BoxDecoration(
           color: _cardSurface,
           borderRadius: BorderRadius.circular(24),
@@ -705,233 +747,519 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header row
             Row(
               children: [
-                const Icon(
-                  Icons.bar_chart_rounded,
-                  color: _tealAccent,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Weekly Momentum',
-                  style: TextStyle(
-                    color: _textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE6F7EE),
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                ),
-                const Spacer(),
-                Text(
-                  'Avg ${_formatNumber(avgSteps)} steps',
-                  style: const TextStyle(
+                  child: const Icon(
+                    Icons.insights_rounded,
                     color: _emeraldDark,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    size: 18,
                   ),
                 ),
-                const SizedBox(width: 2),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: _textSecondary,
-                  size: 18,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Weekly Momentum',
+                        style: TextStyle(
+                          color: _textPrimary,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.25,
+                        ),
+                      ),
+                      Text(
+                        'Last 7 days · $goalsHit of 7 goals hit',
+                        style: const TextStyle(
+                          color: _mutedText,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF4F7FA),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _cardBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Avg ${_formatNumber(avgSteps)}',
+                        style: const TextStyle(
+                          color: _emeraldDark,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: _textSecondary,
+                        size: 15,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
 
-            // Realistic Bar Chart with Recessed Channels, Specular Bars & Dashed Goal Line
-            SizedBox(
-              height: 122,
-              child: Stack(
+            // Selected Day Inspector Pill
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF6F9FC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _cardBorder),
+              ),
+              child: Row(
                 children: [
-                  Positioned.fill(
-                    bottom: 28,
-                    child: CustomPaint(
-                      painter: _DashedGoalLinePainter(
-                        ratioFromBottom: goalLineRatio,
-                        color: const Color(0xFFCBD5E1),
-                      ),
+                  Text(
+                    selectedLabel,
+                    style: const TextStyle(
+                      color: _textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Positioned(
-                    right: 0,
-                    bottom: 28 + (94 * goalLineRatio).clamp(8.0, 82.0) + 3,
-                    child: Text(
-                      '${goal ~/ 1000}k',
-                      style: TextStyle(
-                        color: _mutedText.withOpacity(0.75),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 3,
+                    height: 3,
+                    decoration: const BoxDecoration(
+                      color: _mutedText,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List.generate(days.length, (i) {
-                      final entry = days[i];
-                      final isToday = i == days.length - 1;
-                      final isSelected = i == safeSelected;
-                      final dt = DateTime.tryParse(entry.date);
-                      final label = dt != null
-                          ? weekdayLabels[(dt.weekday - 1) % 7]
-                          : weekdayLabels[i];
-                      final targetBarRatio = maxSteps > 0
-                          ? (entry.steps / maxSteps).clamp(0.14, 1.0)
-                          : 0.14;
-                      final barWidth = isToday || isSelected ? 25.0 : 22.0;
+                  const SizedBox(width: 8),
+                  Text(
+                    '${_formatNumber(selectedEntry.steps)} steps',
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '· ${selectedDistKm.toStringAsFixed(1)} km',
+                    style: const TextStyle(
+                      color: _mutedText,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: selectedGoalMet
+                          ? const Color(0xFFE6F7EE)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: selectedGoalMet
+                            ? _emeraldAccent.withOpacity(0.4)
+                            : _cardBorder,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (selectedGoalMet) ...[
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: _emeraldDark,
+                            size: 12,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          selectedGoalMet ? 'Goal Met' : '$selectedPct%',
+                          style: TextStyle(
+                            color:
+                                selectedGoalMet ? _emeraldDark : _textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
 
-                      return Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _selectedDayIndex = i);
-                          },
+            // Bar Chart with Left Y-Axis Scale, Recessed Channels & Goal Line
+            SizedBox(
+              height: 136,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Left Y-Axis Labels
+                  SizedBox(
+                    width: 32,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 30),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            yTopLabel,
+                            style: const TextStyle(
+                              color: _mutedText,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          Text(
+                            yMidLabel,
+                            style: const TextStyle(
+                              color: _mutedText,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          const Text(
+                            '0',
+                            style: TextStyle(
+                              color: _mutedText,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        // Subtle horizontal gridlines (top & mid)
+                        Positioned.fill(
+                          bottom: 30,
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: Stack(
-                                    alignment: Alignment.bottomCenter,
-                                    children: [
-                                      // Recessed track channel
-                                      Container(
-                                        width: barWidth,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFF1F5F9),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color: const Color(0xFFE5ECF3),
-                                            width: 0.6,
-                                          ),
-                                        ),
-                                      ),
-                                      // Animated 3D glossy bar
-                                      TweenAnimationBuilder<double>(
-                                        tween: Tween<double>(
-                                          begin: 0.08,
-                                          end: entry.steps == 0
-                                              ? 0.14
-                                              : targetBarRatio,
-                                        ),
-                                        duration: Duration(
-                                            milliseconds: 520 + i * 75),
-                                        curve: Curves.easeOutCubic,
-                                        builder: (context, animHeight, _) {
-                                          return FractionallySizedBox(
-                                            heightFactor: animHeight,
-                                            child: AnimatedContainer(
-                                              duration: const Duration(
-                                                  milliseconds: 220),
-                                              width: barWidth,
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                gradient: LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                  colors: isToday || isSelected
-                                                      ? const [
-                                                          Color(0xFF34D399),
-                                                          Color(0xFF10B981),
-                                                          Color(0xFF059669),
-                                                        ]
-                                                      : const [
-                                                          Color(0xFF6EE7B7),
-                                                          Color(0xFF34D399),
-                                                          Color(0xFF10B981),
-                                                        ],
-                                                ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: (isToday ||
-                                                                isSelected
-                                                            ? const Color(
-                                                                0xFF059669)
-                                                            : const Color(
-                                                                0xFF10B981))
-                                                        .withOpacity(
-                                                            isToday ||
-                                                                    isSelected
-                                                                ? 0.28
-                                                                : 0.14),
-                                                    blurRadius:
-                                                        isToday || isSelected
-                                                            ? 8
-                                                            : 4,
-                                                    offset: const Offset(0, 3),
-                                                  ),
-                                                ],
-                                              ),
-                                              child: ClipRRect(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                child: Align(
-                                                  alignment: Alignment.topCenter,
-                                                  child: Container(
-                                                    height: 4,
-                                                    decoration: BoxDecoration(
-                                                      gradient: LinearGradient(
-                                                        begin:
-                                                            Alignment.topCenter,
-                                                        end: Alignment
-                                                            .bottomCenter,
-                                                        colors: [
-                                                          Colors.white
-                                                              .withOpacity(0.42),
-                                                          Colors.white
-                                                              .withOpacity(0.0),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                              Container(
+                                height: 1,
+                                color: const Color(0xFFF1F5F9),
                               ),
-                              const SizedBox(height: 8),
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? const Color(0xFFE6F7EE)
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    color: isSelected
-                                        ? _emeraldDark
-                                        : isToday
-                                            ? _textPrimary
-                                            : _textSecondary,
-                                    fontSize: 10.5,
-                                    fontWeight: isSelected || isToday
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
+                              Container(
+                                height: 1,
+                                color: const Color(0xFFF1F5F9),
+                              ),
+                              Container(
+                                height: 1,
+                                color: const Color(0xFFE6ECF2),
                               ),
                             ],
                           ),
                         ),
-                      );
-                    }),
+                        Positioned.fill(
+                          bottom: 30,
+                          child: CustomPaint(
+                            painter: _DashedGoalLinePainter(
+                              ratioFromBottom: goalLineRatio,
+                              color: const Color(0xFFCBD5E1),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 30 + (106 * goalLineRatio).clamp(8.0, 92.0) + 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              goalTag,
+                              style: const TextStyle(
+                                color: _mutedText,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: List.generate(days.length, (i) {
+                            final entry = days[i];
+                            final isToday = i == days.length - 1;
+                            final isSelected = i == safeSelected;
+                            final hitGoal = entry.steps >= goal;
+                            final dt = DateTime.tryParse(entry.date);
+                            final label = dt != null
+                                ? weekdayLabels[(dt.weekday - 1) % 7]
+                                : weekdayLabels[i];
+                            final targetBarRatio = entry.steps <= 0
+                                ? 0.06
+                                : (entry.steps / maxSteps).clamp(0.10, 1.0);
+                            final barWidth = isSelected ? 24.0 : 20.0;
+
+                            return Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _selectedDayIndex = i);
+                                },
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: Align(
+                                        alignment: Alignment.bottomCenter,
+                                        child: Stack(
+                                          alignment: Alignment.bottomCenter,
+                                          children: [
+                                            // Recessed track channel
+                                            Container(
+                                              width: barWidth,
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF1F5F9),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: isSelected
+                                                      ? _emeraldAccent
+                                                          .withOpacity(0.35)
+                                                      : const Color(0xFFE5ECF3),
+                                                  width: isSelected ? 1.0 : 0.6,
+                                                ),
+                                              ),
+                                            ),
+                                            // Animated bar
+                                            TweenAnimationBuilder<double>(
+                                              tween: Tween<double>(
+                                                begin: 0.05,
+                                                end: targetBarRatio,
+                                              ),
+                                              duration: Duration(
+                                                  milliseconds: 480 + i * 70),
+                                              curve: Curves.easeOutCubic,
+                                              builder:
+                                                  (context, animHeight, _) {
+                                                return FractionallySizedBox(
+                                                  heightFactor: animHeight,
+                                                  child: AnimatedContainer(
+                                                    duration: const Duration(
+                                                        milliseconds: 220),
+                                                    width: barWidth,
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              8),
+                                                      gradient: entry.steps <= 0
+                                                          ? const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                    0xFFCBD5E1),
+                                                                Color(
+                                                                    0xFFCBD5E1),
+                                                              ],
+                                                            )
+                                                          : LinearGradient(
+                                                              begin: Alignment
+                                                                  .topCenter,
+                                                              end: Alignment
+                                                                  .bottomCenter,
+                                                              colors: isSelected ||
+                                                                      hitGoal
+                                                                  ? const [
+                                                                      Color(
+                                                                          0xFF34D399),
+                                                                      Color(
+                                                                          0xFF10B981),
+                                                                      Color(
+                                                                          0xFF059669),
+                                                                    ]
+                                                                  : const [
+                                                                      Color(
+                                                                          0xFF99F6E4),
+                                                                      Color(
+                                                                          0xFF5EEAD4),
+                                                                      Color(
+                                                                          0xFF14B8A6),
+                                                                    ],
+                                                            ),
+                                                      boxShadow: entry.steps <=
+                                                              0
+                                                          ? null
+                                                          : [
+                                                              BoxShadow(
+                                                                color: (isSelected ||
+                                                                            hitGoal
+                                                                        ? const Color(
+                                                                            0xFF059669)
+                                                                        : const Color(
+                                                                            0xFF0D9488))
+                                                                    .withOpacity(
+                                                                        isSelected
+                                                                            ? 0.28
+                                                                            : 0.14),
+                                                                blurRadius:
+                                                                    isSelected
+                                                                        ? 8
+                                                                        : 4,
+                                                                offset:
+                                                                    const Offset(
+                                                                        0, 3),
+                                                              ),
+                                                            ],
+                                                    ),
+                                                    child: entry.steps <= 0
+                                                        ? null
+                                                        : ClipRRect(
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        8),
+                                                            child: Align(
+                                                              alignment:
+                                                                  Alignment
+                                                                      .topCenter,
+                                                              child: Container(
+                                                                height: 4,
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  gradient:
+                                                                      LinearGradient(
+                                                                    begin: Alignment
+                                                                        .topCenter,
+                                                                    end: Alignment
+                                                                        .bottomCenter,
+                                                                    colors: [
+                                                                      Colors
+                                                                          .white
+                                                                          .withOpacity(0.42),
+                                                                      Colors
+                                                                          .white
+                                                                          .withOpacity(0.0),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? const Color(0xFFE6F7EE)
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        label,
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? _emeraldDark
+                                              : isToday
+                                                  ? _textPrimary
+                                                  : _mutedText,
+                                          fontSize: 10.5,
+                                          fontWeight: isSelected || isToday
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Bottom 3-Metric Summary Strip
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _cardBorder),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _WeeklyStatCell(
+                      label: 'Weekly Total',
+                      value: _formatNumber(totalSteps),
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    color: _cardBorder,
+                  ),
+                  Expanded(
+                    child: _WeeklyStatCell(
+                      label: 'Best ($bestDayLabel)',
+                      value: _formatNumber(bestEntry.steps),
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    color: _cardBorder,
+                  ),
+                  Expanded(
+                    child: _WeeklyStatCell(
+                      label: 'Goals Hit',
+                      value: '$goalsHit / 7',
+                      highlight: goalsHit > 0,
+                    ),
                   ),
                 ],
               ),
@@ -1903,4 +2231,48 @@ class _SneakerIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _WeeklyStatCell extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool highlight;
+
+  const _WeeklyStatCell({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: highlight ? _emeraldDark : _textPrimary,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: _mutedText,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
 }
