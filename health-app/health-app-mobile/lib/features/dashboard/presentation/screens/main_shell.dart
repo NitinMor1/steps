@@ -28,7 +28,7 @@ class MainShell extends ConsumerWidget {
 
     return Scaffold(
       extendBody: !hideBottomBar,
-      backgroundColor: index == 0 ? const Color(0xFFEDF2F7) : const Color(0xFF0A1014),
+      backgroundColor: const Color(0xFFEDF2F7),
       body: child,
       bottomNavigationBar: hideBottomBar
           ? null
@@ -70,7 +70,7 @@ class _FloatingGlassNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final isLightHome = selectedIndex == 0;
+    const isLightHome = true;
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -84,24 +84,18 @@ class _FloatingGlassNavBar extends StatelessWidget {
             bottom: bottomPadding > 0 ? bottomPadding : 10,
           ),
           decoration: BoxDecoration(
-            color: isLightHome
-                ? Colors.white.withOpacity(0.96)
-                : const Color(0xFF101920).withOpacity(0.96),
+            color: Colors.white.withOpacity(0.96),
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(22)),
-            border: Border(
+            border: const Border(
               top: BorderSide(
-                color: isLightHome
-                    ? const Color(0xFFE2E8F0)
-                    : Colors.white.withOpacity(0.08),
+                color: Color(0xFFE2E8F0),
                 width: 1,
               ),
             ),
             boxShadow: [
               BoxShadow(
-                color: isLightHome
-                    ? const Color(0xFF0F172A).withOpacity(0.06)
-                    : Colors.black.withOpacity(0.45),
+                color: const Color(0xFF0F172A).withOpacity(0.06),
                 blurRadius: 20,
                 offset: const Offset(0, -4),
               ),

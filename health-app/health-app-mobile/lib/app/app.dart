@@ -16,7 +16,7 @@ class HealthApp extends ConsumerWidget {
       title: 'HealthApp',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      darkTheme: AppTheme.lightTheme,
       themeMode: themeMode,
       routerConfig: router,
     );

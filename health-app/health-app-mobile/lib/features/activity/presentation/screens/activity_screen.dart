@@ -6,20 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/home_ui.dart';
 import '../../../../core/providers/activity_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
 import '../../../../core/providers/meal_checkin_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
 
-const _bgCanvas = Color(0xFF0C120E);
-const _cardSurface = Color(0xFF141E18);
-const _cardElevated = Color(0xFF1B2820);
-const _borderSubtle = Color(0xFF233329);
-const _lightPrimary = Color(0xFFF3F6F4);
-const _lightSecondary = Color(0xFFA7B5AC);
-const _mutedText = Color(0xFF7D8C83);
-const _emeraldAccent = Color(0xFF2CE59B);
-const _amberAccent = Color(0xFFF5A623);
 
 class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
@@ -42,85 +34,84 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final journey = journeyAsync.valueOrNull;
 
     return Scaffold(
-      backgroundColor: _bgCanvas,
-      appBar: AppBar(
-        backgroundColor: _bgCanvas,
-        elevation: 0,
-        title: const Text(
-          'Activity & Day Log',
-          style: TextStyle(
-            color: _lightPrimary,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-          ),
-        ),
-      ),
-      body: RefreshIndicator(
-        color: _emeraldAccent,
-        backgroundColor: _cardElevated,
-        onRefresh: () async {
-          ref.invalidate(activityHistoryProvider(days));
-          ref.invalidate(virtualJourneyProvider);
-          await ref.read(mealCheckinProvider.notifier).reloadFromStorage();
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Period Toggle (7 Days vs 30 Days)
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: _cardSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _borderSubtle),
-                ),
-                child: Row(
-                  children: [
-                    _PeriodTab(
-                      label: '7 Days',
-                      selected: _selectedPeriod == 0,
-                      onTap: () => setState(() => _selectedPeriod = 0),
-                    ),
-                    _PeriodTab(
-                      label: '30 Days',
-                      selected: _selectedPeriod == 1,
-                      onTap: () => setState(() => _selectedPeriod = 1),
-                    ),
-                  ],
-                ),
+      backgroundColor: HomeUi.bgCanvas,
+      body: HomeBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: HomeUi.emeraldDark,
+            backgroundColor: HomeUi.cardSurface,
+            onRefresh: () async {
+              ref.invalidate(activityHistoryProvider(days));
+              ref.invalidate(virtualJourneyProvider);
+              await ref.read(mealCheckinProvider.notifier).reloadFromStorage();
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              const SizedBox(height: 16),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Activity & Day Log',
+                    style: TextStyle(
+                      color: HomeUi.textPrimary,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-              // Major Stats Summary Strip
-              _buildMajorStatsGrid(history),
-              const SizedBox(height: 16),
+                  // Period Toggle (7 Days vs 30 Days)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: HomeUi.cardDecoration(radius: 16),
+                    child: Row(
+                      children: [
+                        _PeriodTab(
+                          label: '7 Days',
+                          selected: _selectedPeriod == 0,
+                          onTap: () => setState(() => _selectedPeriod = 0),
+                        ),
+                        _PeriodTab(
+                          label: '30 Days',
+                          selected: _selectedPeriod == 1,
+                          onTap: () => setState(() => _selectedPeriod = 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-              // Bar Chart Card
-              _buildChartCard(history, stepState.stepGoal),
-              const SizedBox(height: 20),
+                  // Major Stats Summary Strip
+                  _buildMajorStatsGrid(history),
+                  const SizedBox(height: 16),
 
-              // Day-Wise Activity & Meal Log (tap any day -> DayDetailScreen)
-              _buildDailyLogSection(
-                history,
-                mealState,
-                stepState.stepGoal,
-                historyAsync.isLoading,
+                  // Bar Chart Card
+                  _buildChartCard(history, stepState.stepGoal),
+                  const SizedBox(height: 20),
+
+                  // Day-Wise Activity & Meal Log (tap any day -> DayDetailScreen)
+                  _buildDailyLogSection(
+                    history,
+                    mealState,
+                    stepState.stepGoal,
+                    historyAsync.isLoading,
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Personal Records Section
+                  _buildPersonalRecords(stepState, history),
+                  const SizedBox(height: 20),
+
+                  // Virtual Walking Journey
+                  if (journey != null) _buildVirtualJourneyCard(journey),
+                ],
               ),
-              const SizedBox(height: 20),
-
-              // Personal Records Section
-              _buildPersonalRecords(stepState, history),
-              const SizedBox(height: 20),
-
-              // Virtual Walking Journey
-              if (journey != null) _buildVirtualJourneyCard(journey),
-            ],
+            ),
           ),
         ),
       ),
@@ -142,7 +133,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             label: 'TOTAL STEPS',
             value: numberFmt.format(totalSteps),
             sub: 'Avg ${numberFmt.format(avgSteps)}/day',
-            accent: _emeraldAccent,
+            accent: HomeUi.emeraldDark,
           ),
         ),
         const SizedBox(width: 10),
@@ -151,7 +142,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             label: 'BURNED',
             value: '${numberFmt.format(totalBurned.round())} kcal',
             sub: '${totalKm.toStringAsFixed(1)} km walked',
-            accent: _amberAccent,
+            accent: HomeUi.amberAccent,
           ),
         ),
       ],
@@ -168,11 +159,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -182,7 +169,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               const Text(
                 'DAILY STEP TREND',
                 style: TextStyle(
-                  color: _mutedText,
+                  color: HomeUi.mutedText,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
@@ -191,7 +178,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               Text(
                 'Goal ${numberFmt.format(stepGoal)}',
                 style: const TextStyle(
-                  color: _emeraldAccent,
+                  color: HomeUi.emeraldDark,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -204,7 +191,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             width: double.infinity,
             child: history.isEmpty
                 ? const Center(
-                    child: CircularProgressIndicator(color: _emeraldAccent),
+                    child: CircularProgressIndicator(color: HomeUi.emeraldDark),
                   )
                 : BarChart(
                     BarChartData(
@@ -213,6 +200,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                       barTouchData: BarTouchData(
                         enabled: true,
                         touchTooltipData: BarTouchTooltipData(
+                          tooltipBgColor: HomeUi.textPrimary,
                           getTooltipItem: (group, groupIndex, rod, rodIndex) {
                             final idx = group.x.toInt();
                             if (idx < 0 || idx >= history.length) return null;
@@ -255,7 +243,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                 child: Text(
                                   label,
                                   style: TextStyle(
-                                    color: isToday ? _emeraldAccent : _mutedText,
+                                    color: isToday
+                                        ? HomeUi.emeraldDark
+                                        : HomeUi.mutedText,
                                     fontSize: 10,
                                     fontWeight: isToday
                                         ? FontWeight.w800
@@ -273,7 +263,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         rightTitles: const AxisTitles(
                             sideTitles: SideTitles(showTitles: false)),
                       ),
-                      gridData: const FlGridData(show: false),
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        horizontalInterval: maxY / 4,
+                        getDrawingHorizontalLine: (value) => const FlLine(
+                          color: HomeUi.cardBorder,
+                          strokeWidth: 1,
+                          dashArray: [4, 4],
+                        ),
+                      ),
                       borderData: FlBorderData(show: false),
                       barGroups: List.generate(history.length, (i) {
                         final entry = history[i];
@@ -284,8 +283,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                             BarChartRodData(
                               toY: entry.steps.toDouble(),
                               color: isToday
-                                  ? _emeraldAccent
-                                  : const Color(0xFF26533E),
+                                  ? HomeUi.emeraldDark
+                                  : HomeUi.emeraldAccent.withOpacity(0.32),
                               width: _selectedPeriod == 0 ? 18 : 6,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(6),
@@ -322,7 +321,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             const Text(
               'DAY-WISE LOG',
               style: TextStyle(
-                color: _mutedText,
+                color: HomeUi.mutedText,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.1,
@@ -331,7 +330,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             const SizedBox(width: 8),
             const Text(
               '• Tap any day for full details',
-              style: TextStyle(color: _lightSecondary, fontSize: 11),
+              style: TextStyle(color: HomeUi.textSecondary, fontSize: 11),
             ),
             const Spacer(),
             if (isLoading)
@@ -339,24 +338,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 width: 14,
                 height: 14,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: _emeraldAccent),
+                    strokeWidth: 2, color: HomeUi.emeraldDark),
               ),
           ],
         ),
         const SizedBox(height: 10),
         Container(
-          decoration: BoxDecoration(
-            color: _cardSurface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.07)),
-          ),
+          decoration: HomeUi.cardDecoration(radius: 20),
           child: reversed.isEmpty
               ? const Padding(
                   padding: EdgeInsets.all(20),
                   child: Center(
                     child: Text(
                       'Start walking or log a meal to build your daily history',
-                      style: TextStyle(color: _mutedText, fontSize: 13),
+                      style: TextStyle(color: HomeUi.mutedText, fontSize: 13),
                     ),
                   ),
                 )
@@ -365,7 +360,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: reversed.length,
                   separatorBuilder: (_, __) =>
-                      Divider(height: 1, color: Colors.white.withOpacity(0.06)),
+                      const Divider(height: 1, color: HomeUi.cardBorder),
                   itemBuilder: (context, index) {
                     final item = reversed[index];
                     final dt = DateTime.tryParse(item.date);
@@ -401,8 +396,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                   dateLabel,
                                   style: TextStyle(
                                     color: item.date == todayStr
-                                        ? _emeraldAccent
-                                        : _lightPrimary,
+                                        ? HomeUi.emeraldDark
+                                        : HomeUi.textPrimary,
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -410,20 +405,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                 if (goalMet) ...[
                                   const SizedBox(width: 6),
                                   const Icon(Icons.check_circle_rounded,
-                                      color: _emeraldAccent, size: 15),
+                                      color: HomeUi.emeraldDark, size: 15),
                                 ],
                                 const Spacer(),
                                 Text(
                                   '${numberFmt.format(item.steps)} steps',
                                   style: const TextStyle(
-                                    color: _lightPrimary,
+                                    color: HomeUi.textPrimary,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 const SizedBox(width: 4),
                                 const Icon(Icons.chevron_right_rounded,
-                                    color: _mutedText, size: 18),
+                                    color: HomeUi.mutedText, size: 18),
                               ],
                             ),
                             const SizedBox(height: 7),
@@ -432,11 +427,11 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                               child: LinearProgressIndicator(
                                 value: progress,
                                 minHeight: 5,
-                                backgroundColor: _cardElevated,
+                                backgroundColor: HomeUi.cardElevated,
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   goalMet
-                                      ? _emeraldAccent
-                                      : const Color(0xFF7DD3FC),
+                                      ? HomeUi.emeraldDark
+                                      : HomeUi.skyAccent,
                                 ),
                               ),
                             ),
@@ -446,17 +441,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                 Text(
                                   '${item.distanceKm.toStringAsFixed(2)} km • Burned ${item.activeCalories.round()} kcal',
                                   style: const TextStyle(
-                                      color: _mutedText, fontSize: 11.5),
+                                      color: HomeUi.mutedText, fontSize: 11.5),
                                 ),
                                 const Spacer(),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
+                                  decoration: HomeUi.subtleCardDecoration(
+                                    radius: 8,
                                     color: mealCount > 0
-                                        ? _amberAccent.withOpacity(0.14)
-                                        : _cardElevated,
-                                    borderRadius: BorderRadius.circular(8),
+                                        ? HomeUi.amberAccent.withOpacity(0.12)
+                                        : HomeUi.cardElevated,
+                                    borderColor: mealCount > 0
+                                        ? HomeUi.amberAccent.withOpacity(0.25)
+                                        : HomeUi.cardBorder,
                                   ),
                                   child: Text(
                                     mealCount > 0
@@ -464,8 +462,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                         : 'No meals logged',
                                     style: TextStyle(
                                       color: mealCount > 0
-                                          ? _amberAccent
-                                          : _mutedText,
+                                          ? HomeUi.amberAccent
+                                          : HomeUi.mutedText,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -512,7 +510,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         const Text(
           'PERSONAL RECORDS',
           style: TextStyle(
-            color: _mutedText,
+            color: HomeUi.mutedText,
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.1,
@@ -524,7 +522,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             Expanded(
               child: _buildRecordCard(
                 Icons.emoji_events_rounded,
-                _amberAccent,
+                HomeUi.amberAccent,
                 numberFmt.format(bestSteps),
                 'steps',
                 'Best Day Record',
@@ -534,7 +532,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             Expanded(
               child: _buildRecordCard(
                 Icons.local_fire_department_rounded,
-                const Color(0xFFF87171),
+                HomeUi.coralAccent,
                 '$streakDays days',
                 '',
                 'Active Streak',
@@ -548,7 +546,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             Expanded(
               child: _buildRecordCard(
                 Icons.straighten_rounded,
-                const Color(0xFF7DD3FC),
+                HomeUi.skyAccent,
                 bestDistanceKm.toStringAsFixed(1),
                 'km',
                 'Furthest Distance',
@@ -558,7 +556,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             Expanded(
               child: _buildRecordCard(
                 Icons.speed_rounded,
-                _emeraldAccent,
+                HomeUi.emeraldDark,
                 numberFmt.format(bestCalories.round()),
                 'kcal',
                 'Max Burned',
@@ -574,11 +572,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       IconData icon, Color color, String value, String unit, String title) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -588,18 +582,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             children: [
               Text(value,
                   style: const TextStyle(
-                      color: _lightPrimary,
+                      color: HomeUi.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w800)),
               if (unit.isNotEmpty) ...[
                 const SizedBox(width: 3),
                 Text(unit,
-                    style: const TextStyle(color: _mutedText, fontSize: 11)),
+                    style:
+                        const TextStyle(color: HomeUi.mutedText, fontSize: 11)),
               ],
             ],
           ),
           const SizedBox(height: 2),
-          Text(title, style: const TextStyle(color: _mutedText, fontSize: 11)),
+          Text(title,
+              style: const TextStyle(color: HomeUi.mutedText, fontSize: 11)),
         ],
       ),
     );
@@ -608,11 +604,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   Widget _buildVirtualJourneyCard(dynamic journey) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -621,24 +613,26 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.explore_rounded, color: _emeraldAccent, size: 20),
+                  Icon(Icons.explore_rounded,
+                      color: HomeUi.emeraldDark, size: 20),
                   SizedBox(width: 8),
                   Text('Virtual Walking Journey',
                       style: TextStyle(
-                          color: _lightPrimary,
+                          color: HomeUi.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w800)),
                 ],
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: _emeraldAccent.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(8),
+                decoration: HomeUi.subtleCardDecoration(
+                  radius: 8,
+                  color: HomeUi.mintBg,
+                  borderColor: HomeUi.emeraldAccent.withOpacity(0.3),
                 ),
                 child: Text('${journey.progressPercent}%',
                     style: const TextStyle(
-                        color: _emeraldAccent,
+                        color: HomeUi.emeraldDark,
                         fontSize: 11,
                         fontWeight: FontWeight.w700)),
               ),
@@ -646,7 +640,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ),
           const SizedBox(height: 6),
           Text(journey.journeyName,
-              style: const TextStyle(color: _mutedText, fontSize: 12)),
+              style: const TextStyle(color: HomeUi.mutedText, fontSize: 12)),
           const SizedBox(height: 14),
           ...journey.checkpoints.map<Widget>((cp) {
             final isReached = cp.reached;
@@ -658,7 +652,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     isReached
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
-                    color: isReached ? _emeraldAccent : _mutedText,
+                    color: isReached ? HomeUi.emeraldDark : HomeUi.mutedText,
                     size: 18,
                   ),
                   const SizedBox(width: 10),
@@ -666,7 +660,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     child: Text(
                       cp.name,
                       style: TextStyle(
-                        color: isReached ? _lightPrimary : _mutedText,
+                        color:
+                            isReached ? HomeUi.textPrimary : HomeUi.mutedText,
                         fontSize: 13,
                         fontWeight:
                             isReached ? FontWeight.w700 : FontWeight.normal,
@@ -676,7 +671,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   Text(
                     '${cp.distanceKm.toInt()} km',
                     style: TextStyle(
-                        color: isReached ? _emeraldAccent : _mutedText,
+                        color:
+                            isReached ? HomeUi.emeraldDark : HomeUi.mutedText,
                         fontSize: 11),
                   ),
                 ],
@@ -708,14 +704,14 @@ class _PeriodTab extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? _emeraldAccent : Colors.transparent,
+            color: selected ? HomeUi.emeraldDark : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected ? const Color(0xFF071A10) : _lightSecondary,
+              color: selected ? Colors.white : HomeUi.textSecondary,
               fontWeight: FontWeight.w800,
               fontSize: 12.5,
             ),
@@ -743,18 +739,14 @@ class _SummaryMiniCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             style: const TextStyle(
-              color: _mutedText,
+              color: HomeUi.mutedText,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.0,
@@ -770,7 +762,8 @@ class _SummaryMiniCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Text(sub, style: const TextStyle(color: _lightSecondary, fontSize: 11)),
+          Text(sub,
+              style: const TextStyle(color: HomeUi.textSecondary, fontSize: 11)),
         ],
       ),
     );

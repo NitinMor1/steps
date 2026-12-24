@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../app/home_ui.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/providers/auth_provider.dart';
 
@@ -50,7 +51,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please accept the TrackFit Terms & Conditions'),
-          backgroundColor: Color(0xFFE53935),
+          backgroundColor: HomeUi.coralAccent,
         ),
       );
       return;
@@ -92,7 +93,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           }
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: const Color(0xFFE53935)),
+          SnackBar(content: Text(msg), backgroundColor: HomeUi.coralAccent),
         );
       }
     } catch (_) {
@@ -104,226 +105,275 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  InputDecoration _buildInputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: const TextStyle(color: HomeUi.mutedText, fontSize: 14),
+      prefixIcon: Icon(prefixIcon, color: HomeUi.mutedText, size: 20),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: HomeUi.cardElevated,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: HomeUi.cardBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: HomeUi.emeraldDark, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: HomeUi.coralAccent),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: HomeUi.coralAccent, width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF161719),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  onTap: () => context.go('/auth/login'),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF202226),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF2A2D32)),
+      backgroundColor: HomeUi.bgCanvas,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: HomeUi.textPrimary,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: GestureDetector(
+              onTap: () => context.go('/auth/login'),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: HomeUi.cardSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: HomeUi.cardBorder),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withOpacity(0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                    child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Row(
-                  children: [
-                    Text(
-                      'Join TrackFit Today',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(width: 8),
-                    Text('👤', style: TextStyle(fontSize: 24)),
                   ],
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Create your account and start tracking your steps.',
-                  style: TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: HomeUi.textPrimary,
+                  size: 22,
                 ),
-                const SizedBox(height: 32),
-
-                // Name field
-                const Text(
-                  'Full Name',
-                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _name,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
-                  decoration: InputDecoration(
-                    hintText: 'Andrew Ainsley',
-                    hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
-                    prefixIcon: const Icon(Icons.person_outline_rounded, color: Color(0xFF8D929C), size: 20),
-                    filled: true,
-                    fillColor: const Color(0xFF202226),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF2A2D32)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
-                    ),
-                  ),
-                  validator: (v) => v?.trim().isEmpty == true ? 'Enter your name' : null,
-                ),
-                const SizedBox(height: 20),
-
-                // Email field
-                const Text(
-                  'Email',
-                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
-                  decoration: InputDecoration(
-                    hintText: 'andrew.ainsley@yourdomain.com',
-                    hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
-                    prefixIcon: const Icon(Icons.mail_outline_rounded, color: Color(0xFF8D929C), size: 20),
-                    filled: true,
-                    fillColor: const Color(0xFF202226),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF2A2D32)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
-                    ),
-                  ),
-                  validator: (v) => v?.isEmpty == true ? 'Enter valid email' : null,
-                ),
-                const SizedBox(height: 20),
-
-                // Password field
-                const Text(
-                  'Password',
-                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _password,
-                  obscureText: _obscure,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
-                  decoration: InputDecoration(
-                    hintText: '••••••••••••',
-                    hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
-                    prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFF8D929C), size: 20),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: const Color(0xFF8D929C),
-                        size: 20,
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: HomeBackdrop(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  const Row(
+                    children: [
+                      Text(
+                        'Join TrackFit Today',
+                        style: TextStyle(
+                          color: HomeUi.textPrimary,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFF202226),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF2A2D32)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
-                    ),
+                      SizedBox(width: 8),
+                      Text('👤', style: TextStyle(fontSize: 24)),
+                    ],
                   ),
-                  validator: (v) => (v?.length ?? 0) < 6 ? 'Must be at least 6 characters' : null,
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Create your account and start tracking your steps.',
+                    style: TextStyle(color: HomeUi.textSecondary, fontSize: 14),
+                  ),
+                  const SizedBox(height: 24),
 
-                // Terms checkbox
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => setState(() => _agreeTerms = !_agreeTerms),
-                      child: Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: _agreeTerms ? const Color(0xFFE2E4E9) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: _agreeTerms ? const Color(0xFFE2E4E9) : const Color(0xFF8D929C),
-                            width: 1.8,
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: HomeUi.cardDecoration(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Name field
+                        const Text(
+                          'Full Name',
+                          style: TextStyle(
+                            color: HomeUi.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        child: _agreeTerms
-                            ? const Icon(Icons.check, size: 16, color: Colors.white)
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'I agree to TrackFit Terms & Conditions.',
-                        style: TextStyle(color: Color(0xFF8D929C), fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-
-                // Sign up button
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: _loading ? null : _register,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE2E4E9),
-                      foregroundColor: const Color(0xFF161719),
-                      elevation: 4,
-                      shadowColor: const Color(0xFFE2E4E9).withOpacity(0.5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
-                    child: _loading
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
-                          )
-                        : const Text(
-                            'Sign up',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _name,
+                          style: const TextStyle(color: HomeUi.textPrimary, fontSize: 15),
+                          decoration: _buildInputDecoration(
+                            hintText: 'Andrew Ainsley',
+                            prefixIcon: Icons.person_outline_rounded,
                           ),
-                  ),
-                ),
-                const SizedBox(height: 24),
+                          validator: (v) => v?.trim().isEmpty == true ? 'Enter your name' : null,
+                        ),
+                        const SizedBox(height: 20),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('Already have an account? ', style: TextStyle(color: Color(0xFF8D929C), fontSize: 14)),
-                    GestureDetector(
-                      onTap: () => context.go('/auth/login'),
-                      child: const Text(
-                        'Sign in',
-                        style: TextStyle(color: Color(0xFFE2E4E9), fontSize: 14, fontWeight: FontWeight.bold),
-                      ),
+                        // Email field
+                        const Text(
+                          'Email',
+                          style: TextStyle(
+                            color: HomeUi.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          style: const TextStyle(color: HomeUi.textPrimary, fontSize: 15),
+                          decoration: _buildInputDecoration(
+                            hintText: 'andrew.ainsley@yourdomain.com',
+                            prefixIcon: Icons.mail_outline_rounded,
+                          ),
+                          validator: (v) => v?.isEmpty == true ? 'Enter valid email' : null,
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Password field
+                        const Text(
+                          'Password',
+                          style: TextStyle(
+                            color: HomeUi.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _password,
+                          obscureText: _obscure,
+                          style: const TextStyle(color: HomeUi.textPrimary, fontSize: 15),
+                          decoration: _buildInputDecoration(
+                            hintText: '••••••••••••',
+                            prefixIcon: Icons.lock_outline_rounded,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                color: HomeUi.mutedText,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(() => _obscure = !_obscure),
+                            ),
+                          ),
+                          validator: (v) => (v?.length ?? 0) < 6 ? 'Must be at least 6 characters' : null,
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Terms checkbox
+                        Row(
+                          children: [
+                            GestureDetector(
+                              onTap: () => setState(() => _agreeTerms = !_agreeTerms),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: _agreeTerms ? HomeUi.emeraldDark : HomeUi.cardSurface,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: _agreeTerms ? HomeUi.emeraldDark : HomeUi.mutedText,
+                                    width: 1.8,
+                                  ),
+                                ),
+                                child: _agreeTerms
+                                    ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                'I agree to TrackFit Terms & Conditions.',
+                                style: TextStyle(color: HomeUi.textSecondary, fontSize: 13),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 28),
+
+                        // Sign up button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: ElevatedButton(
+                            onPressed: _loading ? null : _register,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: HomeUi.emeraldDark,
+                              foregroundColor: Colors.white,
+                              elevation: 4,
+                              shadowColor: HomeUi.emeraldDark.withOpacity(0.3),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                            ),
+                            child: _loading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
+                                  )
+                                : const Text(
+                                    'Sign up',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-              ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Already have an account? ',
+                        style: TextStyle(color: HomeUi.textSecondary, fontSize: 14),
+                      ),
+                      GestureDetector(
+                        onTap: () => context.go('/auth/login'),
+                        child: const Text(
+                          'Sign in',
+                          style: TextStyle(
+                            color: HomeUi.emeraldDark,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../app/home_ui.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
 
@@ -50,93 +51,95 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF161719),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Footprints Architectural Grey Icon
-            SizedBox(
-              width: 90,
-              height: 90,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 18,
-                    top: 14,
-                    child: Transform.rotate(
-                      angle: -0.15,
-                      child: Container(
-                        width: 26,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE2E4E9),
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFE2E4E9).withOpacity(0.55),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                            ),
-                          ],
+      backgroundColor: HomeUi.bgCanvas,
+      body: HomeBackdrop(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Footprints Emerald-Teal Icon
+              SizedBox(
+                width: 90,
+                height: 90,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 18,
+                      top: 14,
+                      child: Transform.rotate(
+                        angle: -0.15,
+                        child: Container(
+                          width: 26,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: HomeUi.emeraldDark,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: HomeUi.emeraldDark.withOpacity(0.28),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    right: 18,
-                    top: 4,
-                    child: Transform.rotate(
-                      angle: 0.15,
-                      child: Container(
-                        width: 26,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFB8BCC6),
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFB8BCC6).withOpacity(0.55),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                            ),
-                          ],
+                    Positioned(
+                      right: 18,
+                      top: 4,
+                      child: Transform.rotate(
+                        angle: 0.15,
+                        child: Container(
+                          width: 26,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: HomeUi.tealAccent,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: HomeUi.tealAccent.withOpacity(0.28),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'TrackFit',
-              style: TextStyle(
-                fontSize: 34,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-                letterSpacing: -0.5,
+              const SizedBox(height: 24),
+              const Text(
+                'TrackFit',
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: HomeUi.textPrimary,
+                  letterSpacing: -0.5,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Smart Step & Health Tracker',
-              style: TextStyle(
-                fontSize: 15,
-                color: Color(0xFF9E9E9E),
-                letterSpacing: 0.2,
+              const SizedBox(height: 8),
+              const Text(
+                'Smart Step & Health Tracker',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: HomeUi.textSecondary,
+                  letterSpacing: 0.2,
+                ),
               ),
-            ),
-            const SizedBox(height: 48),
-            const SizedBox(
-              width: 26,
-              height: 26,
-              child: CircularProgressIndicator(
-                color: Color(0xFFE2E4E9),
-                strokeWidth: 2.8,
+              const SizedBox(height: 48),
+              const SizedBox(
+                width: 26,
+                height: 26,
+                child: CircularProgressIndicator(
+                  color: HomeUi.emeraldDark,
+                  strokeWidth: 2.8,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

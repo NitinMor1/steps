@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/home_ui.dart';
 import '../../../../core/models/health_profile.dart';
 import '../../../../core/models/meal_checkin.dart';
 import '../../../../core/providers/activity_provider.dart';
@@ -15,23 +16,12 @@ import '../../../../core/services/profile_health_insights.dart';
 import '../../../../core/services/step_tracker_service.dart';
 import '../../../dashboard/presentation/widgets/meal_balance_section.dart';
 
-const _bgCanvas = Color(0xFF0C120E);
-const _cardSurface = Color(0xFF141E18);
-const _cardElevated = Color(0xFF1B2820);
-const _borderSubtle = Color(0xFF233329);
-const _lightPrimary = Color(0xFFF3F6F4);
-const _lightSecondary = Color(0xFFA7B5AC);
-const _mutedText = Color(0xFF7D8C83);
-const _emeraldAccent = Color(0xFF2CE59B);
-const _amberAccent = Color(0xFFF5A623);
-const _coralAccent = Color(0xFFF87171);
-
 Color _tierColor(WeightVerdictTier tier) => switch (tier) {
-      WeightVerdictTier.loss => _emeraldAccent,
-      WeightVerdictTier.slightLoss => const Color(0xFF86EFAC),
-      WeightVerdictTier.neutral => _lightSecondary,
-      WeightVerdictTier.slightGain => _amberAccent,
-      WeightVerdictTier.gain => _coralAccent,
+      WeightVerdictTier.loss => HomeUi.emeraldDark,
+      WeightVerdictTier.slightLoss => HomeUi.emeraldAccent,
+      WeightVerdictTier.neutral => HomeUi.textSecondary,
+      WeightVerdictTier.slightGain => HomeUi.amberAccent,
+      WeightVerdictTier.gain => HomeUi.coralAccent,
     };
 
 class DayDetailScreen extends ConsumerWidget {
@@ -97,18 +87,21 @@ class DayDetailScreen extends ConsumerWidget {
     final goalMet = dayEntry.steps >= stepGoal;
 
     return Scaffold(
-      backgroundColor: _bgCanvas,
+      backgroundColor: HomeUi.bgCanvas,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: _bgCanvas,
+        backgroundColor: Colors.transparent,
+        foregroundColor: HomeUi.textPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: _lightPrimary),
+          icon: const Icon(Icons.arrow_back_rounded, color: HomeUi.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
           titleText,
           style: const TextStyle(
-            color: _lightPrimary,
+            color: HomeUi.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
@@ -118,21 +111,21 @@ class DayDetailScreen extends ConsumerWidget {
             Container(
               margin: const EdgeInsets.only(right: 16),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: _emeraldAccent.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _emeraldAccent.withOpacity(0.35)),
+              decoration: HomeUi.subtleCardDecoration(
+                radius: 12,
+                color: HomeUi.mintBg,
+                borderColor: HomeUi.emeraldAccent.withOpacity(0.35),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.check_circle_rounded,
-                      color: _emeraldAccent, size: 14),
+                      color: HomeUi.emeraldDark, size: 14),
                   SizedBox(width: 4),
                   Text(
                     'Goal Met',
                     style: TextStyle(
-                      color: _emeraldAccent,
+                      color: HomeUi.emeraldDark,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -142,239 +135,243 @@ class DayDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: ListView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
-        children: [
-          // 1. Movement & Burn Hero Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: _cardSurface,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: _borderSubtle),
-            ),
-            child: Column(
-              children: [
-                Row(
+      body: HomeBackdrop(
+        child: SafeArea(
+          child: ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
+            children: [
+              // 1. Movement & Burn Hero Card
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: HomeUi.cardDecoration(),
+                child: Column(
                   children: [
-                    SizedBox(
-                      width: 112,
-                      height: 112,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            width: 106,
-                            height: 106,
-                            child: CircularProgressIndicator(
-                              value: progress,
-                              strokeWidth: 9,
-                              strokeCap: StrokeCap.round,
-                              backgroundColor: _cardElevated,
-                              valueColor: const AlwaysStoppedAnimation(
-                                  _emeraldAccent),
-                            ),
-                          ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 112,
+                          height: 112,
+                          child: Stack(
+                            alignment: Alignment.center,
                             children: [
-                              Text(
-                                numberFmt.format(dayEntry.steps),
-                                style: const TextStyle(
-                                  color: _lightPrimary,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                              SizedBox(
+                                width: 106,
+                                height: 106,
+                                child: CircularProgressIndicator(
+                                  value: progress,
+                                  strokeWidth: 9,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor: HomeUi.cardElevated,
+                                  valueColor: const AlwaysStoppedAnimation(
+                                      HomeUi.emeraldAccent),
                                 ),
                               ),
-                              Text(
-                                '/ ${numberFmt.format(stepGoal)}',
-                                style: const TextStyle(
-                                  color: _mutedText,
-                                  fontSize: 10.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _StatLine(
-                            label: 'Distance',
-                            value: '${distanceKm.toStringAsFixed(2)} km',
-                            color: const Color(0xFF7DD3FC),
-                          ),
-                          const SizedBox(height: 10),
-                          _StatLine(
-                            label: 'Active Burn',
-                            value: '${activeKcal.round()} kcal',
-                            color: _amberAccent,
-                          ),
-                          const SizedBox(height: 10),
-                          _StatLine(
-                            label: 'Resting BMR',
-                            value: '${restingKcal.round()} kcal',
-                            color: _lightSecondary,
-                          ),
-                          const SizedBox(height: 10),
-                          _StatLine(
-                            label: 'Active Time',
-                            value: '$activeMins min',
-                            color: _emeraldAccent,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // 2. Calorie & Weight Balance Card
-          _DayBalanceCard(balance: balance),
-          const SizedBox(height: 16),
-
-          // 3. Meals Logged on This Day
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: _cardSurface,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.white.withOpacity(0.07)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Text(
-                      'MEALS & CHAI LOG',
-                      style: TextStyle(
-                        color: _mutedText,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${mealState.loggedCountForDate(dateKey)}/4 • ${mealState.eatenCaloriesForDate(dateKey)} kcal',
-                      style: const TextStyle(
-                        color: _emeraldAccent,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ...MealSlot.values.map((slot) {
-                  final opt = mealState.selectedOptionForDate(dateKey, slot);
-                  final isDone = opt != null;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(15),
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          showManualMealCheckinModal(
-                            context,
-                            ref,
-                            dateKey: dateKey,
-                            initialSlot: slot,
-                          );
-                        },
-                        child: Ink(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 11,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDone ? _cardElevated : _bgCanvas,
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(
-                              color: isDone
-                                  ? _emeraldAccent.withOpacity(0.45)
-                                  : _borderSubtle,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                isDone
-                                    ? Icons.check_circle_rounded
-                                    : Icons.add_circle_outline_rounded,
-                                color: isDone ? _emeraldAccent : _mutedText,
-                                size: 19,
-                              ),
-                              const SizedBox(width: 11),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      slot.shortLabel,
-                                      style: const TextStyle(
-                                        color: _mutedText,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    numberFmt.format(dayEntry.steps),
+                                    style: const TextStyle(
+                                      color: HomeUi.textPrimary,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      isDone
-                                          ? '${opt.title} · ${opt.subtitle}'
-                                          : 'Tap to log ${slot.shortLabel}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: isDone
-                                            ? _lightPrimary
-                                            : _lightSecondary,
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                  ),
+                                  Text(
+                                    '/ ${numberFmt.format(stepGoal)}',
+                                    style: const TextStyle(
+                                      color: HomeUi.mutedText,
+                                      fontSize: 10.5,
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                isDone
-                                    ? (opt.isSkipped
-                                        ? '0 kcal'
-                                        : '~${opt.approxCalories} kcal')
-                                    : 'Add',
-                                style: TextStyle(
-                                  color: isDone ? _amberAccent : _emeraldAccent,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _StatLine(
+                                label: 'Distance',
+                                value: '${distanceKm.toStringAsFixed(2)} km',
+                                color: HomeUi.skyAccent,
+                              ),
+                              const SizedBox(height: 10),
+                              _StatLine(
+                                label: 'Active Burn',
+                                value: '${activeKcal.round()} kcal',
+                                color: HomeUi.amberAccent,
+                              ),
+                              const SizedBox(height: 10),
+                              _StatLine(
+                                label: 'Resting BMR',
+                                value: '${restingKcal.round()} kcal',
+                                color: HomeUi.textSecondary,
+                              ),
+                              const SizedBox(height: 10),
+                              _StatLine(
+                                label: 'Active Time',
+                                value: '$activeMins min',
+                                color: HomeUi.emeraldDark,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
 
-          // 4. BMI & Weight Goal Snapshot
-          _DayBmiCard(profile: profile),
-        ],
+              // 2. Calorie & Weight Balance Card
+              _DayBalanceCard(balance: balance),
+              const SizedBox(height: 16),
+
+              // 3. Meals Logged on This Day
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: HomeUi.cardDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          'MEALS & CHAI LOG',
+                          style: TextStyle(
+                            color: HomeUi.mutedText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${mealState.loggedCountForDate(dateKey)}/4 • ${mealState.eatenCaloriesForDate(dateKey)} kcal',
+                          style: const TextStyle(
+                            color: HomeUi.emeraldDark,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ...MealSlot.values.map((slot) {
+                      final opt =
+                          mealState.selectedOptionForDate(dateKey, slot);
+                      final isDone = opt != null;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(15),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              showManualMealCheckinModal(
+                                context,
+                                ref,
+                                dateKey: dateKey,
+                                initialSlot: slot,
+                              );
+                            },
+                            child: Ink(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 11,
+                              ),
+                              decoration: HomeUi.subtleCardDecoration(
+                                radius: 15,
+                                color: isDone
+                                    ? HomeUi.mintBg.withOpacity(0.6)
+                                    : HomeUi.cardElevated,
+                                borderColor: isDone
+                                    ? HomeUi.emeraldAccent.withOpacity(0.4)
+                                    : HomeUi.cardBorder,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    isDone
+                                        ? Icons.check_circle_rounded
+                                        : Icons.add_circle_outline_rounded,
+                                    color: isDone
+                                        ? HomeUi.emeraldDark
+                                        : HomeUi.mutedText,
+                                    size: 19,
+                                  ),
+                                  const SizedBox(width: 11),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          slot.shortLabel,
+                                          style: const TextStyle(
+                                            color: HomeUi.mutedText,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isDone
+                                              ? '${opt.title} · ${opt.subtitle}'
+                                              : 'Tap to log ${slot.shortLabel}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: isDone
+                                                ? HomeUi.textPrimary
+                                                : HomeUi.textSecondary,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    isDone
+                                        ? (opt.isSkipped
+                                            ? '0 kcal'
+                                            : '~${opt.approxCalories} kcal')
+                                        : 'Add',
+                                    style: TextStyle(
+                                      color: isDone
+                                          ? HomeUi.amberAccent
+                                          : HomeUi.emeraldDark,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. BMI & Weight Goal Snapshot
+              _DayBmiCard(profile: profile),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -396,7 +393,8 @@ class _StatLine extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: _mutedText, fontSize: 12)),
+        Text(label,
+            style: const TextStyle(color: HomeUi.mutedText, fontSize: 12)),
         Text(
           value,
           style: TextStyle(
@@ -428,11 +426,7 @@ class _DayBalanceCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _cardSurface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
-      ),
+      decoration: HomeUi.cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -441,7 +435,7 @@ class _DayBalanceCard extends StatelessWidget {
               const Text(
                 'CALORIE & WEIGHT BALANCE',
                 style: TextStyle(
-                  color: _mutedText,
+                  color: HomeUi.mutedText,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
@@ -451,10 +445,10 @@ class _DayBalanceCard extends StatelessWidget {
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accent.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: accent.withOpacity(0.35)),
+                decoration: HomeUi.subtleCardDecoration(
+                  radius: 10,
+                  color: accent.withOpacity(0.12),
+                  borderColor: accent.withOpacity(0.35),
                 ),
                 child: Text(
                   balance.tier.label,
@@ -472,18 +466,18 @@ class _DayBalanceCard extends StatelessWidget {
             children: List.generate(5, (index) {
               final isSelected = index == activeIdx;
               final segColor = switch (index) {
-                0 => _emeraldAccent,
-                1 => const Color(0xFF86EFAC),
-                2 => _lightSecondary,
-                3 => _amberAccent,
-                _ => _coralAccent,
+                0 => HomeUi.emeraldDark,
+                1 => HomeUi.emeraldAccent,
+                2 => HomeUi.textSecondary,
+                3 => HomeUi.amberAccent,
+                _ => HomeUi.coralAccent,
               };
               return Expanded(
                 child: Container(
                   height: isSelected ? 7 : 5,
                   margin: EdgeInsets.only(right: index == 4 ? 0 : 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? segColor : segColor.withOpacity(0.24),
+                    color: isSelected ? segColor : segColor.withOpacity(0.22),
                     borderRadius: BorderRadius.circular(6),
                   ),
                 ),
@@ -494,7 +488,7 @@ class _DayBalanceCard extends StatelessWidget {
           Text(
             balance.headline,
             style: const TextStyle(
-              color: _lightPrimary,
+              color: HomeUi.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w600,
               height: 1.35,
@@ -507,7 +501,7 @@ class _DayBalanceCard extends StatelessWidget {
                 : 'Eaten (Budget ${balance.dailyBudgetCalories} kcal)',
             value: '${balance.eatenCalories} kcal',
             ratio: eatenRatio,
-            color: _amberAccent,
+            color: HomeUi.amberAccent,
           ),
           const SizedBox(height: 10),
           _BarRow(
@@ -515,7 +509,7 @@ class _DayBalanceCard extends StatelessWidget {
                 'Full-Day Burn (${balance.bmrCalories} BMR + ${balance.neatCalories} Move + ${balance.activeStepCalories} Steps)',
             value: '${balance.fullDayBurnCalories} kcal',
             ratio: burnedRatio,
-            color: _emeraldAccent,
+            color: HomeUi.emeraldAccent,
           ),
           const SizedBox(height: 10),
           Row(
@@ -523,7 +517,7 @@ class _DayBalanceCard extends StatelessWidget {
             children: [
               const Text(
                 'Net Balance',
-                style: TextStyle(color: _mutedText, fontSize: 12),
+                style: TextStyle(color: HomeUi.mutedText, fontSize: 12),
               ),
               Text(
                 '${balance.netCalories >= 0 ? '+' : ''}${balance.netCalories} kcal (${balance.estimatedWeightChangeGrams >= 0 ? '+' : ''}${balance.estimatedWeightChangeGrams.round()}g)',
@@ -566,14 +560,15 @@ class _BarRow extends StatelessWidget {
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _lightSecondary, fontSize: 12),
+                style:
+                    const TextStyle(color: HomeUi.textSecondary, fontSize: 12),
               ),
             ),
             const SizedBox(width: 8),
             Text(
               value,
               style: const TextStyle(
-                color: _lightPrimary,
+                color: HomeUi.textPrimary,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -586,7 +581,7 @@ class _BarRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: ratio,
             minHeight: 6,
-            backgroundColor: _cardElevated,
+            backgroundColor: HomeUi.cardElevated,
             valueColor: AlwaysStoppedAnimation(color),
           ),
         ),
@@ -614,22 +609,19 @@ class _DayBmiCard extends StatelessWidget {
       onTap: () => context.push('/profile/bmi'),
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: _cardSurface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: _borderSubtle),
-        ),
+        decoration: HomeUi.cardDecoration(),
         child: Row(
           children: [
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(
-                color: _emeraldAccent.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(13),
+              decoration: HomeUi.subtleCardDecoration(
+                radius: 13,
+                color: HomeUi.mintBg,
+                borderColor: HomeUi.emeraldAccent.withOpacity(0.25),
               ),
               child: const Icon(Icons.monitor_weight_rounded,
-                  color: _emeraldAccent, size: 22),
+                  color: HomeUi.emeraldDark, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -639,7 +631,7 @@ class _DayBmiCard extends StatelessWidget {
                   Text(
                     'BMI ${bmi.toStringAsFixed(1)} · ${category.label}',
                     style: const TextStyle(
-                      color: _lightPrimary,
+                      color: HomeUi.textPrimary,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                     ),
@@ -648,14 +640,14 @@ class _DayBmiCard extends StatelessWidget {
                   Text(
                     'Current ${p.currentWeightKg.toStringAsFixed(1)} kg • Target ${p.targetWeightKg.toStringAsFixed(1)} kg • Healthy ${range.min.round()}–${range.max.round()} kg',
                     style: const TextStyle(
-                      color: _lightSecondary,
+                      color: HomeUi.textSecondary,
                       fontSize: 11.5,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: _mutedText),
+            const Icon(Icons.chevron_right_rounded, color: HomeUi.mutedText),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../app/home_ui.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/services/health_calculator.dart';
@@ -215,36 +216,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF161719),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                const SizedBox(height: 12),
-                _buildTopBar(),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    physics: const NeverScrollableScrollPhysics(),
-                    onPageChanged: (page) =>
-                        setState(() => _currentStep = page),
-                    children: [
-                      _buildGenderStep(),
-                      _buildAgeStep(),
-                      _buildHeightStep(),
-                      _buildWeightStep(),
-                      _buildStepGoalStep(),
-                    ],
+      backgroundColor: HomeUi.bgCanvas,
+      body: HomeBackdrop(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  const SizedBox(height: 12),
+                  _buildTopBar(),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: PageView(
+                      controller: _pageController,
+                      physics: const NeverScrollableScrollPhysics(),
+                      onPageChanged: (page) =>
+                          setState(() => _currentStep = page),
+                      children: [
+                        _buildGenderStep(),
+                        _buildAgeStep(),
+                        _buildHeightStep(),
+                        _buildWeightStep(),
+                        _buildStepGoalStep(),
+                      ],
+                    ),
                   ),
-                ),
-                _buildBottomButtons(),
-                const SizedBox(height: 20),
-              ],
-            ),
-            if (_showAllSetDialog) _buildAllSetOverlay(),
-          ],
+                  _buildBottomButtons(),
+                  const SizedBox(height: 20),
+                ],
+              ),
+              if (_showAllSetDialog) _buildAllSetOverlay(),
+            ],
+          ),
         ),
       ),
     );
@@ -264,7 +267,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Icon(Icons.arrow_back_rounded,
-                    color: Colors.white, size: 21),
+                    color: HomeUi.textPrimary, size: 21),
               ),
             ),
           ),
@@ -274,17 +277,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 height: 7,
-                color: const Color(0xFF2A2D32),
+                color: HomeUi.cardBorder,
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: (_currentStep + 1) / _totalSteps,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E4E9),
+                      color: HomeUi.emeraldDark,
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFE2E4E9).withOpacity(0.5),
+                          color: HomeUi.emeraldAccent.withOpacity(0.35),
                           blurRadius: 8,
                         ),
                       ],
@@ -298,9 +301,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Text(
             '${_currentStep + 1} / $_totalSteps',
             style: const TextStyle(
-              color: Colors.white,
+              color: HomeUi.textPrimary,
               fontSize: 14,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -314,36 +317,37 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 4),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF30323A))),
+        border: Border(top: BorderSide(color: HomeUi.cardBorder)),
       ),
       child: Row(
         children: [
           Expanded(
             child: SizedBox(
-              height: 40,
+              height: 44,
               child: ElevatedButton(
                 onPressed: _nextPage,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF34363E),
-                  foregroundColor: Colors.white,
+                  backgroundColor: HomeUi.cardSurface,
+                  foregroundColor: HomeUi.textSecondary,
                   elevation: 0,
+                  side: const BorderSide(color: HomeUi.cardBorder),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30)),
                 ),
                 child: const Text('Skip',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               ),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: SizedBox(
-              height: 40,
+              height: 44,
               child: ElevatedButton(
                 onPressed: _nextPage,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE2E4E9),
-                  foregroundColor: const Color(0xFF161719),
+                  backgroundColor: HomeUi.emeraldDark,
+                  foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30)),
@@ -351,7 +355,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Text(
                   isLastStep ? 'Finish' : 'Continue',
                   style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600),
+                      fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -371,7 +375,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const Text(
           'Select Your Gender',
           style: TextStyle(
-            color: Colors.white,
+            color: HomeUi.textPrimary,
             fontSize: 22,
             fontWeight: FontWeight.bold,
             letterSpacing: -0.2,
@@ -380,7 +384,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const SizedBox(height: 8),
         const Text(
           "Let's start by understanding you.",
-          style: TextStyle(color: Color(0xFFCBCBD0), fontSize: 12),
+          style: TextStyle(color: HomeUi.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 12),
         Expanded(
@@ -422,26 +426,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
           margin: const EdgeInsets.fromLTRB(7, 8, 7, 12),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFF2A2D32)
-                : const Color(0xFF202226),
-            borderRadius: BorderRadius.circular(22),
+          decoration: HomeUi.cardDecoration(
+            radius: 22,
+            color: isSelected ? HomeUi.mintBg : HomeUi.cardSurface,
+            borderColor: isSelected ? HomeUi.emeraldDark : HomeUi.cardBorder,
+          ).copyWith(
             border: Border.all(
-              color: isSelected
-                  ? const Color(0xFFE2E4E9)
-                  : const Color(0xFF30323A),
+              color: isSelected ? HomeUi.emeraldDark : HomeUi.cardBorder,
               width: isSelected ? 2 : 1,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFE2E4E9).withOpacity(0.25),
-                      blurRadius: 22,
-                      spreadRadius: 1,
-                    ),
-                  ]
-                : const [],
           ),
           child: Material(
             color: Colors.transparent,
@@ -464,8 +457,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFFE2E4E9)
-                                        .withOpacity(0.16),
+                                    color:
+                                        HomeUi.emeraldAccent.withOpacity(0.18),
                                     blurRadius: 45,
                                     spreadRadius: 8,
                                   ),
@@ -497,7 +490,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   ? const Icon(
                                       Icons.check_circle,
                                       key: ValueKey('selected'),
-                                      color: Color(0xFFB8BCC6),
+                                      color: HomeUi.emeraldDark,
                                       size: 22,
                                     )
                                   : const SizedBox(
@@ -515,8 +508,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       duration: const Duration(milliseconds: 180),
                       style: TextStyle(
                         color: isSelected
-                            ? Colors.white
-                            : const Color(0xFFB6B8C0),
+                            ? HomeUi.emeraldDark
+                            : HomeUi.textSecondary,
                         fontSize: 14,
                         fontWeight:
                             isSelected ? FontWeight.bold : FontWeight.w600,
@@ -542,11 +535,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const Text(
           'How Old Are You?',
           style: TextStyle(
-              color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
+              color: HomeUi.textPrimary,
+              fontSize: 26,
+              fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         const Text('Share your age with us.',
-            style: TextStyle(color: Color(0xFF8D929C), fontSize: 15)),
+            style: TextStyle(color: HomeUi.textSecondary, fontSize: 15)),
         const Spacer(),
         SizedBox(
           height: 300,
@@ -579,11 +574,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const Text(
           "What's Your Height?",
           style: TextStyle(
-              color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
+              color: HomeUi.textPrimary,
+              fontSize: 26,
+              fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         const Text('How tall are you?',
-            style: TextStyle(color: Color(0xFF8D929C), fontSize: 15)),
+            style: TextStyle(color: HomeUi.textSecondary, fontSize: 15)),
         const SizedBox(height: 18),
 
         // Unit toggle
@@ -638,11 +635,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const Text(
           "What's Your Weight?",
           style: TextStyle(
-              color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
+              color: HomeUi.textPrimary,
+              fontSize: 26,
+              fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         const Text('Share your weight with us.',
-            style: TextStyle(color: Color(0xFF8D929C), fontSize: 15)),
+            style: TextStyle(color: HomeUi.textSecondary, fontSize: 15)),
         const SizedBox(height: 18),
 
         // Unit toggle
@@ -697,7 +696,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const Text(
           'Set Your Step Goal',
           style: TextStyle(
-              color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
+              color: HomeUi.textPrimary,
+              fontSize: 26,
+              fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         const Padding(
@@ -705,7 +706,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Text(
             'Choose your daily step goal to stay motivated!',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF8D929C), fontSize: 15),
+            style: TextStyle(color: HomeUi.textSecondary, fontSize: 15),
           ),
         ),
         const Spacer(),
@@ -753,47 +754,67 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     required ValueChanged<int> onChanged,
     required Widget Function(int index) labelBuilder,
   }) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        // Top purple line
-        Positioned(
-          top: 120,
-          left: 55,
-          right: 55,
-          child: _purpleLine(),
-        ),
-        // Bottom purple line
-        Positioned(
-          bottom: 120,
-          left: 55,
-          right: 55,
-          child: _purpleLine(),
-        ),
-        ListWheelScrollView.useDelegate(
-          controller: controller,
-          itemExtent: 58,
-          perspective: 0.003,
-          diameterRatio: 1.8,
-          physics: const FixedExtentScrollPhysics(),
-          onSelectedItemChanged: onChanged,
-          childDelegate: ListWheelChildBuilderDelegate(
-            childCount: itemCount,
-            builder: (context, index) => labelBuilder(index),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: HomeUi.cardDecoration(radius: 24),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Center selection highlight band
+          Positioned(
+            top: 120,
+            bottom: 120,
+            left: 20,
+            right: 20,
+            child: Container(
+              decoration: BoxDecoration(
+                color: HomeUi.mintBg.withOpacity(0.55),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: HomeUi.emeraldDark.withOpacity(0.35),
+                ),
+              ),
+            ),
           ),
-        ),
-      ],
+          // Top accent line
+          Positioned(
+            top: 120,
+            left: 36,
+            right: 36,
+            child: _selectionLine(),
+          ),
+          // Bottom accent line
+          Positioned(
+            bottom: 120,
+            left: 36,
+            right: 36,
+            child: _selectionLine(),
+          ),
+          ListWheelScrollView.useDelegate(
+            controller: controller,
+            itemExtent: 58,
+            perspective: 0.003,
+            diameterRatio: 1.8,
+            physics: const FixedExtentScrollPhysics(),
+            onSelectedItemChanged: onChanged,
+            childDelegate: ListWheelChildBuilderDelegate(
+              childCount: itemCount,
+              builder: (context, index) => labelBuilder(index),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _purpleLine() {
+  Widget _selectionLine() {
     return Container(
       height: 1.8,
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E4E9),
+        color: HomeUi.emeraldDark,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE2E4E9).withOpacity(0.6),
+            color: HomeUi.emeraldAccent.withOpacity(0.3),
             blurRadius: 6,
           ),
         ],
@@ -811,8 +832,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             value,
             style: TextStyle(
               color: isSelected
-                  ? Colors.white
-                  : const Color(0xFF8D929C).withOpacity(0.55),
+                  ? HomeUi.textPrimary
+                  : HomeUi.mutedText.withOpacity(0.55),
               fontSize: isSelected ? 36 : 22,
               fontWeight:
                   isSelected ? FontWeight.bold : FontWeight.w500,
@@ -822,9 +843,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Text(
               suffix,
               style: const TextStyle(
-                color: Color(0xFF8D929C),
+                color: HomeUi.emeraldDark,
                 fontSize: 16,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
         ],
@@ -840,10 +861,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF202226),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF2A2D32)),
+      decoration: HomeUi.subtleCardDecoration(
+        radius: 24,
+        color: HomeUi.cardSurface,
+        borderColor: HomeUi.cardBorder,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -861,13 +882,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE2E4E9) : Colors.transparent,
+          color: isSelected ? HomeUi.emeraldDark : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           title,
           style: TextStyle(
-            color: isSelected ? Colors.white : const Color(0xFF8D929C),
+            color: isSelected ? Colors.white : HomeUi.textSecondary,
             fontSize: 15,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
@@ -889,25 +910,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         : '$_selectedWeightLbs lbs';
 
     return Container(
-      color: Colors.black.withOpacity(0.85),
+      color: HomeUi.textPrimary.withOpacity(0.45),
       alignment: Alignment.center,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Container(
           padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            color: const Color(0xFF202226),
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-                color: const Color(0xFFE2E4E9).withOpacity(0.4), width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFE2E4E9).withOpacity(0.3),
-                blurRadius: 40,
-                spreadRadius: 4,
-              ),
-            ],
-          ),
+          decoration: HomeUi.cardDecoration(radius: 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -916,17 +925,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 height: 86,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFE2E4E9).withOpacity(0.18),
-                  border: Border.all(color: const Color(0xFFE2E4E9), width: 2),
+                  color: HomeUi.mintBg,
+                  border: Border.all(color: HomeUi.emeraldDark, width: 2),
                 ),
                 child: const Icon(Icons.check_circle_rounded,
-                    size: 50, color: Color(0xFFE2E4E9)),
+                    size: 50, color: HomeUi.emeraldDark),
               ),
               const SizedBox(height: 20),
               const Text(
                 "You're All Set! 🎉",
                 style: TextStyle(
-                    color: Colors.white,
+                    color: HomeUi.textPrimary,
                     fontSize: 24,
                     fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
@@ -935,7 +944,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const Text(
                 'Your personalized fitness plan is ready to start tracking your daily progress.',
                 style: TextStyle(
-                    color: Color(0xFF8D929C), fontSize: 14, height: 1.4),
+                    color: HomeUi.textSecondary, fontSize: 14, height: 1.4),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -944,10 +953,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF161719),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFF2A2D32)),
+                decoration: HomeUi.subtleCardDecoration(
+                  radius: 18,
+                  color: HomeUi.cardElevated,
+                  borderColor: HomeUi.cardBorder,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -956,13 +965,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         'Gender',
                         _selectedGender == 'female' ? 'Female' : 'Male'),
                     Container(
-                        width: 1, height: 30, color: const Color(0xFF2A2D32)),
+                        width: 1, height: 30, color: HomeUi.cardBorder),
                     _buildSummaryStatItem('Age', '$_selectedAge yrs'),
                     Container(
-                        width: 1, height: 30, color: const Color(0xFF2A2D32)),
+                        width: 1, height: 30, color: HomeUi.cardBorder),
                     _buildSummaryStatItem('Height', heightDisplay),
                     Container(
-                        width: 1, height: 30, color: const Color(0xFF2A2D32)),
+                        width: 1, height: 30, color: HomeUi.cardBorder),
                     _buildSummaryStatItem('Weight', weightDisplay),
                   ],
                 ),
@@ -975,11 +984,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _saveAndGoHome,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE2E4E9),
-                    foregroundColor: const Color(0xFF161719),
-                    elevation: 5,
-                    shadowColor:
-                        const Color(0xFFE2E4E9).withOpacity(0.6),
+                    backgroundColor: HomeUi.emeraldDark,
+                    foregroundColor: Colors.white,
+                    elevation: 2,
+                    shadowColor: HomeUi.emeraldDark.withOpacity(0.35),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30)),
                   ),
@@ -1007,13 +1015,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       children: [
         Text(value,
             style: const TextStyle(
-                color: Colors.white,
+                color: HomeUi.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
         Text(label,
             style:
-                const TextStyle(color: Color(0xFF8D929C), fontSize: 11)),
+                const TextStyle(color: HomeUi.mutedText, fontSize: 11)),
       ],
     );
   }

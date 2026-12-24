@@ -1,16 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/home_ui.dart';
 import '../../../../core/models/social_models.dart';
 import '../../../../core/providers/social_provider.dart';
-
-const _bg = Color(0xFF161719);
-const _card = Color(0xFF202226);
-const _green = Color(0xFF4ADE80);
-const _purple = Color(0xFFE2E4E9);
-const _purpleLight = Color(0xFFB8BCC6);
-const _gold = Color(0xFFFBBF24);
-const _muted = Color(0xFF8D929C);
 
 String _fmtNum(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -67,142 +60,155 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     final pendingCount = requestsAsync.valueOrNull?.incoming.length ?? 0;
 
     return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Modern Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Community',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Race friends, climb boards & squad up',
-                          style: TextStyle(color: _muted, fontSize: 12.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Material(
-                        color: _card,
-                        borderRadius: BorderRadius.circular(14),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => _showFindFriendsSheet(context),
-                          child: const SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Icon(Icons.person_add_alt_1_rounded,
-                                color: _purpleLight, size: 20),
-                          ),
-                        ),
-                      ),
-                      if (pendingCount > 0)
-                        Positioned(
-                          right: -2,
-                          top: -2,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFF6B6B),
-                              shape: BoxShape.circle,
+      backgroundColor: HomeUi.bgCanvas,
+      body: HomeBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Modern Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Community',
+                            style: TextStyle(
+                              color: HomeUi.textPrimary,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
                             ),
-                            child: Text(
-                              '$pendingCount',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Race friends, climb boards & squad up',
+                            style: TextStyle(
+                              color: HomeUi.textSecondary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          decoration: HomeUi.cardDecoration(radius: 14),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => _showFindFriendsSheet(context),
+                              child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                  color: HomeUi.emeraldDark,
+                                  size: 20,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(width: 8),
-                  Material(
-                    color: _card,
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => _showGroupActionsDialog(context),
-                      child: const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(Icons.group_add_rounded,
-                            color: Colors.white, size: 20),
+                        if (pendingCount > 0)
+                          Positioned(
+                            right: -2,
+                            top: -2,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: HomeUi.coralAccent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '$pendingCount',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      decoration: HomeUi.cardDecoration(radius: 14),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _showGroupActionsDialog(context),
+                          child: const SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Icon(
+                              Icons.group_add_rounded,
+                              color: HomeUi.textPrimary,
+                              size: 20,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Segmented Pill Tab Bar
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: _card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withOpacity(0.055)),
-                ),
-                child: TabBar(
-                  controller: _tabController,
-                  dividerColor: Colors.transparent,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicator: BoxDecoration(
-                    color: _purple,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  labelColor: Colors.white,
-                  unselectedLabelColor: _muted,
-                  labelStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                  tabs: const [
-                    Tab(text: 'Step Games'),
-                    Tab(text: 'Leaderboard'),
-                    Tab(text: 'Squads'),
                   ],
                 ),
               ),
-            ),
 
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildBattlesTab(battleAsync, groups),
-                  _buildLeaderboardTab(
-                      leaderboardAsync, groups, effectiveLbGroupId),
-                  _buildGroupsAndFriendsTab(
-                      groupsAsync, friendsAsync, requestsAsync),
-                ],
+              // Segmented Pill Tab Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.all(4),
+                  decoration: HomeUi.cardDecoration(radius: 16),
+                  child: TabBar(
+                    controller: _tabController,
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: HomeUi.emeraldDark,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: HomeUi.mutedText,
+                    labelStyle: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                    tabs: const [
+                      Tab(text: 'Step Games'),
+                      Tab(text: 'Leaderboard'),
+                      Tab(text: 'Squads'),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildBattlesTab(battleAsync, groups),
+                    _buildLeaderboardTab(
+                        leaderboardAsync, groups, effectiveLbGroupId),
+                    _buildGroupsAndFriendsTab(
+                        groupsAsync, friendsAsync, requestsAsync),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -214,11 +220,11 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     List<CommunityGroupItem> groups,
   ) {
     return RefreshIndicator(
-      color: _green,
+      color: HomeUi.emeraldDark,
       onRefresh: () async => ref.read(socialActionsProvider).refreshAll(),
       child: battleAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: _green)),
+        loading: () => const Center(
+            child: CircularProgressIndicator(color: HomeUi.emeraldDark)),
         error: (err, _) => _ErrorCard(
           message: 'Could not load step games: $err',
           onRetry: () => ref.invalidate(activeBattlesProvider(_battleGroupId)),
@@ -258,15 +264,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               // Max Steps Game Card
               Container(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2A2D34), Color(0xFF202226)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _purple.withOpacity(0.35)),
-                ),
+                decoration: HomeUi.cardDecoration(radius: 22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -277,13 +275,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: _green.withOpacity(0.16),
+                            color: HomeUi.mintBg,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Text(
                             'TODAY MAX STEPS GAME',
                             style: TextStyle(
-                              color: _green,
+                              color: HomeUi.emeraldDark,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.6,
@@ -294,12 +292,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                           Row(
                             children: [
                               const Icon(Icons.workspace_premium_rounded,
-                                  color: _gold, size: 18),
+                                  color: HomeUi.amberAccent, size: 18),
                               const SizedBox(width: 4),
                               Text(
                                 '${leader.name} leads',
                                 style: const TextStyle(
-                                  color: _gold,
+                                  color: HomeUi.amberAccent,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -312,7 +310,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     Text(
                       payload.raceTitle,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: HomeUi.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -320,7 +318,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     const SizedBox(height: 4),
                     const Text(
                       'See who hits the highest steps today. Every step updates live!',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: HomeUi.textSecondary, fontSize: 12),
                     ),
                     const SizedBox(height: 16),
                     if (standings.length <= 1)
@@ -348,23 +346,19 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               else if (groups.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: _card,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.06)),
-                  ),
+                  decoration: HomeUi.cardDecoration(radius: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Row(
                         children: [
                           Icon(Icons.sports_mma_rounded,
-                              color: Color(0xFFFF6B6B), size: 22),
+                              color: HomeUi.coralAccent, size: 22),
                           SizedBox(width: 8),
                           Text(
                             'Squad Clash Battle',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: HomeUi.textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -374,14 +368,16 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       const SizedBox(height: 6),
                       Text(
                         'Challenge another group with "${groups.first.name}" for a 7-day step battle and earn 500 XP + Trophy!',
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: const TextStyle(
+                            color: HomeUi.textSecondary, fontSize: 12),
                       ),
                       const SizedBox(height: 14),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: _purple,
+                            backgroundColor: HomeUi.emeraldDark,
+                            foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -410,18 +406,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               else
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: _card,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.06)),
-                  ),
+                  decoration: HomeUi.cardDecoration(radius: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
                         'Create a Friend Group',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: HomeUi.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -429,13 +421,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       const SizedBox(height: 6),
                       const Text(
                         'Make a squad with your friends to track group progress and battle other squads.',
-                        style: TextStyle(color: _muted, fontSize: 12),
+                        style: TextStyle(
+                            color: HomeUi.textSecondary, fontSize: 12),
                       ),
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: _green,
-                          foregroundColor: Colors.black,
+                          backgroundColor: HomeUi.emeraldDark,
+                          foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -462,14 +455,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
 
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2A2D34), Color(0xFF202226)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFFF3D71).withOpacity(0.4)),
+      decoration: HomeUi.cardDecoration(
+        radius: 22,
+        borderColor: HomeUi.coralAccent.withOpacity(0.28),
       ),
       child: Column(
         children: [
@@ -480,13 +468,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3D71).withOpacity(0.2),
+                  color: HomeUi.coralAccent.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
                   'SQUAD CLASH',
                   style: TextStyle(
-                    color: Color(0xFFFF3D71),
+                    color: HomeUi.coralAccent,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),
@@ -494,7 +482,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               ),
               Text(
                 'Ends in ${battle.endsInHours}h',
-                style: const TextStyle(color: _muted, fontSize: 12),
+                style: const TextStyle(color: HomeUi.mutedText, fontSize: 12),
               ),
             ],
           ),
@@ -510,7 +498,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: HomeUi.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
@@ -519,7 +507,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     Text(
                       '${_fmtNum(battle.teamA.weeklySteps)} steps',
                       style: const TextStyle(
-                        color: _green,
+                        color: HomeUi.emeraldDark,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
@@ -528,7 +516,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       'MVP: ${battle.teamA.mvp}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: const TextStyle(
+                          color: HomeUi.mutedText, fontSize: 11),
                     ),
                   ],
                 ),
@@ -538,7 +527,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                 child: Text(
                   'VS',
                   style: TextStyle(
-                    color: _gold,
+                    color: HomeUi.amberAccent,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
                   ),
@@ -553,7 +542,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: HomeUi.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
@@ -562,7 +551,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     Text(
                       '${_fmtNum(battle.teamB.weeklySteps)} steps',
                       style: const TextStyle(
-                        color: Color(0xFFFF9100),
+                        color: HomeUi.amberAccent,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
@@ -571,7 +560,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       'MVP: ${battle.teamB.mvp}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: const TextStyle(
+                          color: HomeUi.mutedText, fontSize: 11),
                     ),
                   ],
                 ),
@@ -585,10 +575,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               height: 10,
               child: Row(
                 children: [
-                  Expanded(flex: flexA, child: Container(color: _purple)),
+                  Expanded(
+                      flex: flexA,
+                      child: Container(color: HomeUi.emeraldAccent)),
                   Expanded(
                       flex: flexB,
-                      child: Container(color: const Color(0xFFFF9A67))),
+                      child: Container(color: HomeUi.amberAccent)),
                 ],
               ),
             ),
@@ -596,7 +588,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
           const SizedBox(height: 10),
           Text(
             'Lead margin: ${_fmtNum(battle.stepDifference)} steps • Reward: ${battle.rewardXp} XP',
-            style: const TextStyle(color: _muted, fontSize: 11),
+            style: const TextStyle(color: HomeUi.mutedText, fontSize: 11),
           ),
         ],
       ),
@@ -610,7 +602,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     String? effectiveGroupId,
   ) {
     return RefreshIndicator(
-      color: _green,
+      color: HomeUi.emeraldDark,
       onRefresh: () async => ref.read(socialActionsProvider).refreshAll(),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
@@ -699,7 +691,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
           leaderboardAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.only(top: 48),
-              child: Center(child: CircularProgressIndicator(color: _green)),
+              child: Center(
+                  child: CircularProgressIndicator(color: HomeUi.emeraldDark)),
             ),
             error: (err, _) => _ErrorCard(
               message: 'Could not load leaderboard: $err',
@@ -721,16 +714,11 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                   // Summary Banner
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: _card,
-                      borderRadius: BorderRadius.circular(18),
-                      border:
-                          Border.all(color: Colors.white.withOpacity(0.06)),
-                    ),
+                    decoration: HomeUi.cardDecoration(radius: 18),
                     child: Row(
                       children: [
                         const Icon(Icons.flash_on_rounded,
-                            color: _gold, size: 26),
+                            color: HomeUi.amberAccent, size: 26),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -743,7 +731,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                                         ? 'Friends Leaderboard (${data.totalParticipants})'
                                         : '${data.groupName ?? 'Group'} Board',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: HomeUi.textPrimary,
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -752,7 +740,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                               Text(
                                 data.leaderGapText,
                                 style: const TextStyle(
-                                    color: _green, fontSize: 12),
+                                    color: HomeUi.emeraldDark, fontSize: 12),
                               ),
                             ],
                           ),
@@ -768,7 +756,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                         padding: EdgeInsets.all(24),
                         child: Text(
                           'No step activity recorded yet for this period.',
-                          style: TextStyle(color: _muted),
+                          style: TextStyle(color: HomeUi.mutedText),
                         ),
                       ),
                     )
@@ -786,7 +774,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Center(
-                        child: Text('•••', style: TextStyle(color: _muted)),
+                        child: Text('•••',
+                            style: TextStyle(color: HomeUi.mutedText)),
                       ),
                     ),
                     _LeaderboardRow(entry: data.myEntry!),
@@ -811,7 +800,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     final requests = requestsAsync.valueOrNull;
 
     return RefreshIndicator(
-      color: _green,
+      color: HomeUi.emeraldDark,
       onRefresh: () async => ref.read(socialActionsProvider).refreshAll(),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
@@ -822,7 +811,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: _purple,
+                    backgroundColor: HomeUi.emeraldDark,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
@@ -839,8 +828,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               Expanded(
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white.withOpacity(0.14)),
+                    backgroundColor: HomeUi.cardSurface,
+                    foregroundColor: HomeUi.textPrimary,
+                    side: const BorderSide(color: HomeUi.cardBorder),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -848,7 +838,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                   ),
                   onPressed: () => _showGroupActionsDialog(context),
                   icon: const Icon(Icons.group_add_rounded,
-                      size: 18, color: _purpleLight),
+                      size: 18, color: HomeUi.tealAccent),
                   label: const Text('Squads',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
@@ -861,7 +851,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
             const Text(
               'FRIEND REQUESTS',
               style: TextStyle(
-                color: _gold,
+                color: HomeUi.amberAccent,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.0,
@@ -872,19 +862,19 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               (r) => Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _gold.withOpacity(0.35)),
+                decoration: HomeUi.cardDecoration(
+                  radius: 16,
+                  borderColor: HomeUi.amberAccent.withOpacity(0.4),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: _purple.withOpacity(0.25),
+                      backgroundColor: HomeUi.mintBg,
                       child: Text(
                         r.name.isNotEmpty ? r.name[0].toUpperCase() : 'W',
                         style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold),
+                            color: HomeUi.emeraldDark,
+                            fontWeight: FontWeight.bold),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -894,24 +884,25 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                         children: [
                           Text(r.name,
                               style: const TextStyle(
-                                  color: Colors.white,
+                                  color: HomeUi.textPrimary,
                                   fontWeight: FontWeight.bold)),
                           Text('Lv ${r.level} • ${r.title}',
-                              style:
-                                  const TextStyle(color: _muted, fontSize: 11)),
+                              style: const TextStyle(
+                                  color: HomeUi.mutedText, fontSize: 11)),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: _muted),
+                      icon: const Icon(Icons.close_rounded,
+                          color: HomeUi.mutedText),
                       onPressed: () => ref
                           .read(socialActionsProvider)
                           .respondFriendRequest(r.requestId, 'DECLINE'),
                     ),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: _green,
-                        foregroundColor: Colors.black,
+                        backgroundColor: HomeUi.emeraldDark,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
                       onPressed: () => ref
@@ -933,7 +924,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               const Text(
                 'MY FRIEND GROUPS',
                 style: TextStyle(
-                  color: _muted,
+                  color: HomeUi.mutedText,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.0,
@@ -942,16 +933,17 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               TextButton.icon(
                 onPressed: () => _showGroupActionsDialog(context),
                 icon: const Icon(Icons.add_circle_outline_rounded,
-                    size: 16, color: _green),
+                    size: 16, color: HomeUi.emeraldDark),
                 label: const Text('New / Join',
-                    style: TextStyle(color: _green, fontSize: 12)),
+                    style: TextStyle(color: HomeUi.emeraldDark, fontSize: 12)),
               ),
             ],
           ),
           const SizedBox(height: 8),
 
           if (groupsAsync.isLoading)
-            const Center(child: CircularProgressIndicator(color: _green))
+            const Center(
+                child: CircularProgressIndicator(color: HomeUi.emeraldDark))
           else if (groups.isEmpty)
             _EmptyInlineHint(
               text:
@@ -985,7 +977,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               const Text(
                 'FRIENDS LIVE PROGRESS',
                 style: TextStyle(
-                  color: _muted,
+                  color: HomeUi.mutedText,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.0,
@@ -993,16 +985,18 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               ),
               TextButton.icon(
                 onPressed: () => _showFindFriendsSheet(context),
-                icon: const Icon(Icons.search_rounded, size: 16, color: _green),
+                icon: const Icon(Icons.search_rounded,
+                    size: 16, color: HomeUi.emeraldDark),
                 label: const Text('Find Friends',
-                    style: TextStyle(color: _green, fontSize: 12)),
+                    style: TextStyle(color: HomeUi.emeraldDark, fontSize: 12)),
               ),
             ],
           ),
           const SizedBox(height: 8),
 
           if (friendsAsync.isLoading)
-            const Center(child: CircularProgressIndicator(color: _green))
+            const Center(
+                child: CircularProgressIndicator(color: HomeUi.emeraldDark))
           else if (friends.isEmpty)
             _EmptyInlineHint(
               text:
@@ -1045,9 +1039,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(message, style: const TextStyle(color: Colors.white)),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: _card,
+        backgroundColor: HomeUi.textPrimary,
       ),
     );
   }
@@ -1057,7 +1051,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _bg,
+      backgroundColor: HomeUi.cardSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1069,7 +1063,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _bg,
+      backgroundColor: HomeUi.cardSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1084,7 +1078,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
   ) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: _bg,
+      backgroundColor: HomeUi.cardSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1097,7 +1091,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
             Text(
               'Add Friend to ${group.name}',
               style: const TextStyle(
-                color: Colors.white,
+                color: HomeUi.textPrimary,
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
@@ -1108,7 +1102,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   'You have no friends added yet. Use Find Friends first or share the invite code.',
-                  style: TextStyle(color: _muted, fontSize: 13),
+                  style: TextStyle(color: HomeUi.mutedText, fontSize: 13),
                 ),
               )
             else
@@ -1121,18 +1115,23 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
-                        backgroundColor: _purple.withOpacity(0.25),
+                        backgroundColor: HomeUi.mintBg,
                         child: Text(f.name[0].toUpperCase(),
-                            style: const TextStyle(color: Colors.white)),
+                            style: const TextStyle(
+                                color: HomeUi.emeraldDark,
+                                fontWeight: FontWeight.bold)),
                       ),
                       title: Text(f.name,
-                          style: const TextStyle(color: Colors.white)),
+                          style: const TextStyle(
+                              color: HomeUi.textPrimary,
+                              fontWeight: FontWeight.w600)),
                       subtitle: Text('${_fmtNum(f.todaySteps)} steps today',
-                          style: const TextStyle(color: _muted, fontSize: 12)),
+                          style: const TextStyle(
+                              color: HomeUi.mutedText, fontSize: 12)),
                       trailing: FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: _green,
-                          foregroundColor: Colors.black,
+                          backgroundColor: HomeUi.emeraldDark,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: () async {
                           await ref
@@ -1161,13 +1160,38 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
     final descCtrl = TextEditingController();
     bool isPrivate = true;
 
+    InputDecoration fieldDecoration(String hint) => InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(color: HomeUi.mutedText),
+          isDense: true,
+          filled: true,
+          fillColor: HomeUi.cardElevated,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: HomeUi.cardBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: HomeUi.cardBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: HomeUi.emeraldDark),
+          ),
+        );
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: _card,
+          backgroundColor: HomeUi.cardSurface,
           title: const Text('Groups',
-              style: TextStyle(color: Colors.white, fontSize: 18)),
+              style: TextStyle(
+                  color: HomeUi.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1175,7 +1199,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
               children: [
                 const Text('Join with invite code',
                     style: TextStyle(
-                        color: _green,
+                        color: HomeUi.emeraldDark,
                         fontSize: 12,
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
@@ -1185,19 +1209,15 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                       child: TextField(
                         controller: codeCtrl,
                         textCapitalization: TextCapitalization.characters,
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
-                          hintText: 'e.g. STEP4821',
-                          hintStyle: TextStyle(color: _muted),
-                          isDense: true,
-                        ),
+                        style: const TextStyle(color: HomeUi.textPrimary),
+                        decoration: fieldDecoration('e.g. STEP4821'),
                       ),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                          backgroundColor: _green,
-                          foregroundColor: Colors.black),
+                          backgroundColor: HomeUi.emeraldDark,
+                          foregroundColor: Colors.white),
                       onPressed: () async {
                         if (codeCtrl.text.trim().isEmpty) return;
                         try {
@@ -1214,39 +1234,33 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
                     ),
                   ],
                 ),
-                const Divider(color: Colors.white12, height: 28),
+                const Divider(color: HomeUi.cardBorder, height: 28),
                 const Text('Or create a new group',
                     style: TextStyle(
-                        color: _purple,
+                        color: HomeUi.tealAccent,
                         fontSize: 12,
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: nameCtrl,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    hintText: 'Group name (e.g. Morning Walkers)',
-                    hintStyle: TextStyle(color: _muted),
-                    isDense: true,
-                  ),
+                  style: const TextStyle(color: HomeUi.textPrimary),
+                  decoration:
+                      fieldDecoration('Group name (e.g. Morning Walkers)'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: descCtrl,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    hintText: 'Description (optional)',
-                    hintStyle: TextStyle(color: _muted),
-                    isDense: true,
-                  ),
+                  style: const TextStyle(color: HomeUi.textPrimary),
+                  decoration: fieldDecoration('Description (optional)'),
                 ),
                 const SizedBox(height: 6),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Private (invite code only)',
-                      style: TextStyle(color: Colors.white70, fontSize: 13)),
+                      style:
+                          TextStyle(color: HomeUi.textSecondary, fontSize: 13)),
                   value: isPrivate,
-                  activeColor: _purple,
+                  activeColor: HomeUi.emeraldDark,
                   onChanged: (v) => setDialogState(() => isPrivate = v),
                 ),
               ],
@@ -1255,10 +1269,14 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: _muted)),
+              child: const Text('Cancel',
+                  style: TextStyle(color: HomeUi.mutedText)),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _purple),
+              style: FilledButton.styleFrom(
+                backgroundColor: HomeUi.emeraldDark,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () async {
                 if (nameCtrl.text.trim().length < 2) return;
                 await ref.read(socialActionsProvider).createGroup(
@@ -1294,17 +1312,15 @@ class _FilterChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? _purple.withOpacity(0.22) : _card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? _purple : Colors.white.withOpacity(0.08),
-          ),
+        decoration: HomeUi.subtleCardDecoration(
+          radius: 20,
+          color: selected ? HomeUi.mintBg : HomeUi.cardSurface,
+          borderColor: selected ? HomeUi.emeraldDark : HomeUi.cardBorder,
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : Colors.white70,
+            color: selected ? HomeUi.emeraldDark : HomeUi.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -1333,22 +1349,22 @@ class _ScopePill extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? _purple.withOpacity(0.22) : _card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? _purple : Colors.white.withOpacity(0.08),
-          ),
+        decoration: HomeUi.subtleCardDecoration(
+          radius: 14,
+          color: selected ? HomeUi.mintBg : HomeUi.cardSurface,
+          borderColor: selected ? HomeUi.emeraldDark : HomeUi.cardBorder,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: selected ? _purple : _muted),
+            Icon(icon,
+                size: 16,
+                color: selected ? HomeUi.emeraldDark : HomeUi.mutedText),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : _muted,
+                color: selected ? HomeUi.emeraldDark : HomeUi.mutedText,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
@@ -1373,14 +1389,12 @@ class _RaceParticipantRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: p.isYou ? _purple.withOpacity(0.14) : const Color(0xFF24272D),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: p.isYou
-              ? _purple.withOpacity(0.5)
-              : Colors.white.withOpacity(0.06),
-        ),
+      decoration: HomeUi.subtleCardDecoration(
+        radius: 16,
+        color: p.isYou ? HomeUi.mintBg : HomeUi.cardElevated,
+        borderColor: p.isYou
+            ? HomeUi.emeraldAccent.withOpacity(0.45)
+            : HomeUi.cardBorder,
       ),
       child: Column(
         children: [
@@ -1392,14 +1406,14 @@ class _RaceParticipantRow extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: p.rank == 1
-                      ? _gold.withOpacity(0.16)
-                      : Colors.white.withOpacity(0.06),
+                      ? HomeUi.amberAccent.withOpacity(0.16)
+                      : HomeUi.cardSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '#${p.rank}',
                   style: TextStyle(
-                    color: p.rank == 1 ? _gold : _muted,
+                    color: p.rank == 1 ? HomeUi.amberAccent : HomeUi.mutedText,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                   ),
@@ -1409,12 +1423,12 @@ class _RaceParticipantRow extends StatelessWidget {
               CircleAvatar(
                 radius: 15,
                 backgroundColor: p.isYou
-                    ? _purple.withOpacity(0.28)
-                    : Colors.white.withOpacity(0.08),
+                    ? HomeUi.emeraldAccent.withOpacity(0.2)
+                    : HomeUi.cardSurface,
                 child: Text(
                   p.name.isNotEmpty ? p.name[0].toUpperCase() : 'W',
                   style: TextStyle(
-                    color: p.isYou ? _purpleLight : Colors.white,
+                    color: p.isYou ? HomeUi.emeraldDark : HomeUi.textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -1430,14 +1444,16 @@ class _RaceParticipantRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: p.isYou ? _purpleLight : Colors.white,
+                        color:
+                            p.isYou ? HomeUi.emeraldDark : HomeUi.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 13.5,
                       ),
                     ),
                     Text(
                       '${_fmtNum(p.todaySteps)} steps · $pct% of goal',
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: const TextStyle(
+                          color: HomeUi.textSecondary, fontSize: 11),
                     ),
                   ],
                 ),
@@ -1451,19 +1467,19 @@ class _RaceParticipantRow extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: _gold.withOpacity(0.14),
+                      color: HomeUi.amberAccent.withOpacity(0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.back_hand_rounded,
-                            color: _gold, size: 14),
+                            color: HomeUi.amberAccent, size: 14),
                         SizedBox(width: 4),
                         Text(
                           'Cheer',
                           style: TextStyle(
-                            color: _gold,
+                            color: HomeUi.amberAccent,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1481,9 +1497,11 @@ class _RaceParticipantRow extends StatelessWidget {
             child: LinearProgressIndicator(
               value: p.ratioOfLeader.clamp(0.0, 1.0),
               minHeight: 7,
-              backgroundColor: Colors.white.withOpacity(0.08),
+              backgroundColor: HomeUi.cardBorder,
               valueColor: AlwaysStoppedAnimation<Color>(
-                p.rank == 1 ? _gold : (p.isYou ? _green : _purple),
+                p.rank == 1
+                    ? HomeUi.amberAccent
+                    : (p.isYou ? HomeUi.emeraldDark : HomeUi.tealAccent),
               ),
             ),
           ),
@@ -1513,11 +1531,11 @@ class _LeaderboardPodium extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(bottom: 4),
                 child: Icon(Icons.workspace_premium_rounded,
-                    color: _gold, size: 22),
+                    color: HomeUi.amberAccent, size: 22),
               ),
             CircleAvatar(
               radius: isWinner ? 24 : 20,
-              backgroundColor: accent.withOpacity(0.22),
+              backgroundColor: accent.withOpacity(0.16),
               child: Text(
                 e.name.isNotEmpty ? e.name[0].toUpperCase() : 'W',
                 style: TextStyle(
@@ -1533,7 +1551,7 @@ class _LeaderboardPodium extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: e.isYou ? _green : Colors.white,
+                color: e.isYou ? HomeUi.emeraldDark : HomeUi.textPrimary,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -1553,13 +1571,13 @@ class _LeaderboardPodium extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [accent.withOpacity(0.26), accent.withOpacity(0.08)],
+                  colors: [accent.withOpacity(0.22), accent.withOpacity(0.06)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(14)),
-                border: Border.all(color: accent.withOpacity(0.35)),
+                border: Border.all(color: accent.withOpacity(0.32)),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -1578,17 +1596,13 @@ class _LeaderboardPodium extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 22),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          buildSpot(second, 2, 54, const Color(0xFFC0C0C0), false),
-          buildSpot(first, 1, 74, _gold, true),
-          buildSpot(third, 3, 44, const Color(0xFFCD7F32), false),
+          buildSpot(second, 2, 54, HomeUi.mutedText, false),
+          buildSpot(first, 1, 74, HomeUi.amberAccent, true),
+          buildSpot(third, 3, 44, const Color(0xFFB45309), false),
         ],
       ),
     );
@@ -1602,24 +1616,21 @@ class _LeaderboardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rankColor = entry.rank == 1
-        ? _gold
+        ? HomeUi.amberAccent
         : entry.rank == 2
-            ? const Color(0xFFC0C0C0)
+            ? HomeUi.mutedText
             : entry.rank == 3
-                ? const Color(0xFFCD7F32)
-                : _muted;
+                ? const Color(0xFFB45309)
+                : HomeUi.mutedText;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: entry.isYou ? _green.withOpacity(0.1) : _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: entry.isYou
-              ? _green.withOpacity(0.45)
-              : Colors.white.withOpacity(0.05),
-        ),
+      decoration: HomeUi.cardDecoration(
+        radius: 16,
+        color: entry.isYou ? HomeUi.mintBg : HomeUi.cardSurface,
+        borderColor:
+            entry.isYou ? HomeUi.emeraldAccent.withOpacity(0.5) : null,
       ),
       child: Row(
         children: [
@@ -1637,12 +1648,12 @@ class _LeaderboardRow extends StatelessWidget {
           CircleAvatar(
             radius: 18,
             backgroundColor: entry.isYou
-                ? _green.withOpacity(0.25)
-                : _purple.withOpacity(0.25),
+                ? HomeUi.emeraldAccent.withOpacity(0.2)
+                : HomeUi.cardElevated,
             child: Text(
               entry.name.isNotEmpty ? entry.name[0].toUpperCase() : 'W',
               style: TextStyle(
-                color: entry.isYou ? _green : Colors.white,
+                color: entry.isYou ? HomeUi.emeraldDark : HomeUi.textPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1655,14 +1666,16 @@ class _LeaderboardRow extends StatelessWidget {
                 Text(
                   entry.isYou ? '${entry.name} (You)' : entry.name,
                   style: TextStyle(
-                    color: entry.isYou ? _green : Colors.white,
+                    color:
+                        entry.isYou ? HomeUi.emeraldDark : HomeUi.textPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
                 ),
                 Text(
                   'Lv ${entry.level} • ${entry.title} • 🔥${entry.streak}d',
-                  style: const TextStyle(color: _muted, fontSize: 11),
+                  style:
+                      const TextStyle(color: HomeUi.mutedText, fontSize: 11),
                 ),
               ],
             ),
@@ -1670,7 +1683,7 @@ class _LeaderboardRow extends StatelessWidget {
           Text(
             _fmtNum(entry.steps),
             style: const TextStyle(
-              color: Colors.white,
+              color: HomeUi.textPrimary,
               fontWeight: FontWeight.w800,
               fontSize: 15,
             ),
@@ -1701,11 +1714,7 @@ class _GroupCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1718,7 +1727,7 @@ class _GroupCard extends StatelessWidget {
                     Text(
                       group.name,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: HomeUi.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
                       ),
@@ -1727,7 +1736,8 @@ class _GroupCard extends StatelessWidget {
                         group.description!.isNotEmpty)
                       Text(
                         group.description!,
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: const TextStyle(
+                            color: HomeUi.textSecondary, fontSize: 12),
                       ),
                   ],
                 ),
@@ -1739,7 +1749,7 @@ class _GroupCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: _green.withOpacity(0.14),
+                    color: HomeUi.mintBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -1747,13 +1757,14 @@ class _GroupCard extends StatelessWidget {
                       Text(
                         group.inviteCode,
                         style: const TextStyle(
-                          color: _green,
+                          color: HomeUi.emeraldDark,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.copy_rounded, color: _green, size: 13),
+                      const Icon(Icons.copy_rounded,
+                          color: HomeUi.emeraldDark, size: 13),
                     ],
                   ),
                 ),
@@ -1773,7 +1784,10 @@ class _GroupCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Weekly Leader: ${group.leaderName} (${_fmtNum(group.leaderSteps)} steps)',
-            style: const TextStyle(color: _gold, fontSize: 12),
+            style: const TextStyle(
+                color: HomeUi.amberAccent,
+                fontSize: 12,
+                fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
           Row(
@@ -1781,8 +1795,8 @@ class _GroupCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white24),
+                    foregroundColor: HomeUi.textPrimary,
+                    side: const BorderSide(color: HomeUi.cardBorder),
                   ),
                   onPressed: onViewMembers,
                   icon: const Icon(Icons.bar_chart_rounded, size: 16),
@@ -1793,8 +1807,9 @@ class _GroupCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _green,
-                    side: BorderSide(color: _green.withOpacity(0.5)),
+                    foregroundColor: HomeUi.emeraldDark,
+                    side: BorderSide(
+                        color: HomeUi.emeraldDark.withOpacity(0.45)),
                   ),
                   onPressed: onAddFriend,
                   icon: const Icon(Icons.person_add_rounded, size: 16),
@@ -1805,7 +1820,7 @@ class _GroupCard extends StatelessWidget {
               IconButton(
                 tooltip: 'Leave group',
                 icon: const Icon(Icons.logout_rounded,
-                    color: Color(0xFFFF7777), size: 19),
+                    color: HomeUi.coralAccent, size: 19),
                 onPressed: onLeave,
               ),
             ],
@@ -1826,19 +1841,17 @@ class _StatPill extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(
-          color: Colors.black26,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: HomeUi.subtleCardDecoration(radius: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: _muted, fontSize: 10)),
+            Text(label,
+                style: const TextStyle(color: HomeUi.mutedText, fontSize: 10)),
             const SizedBox(height: 2),
             Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
+                color: HomeUi.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
               ),
@@ -1861,22 +1874,18 @@ class _FriendProgressCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 16),
       child: Column(
         children: [
           Row(
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: _purple.withOpacity(0.25),
+                backgroundColor: HomeUi.mintBg,
                 child: Text(
                   friend.name.isNotEmpty ? friend.name[0].toUpperCase() : 'W',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: HomeUi.emeraldDark,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -1889,21 +1898,23 @@ class _FriendProgressCard extends StatelessWidget {
                     Text(
                       friend.name,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: HomeUi.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
                     ),
                     Text(
                       'Lv ${friend.level} • ${friend.title} • ${friend.lastActive}',
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: const TextStyle(
+                          color: HomeUi.mutedText, fontSize: 11),
                     ),
                   ],
                 ),
               ),
               IconButton(
                 tooltip: 'High-five',
-                icon: const Icon(Icons.back_hand_rounded, color: _gold),
+                icon: const Icon(Icons.back_hand_rounded,
+                    color: HomeUi.amberAccent),
                 onPressed: onCheer,
               ),
             ],
@@ -1914,11 +1925,12 @@ class _FriendProgressCard extends StatelessWidget {
             children: [
               Text(
                 'Today: ${_fmtNum(friend.todaySteps)} / ${_fmtNum(friend.dailyGoal)} ($pct%)',
-                style: const TextStyle(color: _green, fontSize: 12),
+                style:
+                    const TextStyle(color: HomeUi.emeraldDark, fontSize: 12),
               ),
               Text(
                 'Week: ${_fmtNum(friend.weeklySteps)}',
-                style: const TextStyle(color: _muted, fontSize: 11),
+                style: const TextStyle(color: HomeUi.mutedText, fontSize: 11),
               ),
             ],
           ),
@@ -1928,8 +1940,9 @@ class _FriendProgressCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: friend.progress.clamp(0.0, 1.0),
               minHeight: 7,
-              backgroundColor: Colors.white10,
-              valueColor: const AlwaysStoppedAnimation<Color>(_green),
+              backgroundColor: HomeUi.cardBorder,
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(HomeUi.emeraldDark),
             ),
           ),
         ],
@@ -1952,20 +1965,18 @@ class _EmptyInlineHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
+      decoration: HomeUi.cardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text, style: const TextStyle(color: _muted, fontSize: 13)),
+          Text(text,
+              style:
+                  const TextStyle(color: HomeUi.textSecondary, fontSize: 13)),
           const SizedBox(height: 10),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: _green,
-              foregroundColor: Colors.black,
+              backgroundColor: HomeUi.emeraldDark,
+              foregroundColor: Colors.white,
             ),
             onPressed: onAction,
             child: Text(actionLabel),
@@ -1991,9 +2002,13 @@ class _ErrorCard extends StatelessWidget {
           children: [
             Text(message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: _muted)),
+                style: const TextStyle(color: HomeUi.textSecondary)),
             const SizedBox(height: 12),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: HomeUi.emeraldDark),
+              onPressed: onRetry,
+              child: const Text('Retry'),
+            ),
           ],
         ),
       ),
@@ -2027,23 +2042,32 @@ class _FindFriendsSheetState extends ConsumerState<_FindFriendsSheet> {
             const Text(
               'Find & Add Friends',
               style: TextStyle(
-                color: Colors.white,
+                color: HomeUi.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 12),
             TextField(
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: HomeUi.textPrimary),
               decoration: InputDecoration(
                 hintText: 'Search by name or email...',
-                hintStyle: const TextStyle(color: _muted),
-                prefixIcon: const Icon(Icons.search_rounded, color: _muted),
+                hintStyle: const TextStyle(color: HomeUi.mutedText),
+                prefixIcon:
+                    const Icon(Icons.search_rounded, color: HomeUi.mutedText),
                 filled: true,
-                fillColor: _card,
+                fillColor: HomeUi.cardElevated,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
+                  borderSide: const BorderSide(color: HomeUi.cardBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: HomeUi.cardBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: HomeUi.emeraldDark),
                 ),
               ),
               onChanged: (v) => setState(() => _query = v.trim()),
@@ -2052,15 +2076,16 @@ class _FindFriendsSheetState extends ConsumerState<_FindFriendsSheet> {
             Expanded(
               child: resultsAsync.when(
                 loading: () => const Center(
-                    child: CircularProgressIndicator(color: _green)),
+                    child:
+                        CircularProgressIndicator(color: HomeUi.emeraldDark)),
                 error: (e, _) => Center(
                     child: Text('Search failed: $e',
-                        style: const TextStyle(color: _muted))),
+                        style: const TextStyle(color: HomeUi.mutedText))),
                 data: (users) {
                   if (users.isEmpty) {
                     return const Center(
                       child: Text('No users found.',
-                          style: TextStyle(color: _muted)),
+                          style: TextStyle(color: HomeUi.mutedText)),
                     );
                   }
                   return ListView.builder(
@@ -2071,33 +2096,40 @@ class _FindFriendsSheetState extends ConsumerState<_FindFriendsSheet> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: CircleAvatar(
-                          backgroundColor: _purple.withOpacity(0.25),
+                          backgroundColor: HomeUi.mintBg,
                           child: Text(u.name[0].toUpperCase(),
-                              style: const TextStyle(color: Colors.white)),
+                              style: const TextStyle(
+                                  color: HomeUi.emeraldDark,
+                                  fontWeight: FontWeight.bold)),
                         ),
                         title: Text(u.name,
-                            style: const TextStyle(color: Colors.white)),
+                            style: const TextStyle(
+                                color: HomeUi.textPrimary,
+                                fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           'Lv ${u.level} • ${_fmtNum(u.todaySteps)} steps today',
-                          style: const TextStyle(color: _muted, fontSize: 12),
+                          style: const TextStyle(
+                              color: HomeUi.mutedText, fontSize: 12),
                         ),
                         trailing: switch (u.friendshipStatus) {
                           'ACCEPTED' => const Chip(
                               label: Text('Friends',
                                   style: TextStyle(
-                                      color: _green, fontSize: 11)),
-                              backgroundColor: _card,
+                                      color: HomeUi.emeraldDark,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600)),
+                              backgroundColor: HomeUi.mintBg,
                             ),
                           'PENDING_SENT' => const Chip(
                               label: Text('Requested',
                                   style: TextStyle(
-                                      color: _muted, fontSize: 11)),
-                              backgroundColor: _card,
+                                      color: HomeUi.mutedText, fontSize: 11)),
+                              backgroundColor: HomeUi.cardElevated,
                             ),
                           'PENDING_RECEIVED' => FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: _green,
-                                foregroundColor: Colors.black,
+                                backgroundColor: HomeUi.emeraldDark,
+                                foregroundColor: Colors.white,
                               ),
                               onPressed: u.requestId == null
                                   ? null
@@ -2109,7 +2141,8 @@ class _FindFriendsSheetState extends ConsumerState<_FindFriendsSheet> {
                             ),
                           _ => FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: _purple,
+                                backgroundColor: HomeUi.emeraldDark,
+                                foregroundColor: Colors.white,
                               ),
                               onPressed: () => ref
                                   .read(socialActionsProvider)
@@ -2150,7 +2183,7 @@ class _GroupMembersSheet extends ConsumerWidget {
             Text(
               '${group.name} — Live Progress',
               style: const TextStyle(
-                color: Colors.white,
+                color: HomeUi.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -2159,10 +2192,11 @@ class _GroupMembersSheet extends ConsumerWidget {
             Expanded(
               child: membersAsync.when(
                 loading: () => const Center(
-                    child: CircularProgressIndicator(color: _green)),
+                    child:
+                        CircularProgressIndicator(color: HomeUi.emeraldDark)),
                 error: (e, _) => Center(
                     child: Text('Could not load members: $e',
-                        style: const TextStyle(color: _muted))),
+                        style: const TextStyle(color: HomeUi.mutedText))),
                 data: (members) => ListView.builder(
                   controller: scrollCtrl,
                   itemCount: members.length,
@@ -2172,14 +2206,12 @@ class _GroupMembersSheet extends ConsumerWidget {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: _card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: m.isYou
-                              ? _green.withOpacity(0.45)
-                              : Colors.white10,
-                        ),
+                      decoration: HomeUi.subtleCardDecoration(
+                        radius: 14,
+                        color: m.isYou ? HomeUi.mintBg : HomeUi.cardElevated,
+                        borderColor: m.isYou
+                            ? HomeUi.emeraldAccent.withOpacity(0.45)
+                            : HomeUi.cardBorder,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2190,14 +2222,16 @@ class _GroupMembersSheet extends ConsumerWidget {
                               Text(
                                 m.isYou ? '${m.name} (You)' : m.name,
                                 style: TextStyle(
-                                  color: m.isYou ? _green : Colors.white,
+                                  color: m.isYou
+                                      ? HomeUi.emeraldDark
+                                      : HomeUi.textPrimary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               Text(
                                 'Today: ${_fmtNum(m.todaySteps)} ($pct%)',
                                 style: const TextStyle(
-                                    color: Colors.white70, fontSize: 12),
+                                    color: HomeUi.textSecondary, fontSize: 12),
                               ),
                             ],
                           ),
@@ -2207,15 +2241,16 @@ class _GroupMembersSheet extends ConsumerWidget {
                             child: LinearProgressIndicator(
                               value: m.progress.clamp(0.0, 1.0),
                               minHeight: 6,
-                              backgroundColor: Colors.white10,
-                              valueColor:
-                                  const AlwaysStoppedAnimation<Color>(_green),
+                              backgroundColor: HomeUi.cardBorder,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                  HomeUi.emeraldDark),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Weekly: ${_fmtNum(m.weeklySteps)} steps • Lv ${m.level}',
-                            style: const TextStyle(color: _muted, fontSize: 11),
+                            style: const TextStyle(
+                                color: HomeUi.mutedText, fontSize: 11),
                           ),
                         ],
                       ),

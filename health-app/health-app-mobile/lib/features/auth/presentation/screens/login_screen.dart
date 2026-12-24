@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../app/home_ui.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/providers/auth_provider.dart';
@@ -366,21 +367,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _showError(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFE53935)),
+      SnackBar(content: Text(msg), backgroundColor: HomeUi.coralAccent),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF161719),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-          child: _currentView == _AuthView.welcome
-              ? _buildWelcomeScreen()
-              : _buildEmailFormScreen(),
+      backgroundColor: HomeUi.bgCanvas,
+      body: HomeBackdrop(
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
+            child: _currentView == _AuthView.welcome
+                ? _buildWelcomeScreen()
+                : _buildEmailFormScreen(),
+          ),
         ),
       ),
     );
@@ -406,7 +409,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const Text(
             "Let's Get Started!",
             style: TextStyle(
-              color: Colors.white,
+              color: HomeUi.textPrimary,
               fontSize: 32,
               fontWeight: FontWeight.bold,
               letterSpacing: -0.5,
@@ -417,7 +420,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const Text(
             "Let's dive in into your account",
             style: TextStyle(
-              color: Color(0xFF8D929C),
+              color: HomeUi.textSecondary,
               fontSize: 16,
             ),
             textAlign: TextAlign.center,
@@ -435,7 +438,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
           // Continue with Apple
           _buildSocialPill(
-            icon: const Icon(Icons.apple_rounded, size: 24, color: Colors.white),
+            icon: const Icon(Icons.apple_rounded, size: 24, color: HomeUi.textPrimary),
             label: 'Continue with Apple',
             onTap: _loginWithApple,
           ),
@@ -443,24 +446,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
           // Continue as Guest (allows instant testing!)
           _buildSocialPill(
-            icon: const Icon(Icons.bolt_rounded, size: 22, color: Color(0xFFE2E4E9)),
+            icon: const Icon(Icons.bolt_rounded, size: 22, color: HomeUi.emeraldDark),
             label: 'Continue as Guest',
             loading: _guestLoading,
             onTap: _continueAsGuest,
           ),
           const SizedBox(height: 36),
 
-          // "Sign up" button (vibrant purple pill)
+          // "Sign up" button (emerald primary pill)
           SizedBox(
             width: double.infinity,
             height: 56,
             child: ElevatedButton(
               onPressed: () => setState(() => _currentView = _AuthView.signUp),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2E4E9),
-                foregroundColor: const Color(0xFF161719),
+                backgroundColor: HomeUi.emeraldDark,
+                foregroundColor: Colors.white,
                 elevation: 4,
-                shadowColor: const Color(0xFFE2E4E9).withOpacity(0.5),
+                shadowColor: HomeUi.emeraldDark.withOpacity(0.28),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -473,18 +476,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           const SizedBox(height: 16),
 
-          // "Sign in" button (dark slate pill)
+          // "Sign in" button (secondary card surface pill)
           SizedBox(
             width: double.infinity,
             height: 56,
             child: ElevatedButton(
               onPressed: () => setState(() => _currentView = _AuthView.signIn),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2A2D32),
-                foregroundColor: Colors.white,
+                backgroundColor: HomeUi.cardSurface,
+                foregroundColor: HomeUi.textPrimary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
+                  side: const BorderSide(color: HomeUi.cardBorder, width: 1.2),
                 ),
               ),
               child: const Text(
@@ -496,24 +500,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: 36),
 
           // Footer links
-          Row(
+          const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 'Privacy Policy',
                 style: TextStyle(
-                  color: const Color(0xFF8D929C).withOpacity(0.7),
+                  color: HomeUi.mutedText,
                   fontSize: 12,
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('·', style: TextStyle(color: const Color(0xFF8D929C).withOpacity(0.7))),
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Text('·', style: TextStyle(color: HomeUi.mutedText)),
               ),
               Text(
                 'Terms of Service',
                 style: TextStyle(
-                  color: const Color(0xFF8D929C).withOpacity(0.7),
+                  color: HomeUi.mutedText,
                   fontSize: 12,
                 ),
               ),
@@ -546,11 +550,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF202226),
+                  color: HomeUi.cardSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF2A2D32)),
+                  border: Border.all(color: HomeUi.cardBorder),
                 ),
-                child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+                child: const Icon(Icons.arrow_back_rounded, color: HomeUi.textPrimary, size: 22),
               ),
             ),
             const SizedBox(height: 24),
@@ -561,7 +565,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Text(
                   isSignUp ? 'Join TrackFit Today' : 'Welcome Back',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: HomeUi.textPrimary,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
@@ -581,118 +585,128 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ? 'Create your account and start tracking your steps.'
                   : 'Sign in to access your fitness journey & daily steps.',
               style: const TextStyle(
-                color: Color(0xFF8D929C),
+                color: HomeUi.textSecondary,
                 fontSize: 14,
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
 
-            // Name field (if sign up)
-            if (isSignUp) ...[
-              const Text(
-                'Full Name',
-                style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildDarkInputField(
-                controller: _nameController,
-                hintText: 'Andrew Ainsley',
-                icon: Icons.person_outline_rounded,
-                validator: (v) => v?.trim().isEmpty == true ? 'Please enter your name' : null,
-              ),
-              const SizedBox(height: 20),
-            ],
-
-            // Email input
-            const Text(
-              'Email',
-              style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            _buildDarkInputField(
-              controller: _emailController,
-              hintText: 'andrew.ainsley@yourdomain.com',
-              icon: Icons.mail_outline_rounded,
-              keyboardType: TextInputType.emailAddress,
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Please enter your email';
-                if (!v.contains('@')) return 'Enter a valid email address';
-                return null;
-              },
-            ),
-            const SizedBox(height: 20),
-
-            // Password input
-            const Text(
-              'Password',
-              style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            _buildDarkInputField(
-              controller: _passwordController,
-              hintText: '••••••••••••',
-              icon: Icons.lock_outline_rounded,
-              obscureText: _obscure,
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  color: const Color(0xFF8D929C),
-                  size: 20,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
-              ),
-              validator: (v) {
-                if (v == null || v.isEmpty) return 'Please enter your password';
-                if (v.length < 6) return 'Password must be at least 6 characters';
-                return null;
-              },
-            ),
-            const SizedBox(height: 18),
-
-            // Terms checkbox (if sign up)
-            if (isSignUp) ...[
-              Row(
+            // Frosted Form Card
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: HomeUi.cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () => setState(() => _agreeTerms = !_agreeTerms),
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: _agreeTerms ? const Color(0xFFE2E4E9) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: _agreeTerms ? const Color(0xFFE2E4E9) : const Color(0xFF8D929C),
-                          width: 1.8,
-                        ),
-                      ),
-                      child: _agreeTerms
-                          ? const Icon(Icons.check, size: 16, color: Colors.white)
-                          : null,
+                  // Name field (if sign up)
+                  if (isSignUp) ...[
+                    const Text(
+                      'Full Name',
+                      style: TextStyle(color: HomeUi.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
                     ),
+                    const SizedBox(height: 8),
+                    _buildInputField(
+                      controller: _nameController,
+                      hintText: 'Andrew Ainsley',
+                      icon: Icons.person_outline_rounded,
+                      validator: (v) => v?.trim().isEmpty == true ? 'Please enter your name' : null,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+
+                  // Email input
+                  const Text(
+                    'Email',
+                    style: TextStyle(color: HomeUi.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(color: Color(0xFF8D929C), fontSize: 13),
-                        children: [
-                          TextSpan(text: 'I agree to TrackFit '),
-                          TextSpan(
-                            text: 'Terms & Conditions.',
-                            style: TextStyle(
-                              color: Color(0xFFE2E4E9),
-                              fontWeight: FontWeight.w600,
+                  const SizedBox(height: 8),
+                  _buildInputField(
+                    controller: _emailController,
+                    hintText: 'andrew.ainsley@yourdomain.com',
+                    icon: Icons.mail_outline_rounded,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Please enter your email';
+                      if (!v.contains('@')) return 'Enter a valid email address';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Password input
+                  const Text(
+                    'Password',
+                    style: TextStyle(color: HomeUi.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildInputField(
+                    controller: _passwordController,
+                    hintText: '••••••••••••',
+                    icon: Icons.lock_outline_rounded,
+                    obscureText: _obscure,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: HomeUi.mutedText,
+                        size: 20,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return 'Please enter your password';
+                      if (v.length < 6) return 'Password must be at least 6 characters';
+                      return null;
+                    },
+                  ),
+
+                  // Terms checkbox (if sign up)
+                  if (isSignUp) ...[
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => setState(() => _agreeTerms = !_agreeTerms),
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: _agreeTerms ? HomeUi.emeraldDark : Colors.transparent,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _agreeTerms ? HomeUi.emeraldDark : HomeUi.mutedText,
+                                width: 1.8,
+                              ),
+                            ),
+                            child: _agreeTerms
+                                ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: RichText(
+                            text: const TextSpan(
+                              style: TextStyle(color: HomeUi.textSecondary, fontSize: 13),
+                              children: [
+                                TextSpan(text: 'I agree to TrackFit '),
+                                TextSpan(
+                                  text: 'Terms & Conditions.',
+                                  style: TextStyle(
+                                    color: HomeUi.emeraldDark,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 20),
-            ],
+            ),
+            const SizedBox(height: 20),
 
             // Toggle between Sign in and Sign up
             Row(
@@ -700,7 +714,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 Text(
                   isSignUp ? 'Already have an account? ' : "Don't have an account? ",
-                  style: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+                  style: const TextStyle(color: HomeUi.textSecondary, fontSize: 14),
                 ),
                 GestureDetector(
                   onTap: () {
@@ -711,7 +725,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Text(
                     isSignUp ? 'Sign in' : 'Sign up',
                     style: const TextStyle(
-                      color: Color(0xFFE2E4E9),
+                      color: HomeUi.emeraldDark,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -724,15 +738,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             // Divider "or"
             Row(
               children: [
-                Expanded(child: Container(height: 1, color: const Color(0xFF2A2D32))),
+                Expanded(child: Container(height: 1, color: HomeUi.cardBorder)),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
                     'or',
-                    style: TextStyle(color: Color(0xFF8D929C), fontSize: 14),
+                    style: TextStyle(color: HomeUi.mutedText, fontSize: 14),
                   ),
                 ),
-                Expanded(child: Container(height: 1, color: const Color(0xFF2A2D32))),
+                Expanded(child: Container(height: 1, color: HomeUi.cardBorder)),
               ],
             ),
             const SizedBox(height: 24),
@@ -747,23 +761,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 12),
 
             _buildSocialPill(
-              icon: const Icon(Icons.apple_rounded, size: 24, color: Colors.white),
+              icon: const Icon(Icons.apple_rounded, size: 24, color: HomeUi.textPrimary),
               label: 'Continue with Apple',
               onTap: _loginWithApple,
             ),
             const SizedBox(height: 32),
 
-            // Primary Action Button: "Sign up" or "Sign in" (purple pill)
+            // Primary Action Button: "Sign up" or "Sign in" (emerald pill)
             SizedBox(
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
                 onPressed: _loading ? null : (isSignUp ? _registerWithEmail : _loginWithEmail),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE2E4E9),
-                  foregroundColor: const Color(0xFF161719),
+                  backgroundColor: HomeUi.emeraldDark,
+                  foregroundColor: Colors.white,
                   elevation: 4,
-                  shadowColor: const Color(0xFFE2E4E9).withOpacity(0.5),
+                  shadowColor: HomeUi.emeraldDark.withOpacity(0.28),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
@@ -788,7 +802,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   // ── Input Field Helper ────────────────────────────────────────────────────
-  Widget _buildDarkInputField({
+  Widget _buildInputField({
     required TextEditingController controller,
     required String hintText,
     required IconData icon,
@@ -802,30 +816,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
-      style: const TextStyle(color: Colors.white, fontSize: 15),
+      style: const TextStyle(color: HomeUi.textPrimary, fontSize: 15),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: Color(0xFF8D929C), fontSize: 14),
-        prefixIcon: Icon(icon, color: const Color(0xFF8D929C), size: 20),
+        hintStyle: const TextStyle(color: HomeUi.mutedText, fontSize: 14),
+        prefixIcon: Icon(icon, color: HomeUi.mutedText, size: 20),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFF202226),
+        fillColor: HomeUi.cardElevated,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF2A2D32)),
+          borderSide: const BorderSide(color: HomeUi.cardBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE2E4E9), width: 1.5),
+          borderSide: const BorderSide(color: HomeUi.emeraldDark, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE53935)),
+          borderSide: const BorderSide(color: HomeUi.coralAccent),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.5),
+          borderSide: const BorderSide(color: HomeUi.coralAccent, width: 1.5),
         ),
       ),
     );
@@ -849,11 +863,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 22,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E4E9),
+                  color: HomeUi.emeraldDark,
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFE2E4E9).withOpacity(0.5),
+                      color: HomeUi.emeraldAccent.withOpacity(0.32),
                       blurRadius: 16,
                       spreadRadius: 1,
                     ),
@@ -872,11 +886,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 22,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFB8BCC6),
+                  color: HomeUi.tealAccent,
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFB8BCC6).withOpacity(0.5),
+                      color: HomeUi.tealAccent.withOpacity(0.28),
                       blurRadius: 16,
                       spreadRadius: 1,
                     ),
@@ -906,16 +920,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           width: double.infinity,
           height: 56,
           decoration: BoxDecoration(
-            color: const Color(0xFF202226),
+            color: HomeUi.cardSurface,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: const Color(0xFF2A2D32), width: 1.2),
+            border: Border.all(color: HomeUi.cardBorder, width: 1.2),
           ),
           child: loading
               ? const Center(
                   child: SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: HomeUi.emeraldDark),
                   ),
                 )
               : Row(
@@ -926,7 +940,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Text(
                       label,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: HomeUi.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
@@ -943,11 +957,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Container(
       width: 22,
       height: 22,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: HomeUi.cardElevated,
         shape: BoxShape.circle,
+        border: Border.all(color: HomeUi.cardBorder),
       ),
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(2),
       child: const Center(
         child: Text(
           'G',

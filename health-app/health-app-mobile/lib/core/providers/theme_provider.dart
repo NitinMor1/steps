@@ -7,14 +7,14 @@ final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((r
 });
 
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
-  ThemeModeNotifier() : super(ThemeMode.dark) {
+  ThemeModeNotifier() : super(ThemeMode.light) {
     _load();
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final mode = prefs.getString('theme_mode') ?? 'dark';
-    state = mode == 'light' ? ThemeMode.light : ThemeMode.dark;
+    final mode = prefs.getString('theme_mode') ?? 'light';
+    state = mode == 'dark' ? ThemeMode.dark : ThemeMode.light;
   }
 
   Future<void> setTheme(ThemeMode mode) async {

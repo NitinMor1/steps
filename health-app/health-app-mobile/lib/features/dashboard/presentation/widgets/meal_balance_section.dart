@@ -8,15 +8,15 @@ import '../../../../core/providers/meal_checkin_provider.dart';
 import '../../../../core/services/meal_checkin_repository.dart';
 import '../../../../core/services/notification_service.dart';
 
-const _bgCanvas = Color(0xFF0A1014);
-const _cardSurface = Color(0xFF131C24);
-const _cardElevated = Color(0xFF1A2631);
-const _borderSubtle = Color(0xFF23313D);
-const _lightPrimary = Color(0xFFF8FAFC);
-const _lightSecondary = Color(0xFF94A3B8);
-const _mutedText = Color(0xFF7A8B99);
-const _emeraldAccent = Color(0xFF2CE59B);
-const _amberAccent = Color(0xFFF5A623);
+const _bgCanvas = Color(0xFFF4F7FA);
+const _cardSurface = Color(0xFFFFFFFF);
+const _cardElevated = Color(0xFFE6F7EE);
+const _borderSubtle = Color(0xFFE6ECF2);
+const _lightPrimary = Color(0xFF142033);
+const _lightSecondary = Color(0xFF475569);
+const _mutedText = Color(0xFF64748B);
+const _emeraldAccent = Color(0xFF059669);
+const _amberAccent = Color(0xFFF97316);
 
 // Light Home Card Palette (matching screenshot)
 const _homeCardSurface = Color(0xFFFFFFFF);
@@ -839,7 +839,7 @@ Future<void> showManualMealCheckinModal(
                                       Icons.check_circle_rounded,
                                       size: 14,
                                       color: isActive
-                                          ? const Color(0xFF071A10)
+                                          ? Colors.white
                                           : _emeraldAccent,
                                     ),
                                     const SizedBox(width: 5),
@@ -848,7 +848,7 @@ Future<void> showManualMealCheckinModal(
                                     slot.shortLabel,
                                     style: TextStyle(
                                       color: isActive
-                                          ? const Color(0xFF071A10)
+                                          ? Colors.white
                                           : _lightPrimary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,

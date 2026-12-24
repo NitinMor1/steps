@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/home_ui.dart';
 import '../../../../core/models/health_profile.dart';
 import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/health_calculator.dart';
-
-const _bg = Color(0xFF161719);
-const _surface = Color(0xFF202226);
-const _purple = Color(0xFFE2E4E9);
-const _muted = Color(0xFF8D929C);
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
@@ -17,15 +13,33 @@ class EditProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(healthProfileProvider);
     return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(backgroundColor: _bg, title: const Text('Edit profile')),
-      body: profile.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: _purple)),
-        error: (error, _) => Center(
-            child: Text('Could not load profile: $error',
-                style: const TextStyle(color: Colors.white70))),
-        data: (value) => _EditProfileForm(profile: value),
+      backgroundColor: HomeUi.bgCanvas,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: HomeUi.textPrimary,
+        title: const Text(
+          'Edit profile',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: HomeBackdrop(
+        child: SafeArea(
+          child: profile.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(color: HomeUi.emeraldDark),
+            ),
+            error: (error, _) => Center(
+              child: Text(
+                'Could not load profile: $error',
+                style: const TextStyle(color: HomeUi.textSecondary),
+              ),
+            ),
+            data: (value) => _EditProfileForm(profile: value),
+          ),
+        ),
       ),
     );
   }
@@ -94,62 +108,88 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
           children: [
-            _section(
-                'Personal details', 'Used to personalize your health profile.'),
-            const SizedBox(height: 16),
-            _textField(_name, 'Full name',
-                icon: Icons.person_outline_rounded,
-                requiredField: true,
-                maxLength: 70),
-            const SizedBox(height: 12),
-            _datePicker(),
-            const SizedBox(height: 12),
-            _dropdown<UserGender>(
-              label: 'Gender',
-              value: _gender,
-              items: UserGender.values,
-              labelOf: (value) =>
-                  value.name[0].toUpperCase() + value.name.substring(1),
-              onChanged: (value) => setState(() => _gender = value!),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: HomeUi.cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _section('Personal details',
+                      'Used to personalize your health profile.'),
+                  const SizedBox(height: 16),
+                  _textField(_name, 'Full name',
+                      icon: Icons.person_outline_rounded,
+                      requiredField: true,
+                      maxLength: 70),
+                  const SizedBox(height: 12),
+                  _datePicker(),
+                  const SizedBox(height: 12),
+                  _dropdown<UserGender>(
+                    label: 'Gender',
+                    value: _gender,
+                    items: UserGender.values,
+                    labelOf: (value) =>
+                        value.name[0].toUpperCase() + value.name.substring(1),
+                    onChanged: (value) => setState(() => _gender = value!),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-            _section('Body measurements',
-                'Update these whenever your measurements change.'),
             const SizedBox(height: 16),
-            _heightFieldWithUnit(),
-            const SizedBox(height: 12),
-            _numericField(_weight, 'Current weight', 'kg', min: 20, max: 500),
-            const SizedBox(height: 12),
-            _numericField(_target, 'Target weight', 'kg', min: 20, max: 500),
-            const SizedBox(height: 12),
-            _dropdown<ActivityLevel>(
-              label: 'Activity level',
-              value: _activityLevel,
-              items: ActivityLevel.values,
-              labelOf: (value) => value.label,
-              onChanged: (value) => setState(() => _activityLevel = value!),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: HomeUi.cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _section('Body measurements',
+                      'Update these whenever your measurements change.'),
+                  const SizedBox(height: 16),
+                  _heightFieldWithUnit(),
+                  const SizedBox(height: 12),
+                  _numericField(_weight, 'Current weight', 'kg',
+                      min: 20, max: 500),
+                  const SizedBox(height: 12),
+                  _numericField(_target, 'Target weight', 'kg',
+                      min: 20, max: 500),
+                  const SizedBox(height: 12),
+                  _dropdown<ActivityLevel>(
+                    label: 'Activity level',
+                    value: _activityLevel,
+                    items: ActivityLevel.values,
+                    labelOf: (value) => value.label,
+                    onChanged: (value) =>
+                        setState(() => _activityLevel = value!),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(
+                        child: _numericField(_waist, 'Waist (optional)', 'cm',
+                            min: 30, max: 250, optional: true)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: _numericField(
+                            _bodyFat, 'Body fat (optional)', '%',
+                            min: 2, max: 75, optional: true))
+                  ]),
+                  const SizedBox(height: 12),
+                  const Text(
+                      'Health estimates are informational and are not a medical diagnosis.',
+                      style: TextStyle(
+                          color: HomeUi.mutedText, fontSize: 11, height: 1.4)),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                  child: _numericField(_waist, 'Waist (optional)', 'cm',
-                      min: 30, max: 250, optional: true)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: _numericField(_bodyFat, 'Body fat (optional)', '%',
-                      min: 2, max: 75, optional: true))
-            ]),
-            const SizedBox(height: 12),
-            const Text(
-                'Health estimates are informational and are not a medical diagnosis.',
-                style: TextStyle(color: _muted, fontSize: 11, height: 1.4)),
             const SizedBox(height: 24),
             SizedBox(
               height: 54,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    backgroundColor: _purple,
-                    foregroundColor: _bg,
+                    backgroundColor: HomeUi.emeraldDark,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor:
+                        HomeUi.emeraldDark.withOpacity(0.6),
+                    disabledForegroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(17))),
                 onPressed: _saving ? null : _save,
@@ -158,7 +198,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: _bg))
+                            strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.check_rounded),
                 label: Text(_saving ? 'Saving…' : 'Save profile',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -172,11 +212,12 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title,
             style: const TextStyle(
-                color: Colors.white,
+                color: HomeUi.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12))
+        Text(subtitle,
+            style: const TextStyle(color: HomeUi.mutedText, fontSize: 12))
       ]);
 
   Widget _datePicker() => InkWell(
@@ -189,8 +230,11 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
             lastDate: now,
             builder: (context, child) => Theme(
                 data: Theme.of(context).copyWith(
-                    colorScheme: const ColorScheme.dark(
-                        primary: _purple, surface: _surface)),
+                    colorScheme: const ColorScheme.light(
+                        primary: HomeUi.emeraldDark,
+                        onPrimary: Colors.white,
+                        surface: HomeUi.cardSurface,
+                        onSurface: HomeUi.textPrimary)),
                 child: child!),
           );
           if (chosen != null) setState(() => _dob = chosen);
@@ -198,12 +242,9 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-          decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white10)),
+          decoration: HomeUi.subtleCardDecoration(),
           child: Row(children: [
-            const Icon(Icons.cake_outlined, color: _muted, size: 19),
+            const Icon(Icons.cake_outlined, color: HomeUi.mutedText, size: 19),
             const SizedBox(width: 11),
             Expanded(
                 child: Text(
@@ -211,16 +252,27 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
                         ? 'Date of birth'
                         : '${_dob!.day.toString().padLeft(2, '0')}/${_dob!.month.toString().padLeft(2, '0')}/${_dob!.year}',
                     style: TextStyle(
-                        color: _dob == null ? _muted : Colors.white,
+                        color: _dob == null
+                            ? HomeUi.mutedText
+                            : HomeUi.textPrimary,
                         fontSize: 14))),
             if (_dob != null)
-              Text('${_age(_dob!)} years',
-                  style: const TextStyle(
-                      color: _purple,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600)),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: HomeUi.mintBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('${_age(_dob!)} years',
+                    style: const TextStyle(
+                        color: HomeUi.emeraldDark,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+              ),
             const SizedBox(width: 8),
-            const Icon(Icons.calendar_month_outlined, color: _muted, size: 18)
+            const Icon(Icons.calendar_month_outlined,
+                color: HomeUi.mutedText, size: 18)
           ]),
         ),
       );
@@ -256,11 +308,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
           Container(
             height: 56,
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white10),
-            ),
+            decoration: HomeUi.subtleCardDecoration(),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: ['cm', 'ft'].map((unit) {
@@ -272,13 +320,13 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: selected ? _purple : Colors.transparent,
+                      color: selected ? HomeUi.emeraldDark : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       unit,
                       style: TextStyle(
-                        color: selected ? Colors.white : _muted,
+                        color: selected ? Colors.white : HomeUi.mutedText,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -321,26 +369,34 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
         controller: controller,
         keyboardType: keyboardType,
         maxLength: maxLength,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(color: HomeUi.textPrimary, fontSize: 14),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: _muted, fontSize: 13),
-          prefixIcon: Icon(icon, color: _muted, size: 19),
+          labelStyle: const TextStyle(color: HomeUi.mutedText, fontSize: 13),
+          prefixIcon: Icon(icon, color: HomeUi.mutedText, size: 19),
           suffixText: suffix,
-          suffixStyle: const TextStyle(color: _muted),
+          suffixStyle: const TextStyle(color: HomeUi.mutedText),
           filled: true,
-          fillColor: _surface,
+          fillColor: HomeUi.cardElevated,
           counterText: '',
           border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none),
+              borderSide: const BorderSide(color: HomeUi.cardBorder)),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Colors.white10)),
+              borderSide: const BorderSide(color: HomeUi.cardBorder)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: _purple)),
-          errorStyle: const TextStyle(color: Color(0xFFFF8A80), fontSize: 10),
+              borderSide:
+                  const BorderSide(color: HomeUi.emeraldDark, width: 1.5)),
+          errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: HomeUi.coralAccent)),
+          focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide:
+                  const BorderSide(color: HomeUi.coralAccent, width: 1.5)),
+          errorStyle: const TextStyle(color: HomeUi.coralAccent, fontSize: 10),
         ),
         validator: validator ??
             (value) => requiredField && (value == null || value.trim().isEmpty)
@@ -356,20 +412,27 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
           required ValueChanged<T?> onChanged}) =>
       DropdownButtonFormField<T>(
         value: value,
-        dropdownColor: _surface,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        dropdownColor: HomeUi.cardSurface,
+        iconEnabledColor: HomeUi.mutedText,
+        style: const TextStyle(color: HomeUi.textPrimary, fontSize: 14),
         decoration: InputDecoration(
             labelText: label,
-            labelStyle: const TextStyle(color: _muted, fontSize: 13),
+            labelStyle:
+                const TextStyle(color: HomeUi.mutedText, fontSize: 13),
             filled: true,
-            fillColor: _surface,
-            prefixIcon: const Icon(Icons.tune_rounded, color: _muted, size: 19),
+            fillColor: HomeUi.cardElevated,
+            prefixIcon: const Icon(Icons.tune_rounded,
+                color: HomeUi.mutedText, size: 19),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none),
+                borderSide: const BorderSide(color: HomeUi.cardBorder)),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Colors.white10))),
+                borderSide: const BorderSide(color: HomeUi.cardBorder)),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide:
+                    const BorderSide(color: HomeUi.emeraldDark, width: 1.5))),
         items: items
             .map((item) =>
                 DropdownMenuItem(value: item, child: Text(labelOf(item))))
