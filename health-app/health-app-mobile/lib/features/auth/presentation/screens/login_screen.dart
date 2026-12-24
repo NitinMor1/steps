@@ -35,6 +35,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _agreeTerms = true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = ref.read(authProvider).valueOrNull;
+      if (user == null) {
+        ref.read(authProvider.notifier).clearAllLocalStorage();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
@@ -111,28 +123,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       } else {
         context.go('/dashboard');
       }
-    }
-  }
-
-  // ── Apple Sign-In ──────────────────────────────────────────────────────────
-  Future<void> _loginWithApple() async {
-    setState(() => _loading = true);
-    try {
-      const appleUser = {
-        'id': 'apple_demo_user',
-        'name': 'Apple Athlete',
-        'email': 'apple.athlete@icloud.com',
-      };
-      await ref.read(authProvider.notifier).loginWithEmail(
-            accessToken: 'apple_demo_access_token',
-            refreshToken: 'apple_demo_refresh_token',
-            userJson: appleUser,
-          );
-      await _navigateAfterAuth();
-    } catch (e) {
-      _showError('Apple Sign-In error: $e');
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -374,156 +364,215 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HomeUi.bgCanvas,
-      body: HomeBackdrop(
-        child: SafeArea(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-            child: _currentView == _AuthView.welcome
-                ? _buildWelcomeScreen()
-                : _buildEmailFormScreen(),
-          ),
-        ),
+      backgroundColor: _currentView == _AuthView.welcome
+          ? Colors.white
+          : HomeUi.bgCanvas,
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        child: _currentView == _AuthView.welcome
+            ? _buildWelcomeScreen()
+            : HomeBackdrop(
+                child: SafeArea(
+                  child: _buildEmailFormScreen(),
+                ),
+              ),
       ),
     );
   }
 
   // ===========================================================================
-  // SCREEN 1: "Let's Get Started!" (Welcome Screen)
+  // SCREEN 1: Scenic Hero + Curved White Wave (Screenshot Match)
   // ===========================================================================
   Widget _buildWelcomeScreen() {
-    return SingleChildScrollView(
+    final size = MediaQuery.of(context).size;
+    final bottomPad = MediaQuery.of(context).padding.bottom;
+    final heroHeight = (size.height * 0.44).clamp(240.0, 380.0);
+
+    return SizedBox(
       key: const ValueKey('welcome_screen'),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      width: double.infinity,
+      height: double.infinity,
+      child: Stack(
         children: [
-          const SizedBox(height: 28),
-
-          // Footprints Purple Icon
-          _buildFootprintsIcon(),
-          const SizedBox(height: 28),
-
-          // Title & Subtitle
-          const Text(
-            "Let's Get Started!",
-            style: TextStyle(
-              color: HomeUi.textPrimary,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -0.5,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            "Let's dive in into your account",
-            style: TextStyle(
-              color: HomeUi.textSecondary,
-              fontSize: 16,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 40),
-
-          // Continue with Google
-          _buildSocialPill(
-            icon: _buildGoogleGLogo(),
-            label: 'Continue with Google',
-            loading: _googleLoading,
-            onTap: _loginWithGoogle,
-          ),
-          const SizedBox(height: 16),
-
-          // Continue with Apple
-          _buildSocialPill(
-            icon: const Icon(Icons.apple_rounded, size: 24, color: HomeUi.textPrimary),
-            label: 'Continue with Apple',
-            onTap: _loginWithApple,
-          ),
-          const SizedBox(height: 16),
-
-          // Continue as Guest (allows instant testing!)
-          _buildSocialPill(
-            icon: const Icon(Icons.bolt_rounded, size: 22, color: HomeUi.emeraldDark),
-            label: 'Continue as Guest',
-            loading: _guestLoading,
-            onTap: _continueAsGuest,
-          ),
-          const SizedBox(height: 36),
-
-          // "Sign up" button (emerald primary pill)
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              onPressed: () => setState(() => _currentView = _AuthView.signUp),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: HomeUi.emeraldDark,
-                foregroundColor: Colors.white,
-                elevation: 4,
-                shadowColor: HomeUi.emeraldDark.withOpacity(0.28),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-              ),
-              child: const Text(
-                'Sign up',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+          // Top scenic sunrise & sitting woman photo
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: heroHeight + 48,
+            child: Image.asset(
+              'assets/images/home_bg.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
             ),
           ),
-          const SizedBox(height: 16),
 
-          // "Sign in" button (secondary card surface pill)
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              onPressed: () => setState(() => _currentView = _AuthView.signIn),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: HomeUi.cardSurface,
-                foregroundColor: HomeUi.textPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                  side: const BorderSide(color: HomeUi.cardBorder, width: 1.2),
+          // Curved white wave sheet overlapping the bottom of the hero photo
+          Positioned(
+            top: heroHeight - 28,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ClipPath(
+              clipper: _LoginWaveClipper(),
+              child: Container(
+                color: Colors.white,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    26,
+                    44,
+                    26,
+                    bottomPad > 0 ? bottomPad + 16 : 24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Your health.\nYour journey.',
+                        style: TextStyle(
+                          color: HomeUi.textPrimary,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          height: 1.08,
+                          letterSpacing: -1.0,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Build better habits, track your progress,\nand become the best version of yourself.',
+                        style: TextStyle(
+                          color: HomeUi.textSecondary,
+                          fontSize: 14,
+                          height: 1.45,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+
+                      // Continue with Google (soft white elevated pill)
+                      _buildSocialPill(
+                        icon: _buildGoogleGLogo(),
+                        label: 'Continue with Google',
+                        loading: _googleLoading,
+                        onTap: _loginWithGoogle,
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Continue as Guest (soft white elevated pill)
+                      _buildSocialPill(
+                        icon: const Icon(
+                          Icons.bolt_rounded,
+                          size: 22,
+                          color: HomeUi.emeraldDark,
+                        ),
+                        label: 'Continue as Guest',
+                        loading: _guestLoading,
+                        onTap: _continueAsGuest,
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Sign up & Sign in row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 52,
+                              child: ElevatedButton(
+                                onPressed: () => setState(
+                                    () => _currentView = _AuthView.signUp),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: HomeUi.emeraldDark,
+                                  foregroundColor: Colors.white,
+                                  elevation: 3,
+                                  shadowColor:
+                                      HomeUi.emeraldDark.withOpacity(0.26),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(28),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Sign up',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: SizedBox(
+                              height: 52,
+                              child: ElevatedButton(
+                                onPressed: () => setState(
+                                    () => _currentView = _AuthView.signIn),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: HomeUi.textPrimary,
+                                  elevation: 2,
+                                  shadowColor:
+                                      const Color(0xFF0F172A).withOpacity(0.08),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(28),
+                                    side: const BorderSide(
+                                        color: HomeUi.cardBorder, width: 1),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Sign in',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+
+                      // Footer
+                      Center(
+                        child: RichText(
+                          textAlign: TextAlign.center,
+                          text: const TextSpan(
+                            style: TextStyle(
+                              color: HomeUi.mutedText,
+                              fontSize: 11.5,
+                              height: 1.5,
+                            ),
+                            children: [
+                              TextSpan(
+                                  text: 'By continuing, you agree to our '),
+                              TextSpan(
+                                text: 'Terms of Service',
+                                style: TextStyle(
+                                  color: HomeUi.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              TextSpan(text: ' and '),
+                              TextSpan(
+                                text: 'Privacy Policy.',
+                                style: TextStyle(
+                                  color: HomeUi.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              child: const Text(
-                'Sign in',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ),
-          const SizedBox(height: 36),
-
-          // Footer links
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Privacy Policy',
-                style: TextStyle(
-                  color: HomeUi.mutedText,
-                  fontSize: 12,
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text('·', style: TextStyle(color: HomeUi.mutedText)),
-              ),
-              Text(
-                'Terms of Service',
-                style: TextStyle(
-                  color: HomeUi.mutedText,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
         ],
       ),
     );
@@ -758,14 +807,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               loading: _googleLoading,
               onTap: _loginWithGoogle,
             ),
-            const SizedBox(height: 12),
-
-            _buildSocialPill(
-              icon: const Icon(Icons.apple_rounded, size: 24, color: HomeUi.textPrimary),
-              label: 'Continue with Apple',
-              onTap: _loginWithApple,
-            ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
 
             // Primary Action Button: "Sign up" or "Sign in" (emerald pill)
             SizedBox(
@@ -845,65 +887,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  // ── Footprints Logo Icon ───────────────────────────────────────────────────
-  Widget _buildFootprintsIcon() {
-    return Container(
-      width: 76,
-      height: 76,
-      alignment: Alignment.center,
-      child: Stack(
-        children: [
-          // Left Footprint
-          Positioned(
-            left: 14,
-            top: 10,
-            child: Transform.rotate(
-              angle: -0.15,
-              child: Container(
-                width: 22,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: HomeUi.emeraldDark,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: HomeUi.emeraldAccent.withOpacity(0.32),
-                      blurRadius: 16,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Right Footprint (slightly higher)
-          Positioned(
-            right: 14,
-            top: 2,
-            child: Transform.rotate(
-              angle: 0.15,
-              child: Container(
-                width: 22,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: HomeUi.tealAccent,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: HomeUi.tealAccent.withOpacity(0.28),
-                      blurRadius: 16,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ── Social Pill Button with Reliable Material InkWell ─────────────────────
   Widget _buildSocialPill({
     required Widget icon,
@@ -920,9 +903,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           width: double.infinity,
           height: 56,
           decoration: BoxDecoration(
-            color: HomeUi.cardSurface,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: HomeUi.cardBorder, width: 1.2),
+            border: Border.all(color: HomeUi.cardBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withOpacity(0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: loading
               ? const Center(
@@ -976,4 +966,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+}
+
+class _LoginWaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..moveTo(0, 26)
+      ..quadraticBezierTo(w * 0.25, -4, w * 0.58, 12)
+      ..quadraticBezierTo(w * 0.84, 24, w, 46)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
