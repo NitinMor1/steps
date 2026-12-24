@@ -724,10 +724,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         ? weekdayLabels[(bestDt.weekday - 1) % 7]
         : '—';
 
-    final goalTag = goal % 1000 == 0
-        ? '${goal ~/ 1000}k goal'
-        : '${(goal / 1000).toStringAsFixed(1)}k goal';
-
     return _BouncyTapCard(
       onTap: () => context.go('/activity'),
       child: Container(
@@ -989,26 +985,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             painter: _DashedGoalLinePainter(
                               ratioFromBottom: goalLineRatio,
                               color: const Color(0xFFCBD5E1),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 30 + (106 * goalLineRatio).clamp(8.0, 92.0) + 4,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              goalTag,
-                              style: const TextStyle(
-                                color: _mutedText,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                              ),
                             ),
                           ),
                         ),
