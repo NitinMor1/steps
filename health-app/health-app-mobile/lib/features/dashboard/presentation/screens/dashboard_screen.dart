@@ -765,7 +765,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Weekly Momentum',
+                        '7-Day Activity',
                         style: TextStyle(
                           color: _textPrimary,
                           fontSize: 14.5,
@@ -1420,7 +1420,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Your Weight Goal',
+                    'Weight Target',
                     style: TextStyle(
                       color: _textSecondary,
                       fontSize: 12,

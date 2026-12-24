@@ -114,7 +114,7 @@ class _AajKaBalanceCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               const Text(
-                'AAJ KA BALANCE',
+                'DAILY BALANCE',
                 style: TextStyle(
                   color: _homeTextPrimary,
                   fontSize: 12.5,

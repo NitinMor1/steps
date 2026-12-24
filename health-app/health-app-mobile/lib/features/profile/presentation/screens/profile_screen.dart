@@ -156,7 +156,8 @@ class ProfileScreen extends ConsumerWidget {
                         level: stats?.level ?? 1,
                         xp: stats?.currentXp ?? 0,
                         nextXp: stats?.nextLevelXp ?? 500,
-                        streak: stats?.currentStreak ?? 0),
+                        streak: stats?.currentStreak ?? 0,
+                        rankTitle: stats?.title ?? 'Novice Walker'),
                     if (user?.isGuest == true) ...[
                       const SizedBox(height: 20),
                       _GuestUpgradeCard(
@@ -653,12 +654,14 @@ class _AchievementSection extends StatelessWidget {
   final int xp;
   final int nextXp;
   final int streak;
+  final String rankTitle;
   const _AchievementSection(
       {required this.badgesAsync,
       required this.level,
       required this.xp,
       required this.nextXp,
-      required this.streak});
+      required this.streak,
+      required this.rankTitle});
 
   @override
   Widget build(BuildContext context) {
@@ -683,10 +686,10 @@ class _AchievementSection extends StatelessWidget {
                   color: HomeUi.amberAccent, size: 21),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
                 child: _SectionHeading(
                     title: 'Achievements',
-                    subtitle: 'Live XP, streak & badge milestones')),
+                    subtitle: '$rankTitle · Synced with your profile')),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: HomeUi.subtleCardDecoration(
@@ -932,6 +935,10 @@ IconData _badgeIcon(String name) => switch (name) {
       'bedtime' => Icons.nightlight_round,
       'emoji_events' => Icons.emoji_events_rounded,
       'bolt' => Icons.bolt_rounded,
+      'verified_user' => Icons.verified_user_rounded,
+      'flag' => Icons.flag_rounded,
+      'scale' => Icons.scale_rounded,
+      'restaurant' => Icons.restaurant_rounded,
       _ => Icons.military_tech_rounded,
     };
 
