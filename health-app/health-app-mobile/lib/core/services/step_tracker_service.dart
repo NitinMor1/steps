@@ -78,6 +78,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
   Future<void> _stepEventQueue = Future<void>.value();
   Future<void> _nativeSnapshotQueue = Future<void>.value();
   Timer? _midnightCheckTimer;
+  Timer? _exactMidnightTimer;
   BiometricProfile _profile = const BiometricProfile();
 
   static const String _kLastDayKey = 'pedometer_last_day';
@@ -148,10 +149,16 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    if (!this.state.isTracking) {
-      startTracking();
+    _onAppResumed();
+  }
+
+  Future<void> _onAppResumed() async {
+    await _checkMidnightReset();
+    _scheduleExactMidnightReset();
+    if (!state.isTracking) {
+      await startTracking();
     } else {
-      _refreshFromNative();
+      await _refreshFromNative();
     }
   }
 
@@ -238,11 +245,26 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     await NotificationService().init();
   }
 
-  /// 2. Midnight checker runs every 30 seconds to archive yesterday and start day fresh at 12:00 AM
+  /// 2. Midnight checker runs at exact 12:00 AM + every 30 seconds to archive yesterday and start day fresh
   void _startMidnightChecker() {
     _midnightCheckTimer?.cancel();
     _midnightCheckTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
       await _checkMidnightReset();
+    });
+    _scheduleExactMidnightReset();
+  }
+
+  void _scheduleExactMidnightReset() {
+    _exactMidnightTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1).add(const Duration(seconds: 1));
+    final delay = nextMidnight.difference(now);
+    _exactMidnightTimer = Timer(delay, () async {
+      await _checkMidnightReset();
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await _refreshFromNative();
+      }
+      _scheduleExactMidnightReset();
     });
   }
 
@@ -405,17 +427,28 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     final user = _ref.read(authProvider).valueOrNull;
     if (user == null || user.isGuest) return;
     try {
-      final dio = _ref.read(dioProvider);
-      final response = await dio.get('/activity/today');
+      final todayStr = _getTodayDateString();
+      final dio = _ref.read(dioClientProvider);
+      final response = await dio.get(
+        '/activity/today',
+        queryParameters: {'date': todayStr},
+      );
       final raw = response.data;
       final data = (raw is Map && raw['data'] is Map)
           ? Map<String, dynamic>.from(raw['data'] as Map)
           : (raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{});
+      final rawDate = data['date']?.toString();
+      final backendDate =
+          rawDate != null && rawDate.length >= 10 ? rawDate.substring(0, 10) : todayStr;
+      if (backendDate != todayStr) {
+        debugPrint('Ignoring stale backend activity from $backendDate (today is $todayStr)');
+        return;
+      }
       final backendSteps = (data['steps'] as num?)?.toInt() ?? 0;
       if (force || backendSteps > state.todaySteps) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(_kSavedTodaySteps, backendSteps);
-        await prefs.setString(_kLastDayKey, _getTodayDateString());
+        await prefs.setString(_kLastDayKey, todayStr);
         _updateCalculations(backendSteps);
         if (defaultTargetPlatform == TargetPlatform.android) {
           await _stepTrackingChannel.invokeMethod<void>('setTodaySteps', {
@@ -431,9 +464,11 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
   Future<void> _applyNativeSnapshot(dynamic event) async {
     if (event is! Map) return;
     final snapshot = Map<String, dynamic>.from(event);
-    final steps = (snapshot['todaySteps'] as num?)?.toInt() ?? state.todaySteps;
+    final todayStr = _getTodayDateString();
+    final snapshotDate = snapshot['date']?.toString() ?? todayStr;
+    final rawSnapshotSteps = (snapshot['todaySteps'] as num?)?.toInt() ?? state.todaySteps;
+    final steps = snapshotDate == todayStr ? rawSnapshotSteps : 0;
     final rawSteps = (snapshot['rawSensorSteps'] as num?)?.toInt();
-    final date = snapshot['date']?.toString() ?? _getTodayDateString();
     final goal = (snapshot['stepGoal'] as num?)?.toInt() ?? state.stepGoal;
     final sensorReady = snapshot['sensorReady'] == true;
     final sensorAvailable = snapshot['sensorAvailable'] == true;
@@ -441,11 +476,14 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     final prefs = await SharedPreferences.getInstance();
     final previousDate = prefs.getString(_kLastDayKey);
     final previousSteps = prefs.getInt(_kSavedTodaySteps) ?? 0;
-    if (previousDate != null && previousDate != date && previousSteps > 0) {
+    if (previousDate != null && previousDate != todayStr && previousSteps > 0) {
       await _archiveDay(previousDate, previousSteps);
     }
+    if (snapshotDate != todayStr && rawSnapshotSteps > 0) {
+      await _archiveDay(snapshotDate, rawSnapshotSteps);
+    }
 
-    await prefs.setString(_kLastDayKey, date);
+    await prefs.setString(_kLastDayKey, todayStr);
     await prefs.setInt(_kSavedTodaySteps, steps);
     if (rawSteps != null && rawSteps >= 0) {
       await prefs.setInt(_kLastRawSensorSteps, rawSteps);
@@ -710,6 +748,7 @@ class StepTrackerNotifier extends StateNotifier<StepTrackingState>
     _stepCountSubscription?.cancel();
     _nativeStepSubscription?.cancel();
     _midnightCheckTimer?.cancel();
+    _exactMidnightTimer?.cancel();
     super.dispose();
   }
 }

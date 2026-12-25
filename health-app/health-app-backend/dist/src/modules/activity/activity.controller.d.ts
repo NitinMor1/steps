@@ -4,7 +4,7 @@ export declare class ActivityController {
     constructor(activityService: ActivityService);
     getToday(user: {
         id: string;
-    }): Promise<{
+    }, date?: string): Promise<{
         id: string;
         updatedAt: Date;
         userId: string;

@@ -13,8 +13,8 @@ export class ActivityController {
 
   @Get('today')
   @ApiOperation({ summary: 'Get today activity details' })
-  getToday(@CurrentUser() user: { id: string }) {
-    return this.activityService.getToday(user.id);
+  getToday(@CurrentUser() user: { id: string }, @Query('date') date?: string) {
+    return this.activityService.getToday(user.id, date);
   }
 
   @Get('history')

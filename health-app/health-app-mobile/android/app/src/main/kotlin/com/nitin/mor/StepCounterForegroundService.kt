@@ -387,8 +387,9 @@ class StepCounterForegroundService : Service(), SensorEventListener2 {
                             .putInt("step_goal", incomingGoal)
                             .putBoolean("initialized", true)
                     } else {
+                        val incomingDay = intent.getStringExtra("lastDay").takeUnless { it.isNullOrBlank() } ?: today
                         val currentTodaySteps = prefs.getInt("today_steps", 0).coerceAtLeast(0)
-                        if (incomingTodaySteps > currentTodaySteps) {
+                        if (incomingDay == today && incomingTodaySteps > currentTodaySteps) {
                             editor.putInt("today_steps", incomingTodaySteps)
                         }
                         if (intent.hasExtra("stepGoal")) {

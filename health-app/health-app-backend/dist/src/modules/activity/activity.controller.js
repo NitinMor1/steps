@@ -22,8 +22,8 @@ let ActivityController = class ActivityController {
     constructor(activityService) {
         this.activityService = activityService;
     }
-    getToday(user) {
-        return this.activityService.getToday(user.id);
+    getToday(user, date) {
+        return this.activityService.getToday(user.id, date);
     }
     getHistory(user, from, to) {
         return this.activityService.getHistory(user.id, from, to);
@@ -43,8 +43,9 @@ __decorate([
     (0, common_1.Get)('today'),
     (0, swagger_1.ApiOperation)({ summary: 'Get today activity details' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('date')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], ActivityController.prototype, "getToday", null);
 __decorate([

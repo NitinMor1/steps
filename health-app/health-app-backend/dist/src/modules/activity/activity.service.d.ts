@@ -3,7 +3,7 @@ export declare class ActivityService {
     private prisma;
     constructor(prisma: PrismaService);
     private toDateOnly;
-    getToday(userId: string): Promise<{
+    getToday(userId: string, date?: string): Promise<{
         id: string;
         updatedAt: Date;
         userId: string;

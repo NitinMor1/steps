@@ -35,8 +35,8 @@ let ActivityService = class ActivityService {
         }
         return this.toDateOnly(new Date());
     }
-    async getToday(userId) {
-        const today = this.toDateOnly();
+    async getToday(userId, date) {
+        const today = this.toDateOnly(date);
         const existing = await this.prisma.activitySummary.findUnique({
             where: { userId_date: { userId, date: today } },
         });
