@@ -50,7 +50,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (!_agreeTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please accept the TrackFit Terms & Conditions'),
+          content: Text('Please accept the WalkIndia Terms & Conditions'),
           backgroundColor: HomeUi.coralAccent,
         ),
       );
@@ -190,7 +190,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const Row(
                     children: [
                       Text(
-                        'Join TrackFit Today',
+                        'Join WalkIndia Today',
                         style: TextStyle(
                           color: HomeUi.textPrimary,
                           fontSize: 28,
@@ -311,7 +311,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             const SizedBox(width: 10),
                             const Expanded(
                               child: Text(
-                                'I agree to TrackFit Terms & Conditions.',
+                                'I agree to WalkIndia Terms & Conditions.',
                                 style: TextStyle(color: HomeUi.textSecondary, fontSize: 13),
                               ),
                             ),

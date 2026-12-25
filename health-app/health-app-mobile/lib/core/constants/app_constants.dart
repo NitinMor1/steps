@@ -10,7 +10,7 @@ class AppConstants {
     defaultValue: 'https://steps-g6p3.onrender.com/api/v1',
   );
 
-  static const String appName = 'HealthApp';
+  static const String appName = 'WalkIndia';
 
   // OAuth 2.0 Web Client ID from Google Cloud Console / Firebase Console
   // Required so that google_sign_in returns an idToken for backend verification.

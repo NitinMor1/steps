@@ -50,98 +50,160 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     return Scaffold(
-      backgroundColor: HomeUi.bgCanvas,
-      body: HomeBackdrop(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Footprints Emerald-Teal Icon
-              SizedBox(
-                width: 90,
-                height: 90,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: 18,
-                      top: 14,
-                      child: Transform.rotate(
-                        angle: -0.15,
-                        child: Container(
-                          width: 26,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: HomeUi.emeraldDark,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: HomeUi.emeraldDark.withOpacity(0.28),
-                                blurRadius: 20,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 18,
-                      top: 4,
-                      child: Transform.rotate(
-                        angle: 0.15,
-                        child: Container(
-                          width: 26,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: HomeUi.tealAccent,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: HomeUi.tealAccent.withOpacity(0.28),
-                                blurRadius: 20,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // Top soft sunrise & emerald-teal gradient (pure theme, no image)
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFE6F7EE), // HomeUi.mintBg
+                    Color(0xFFEDF2F7), // HomeUi.bgCanvas
+                    Color(0xFFFFF4E6), // subtle warm sunrise tint
+                  ],
+                  stops: [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
+          ),
+
+          // Soft decorative emerald glow (top-right)
+          Positioned(
+            top: -size.width * 0.18,
+            right: -size.width * 0.12,
+            child: Container(
+              width: size.width * 0.65,
+              height: size.width * 0.65,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    HomeUi.tealAccent.withOpacity(0.16),
+                    HomeUi.tealAccent.withOpacity(0.0),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              const Text(
-                'TrackFit',
-                style: TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                  color: HomeUi.textPrimary,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Smart Step & Health Tracker',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: HomeUi.textSecondary,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              const SizedBox(height: 48),
-              const SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(
-                  color: HomeUi.emeraldDark,
-                  strokeWidth: 2.8,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+
+          // Soft decorative warm sunrise glow (top-left)
+          Positioned(
+            top: size.height * 0.08,
+            left: -size.width * 0.2,
+            child: Container(
+              width: size.width * 0.7,
+              height: size.width * 0.7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    HomeUi.amberAccent.withOpacity(0.12),
+                    HomeUi.amberAccent.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Curved white wave sheet matching the login page
+          Positioned(
+            top: size.height * 0.48,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ClipPath(
+              clipper: _SplashWaveClipper(),
+              child: Container(
+                color: Colors.white,
+              ),
+            ),
+          ),
+
+          // Centered WalkIndia branding
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // WalkIndia App Logo
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: HomeUi.emeraldDark.withOpacity(0.24),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Image.asset(
+                      'assets/icons/walkindia_logo.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'WalkIndia',
+                  style: TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    color: HomeUi.textPrimary,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Smart Step & Health Tracker',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: HomeUi.textSecondary,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(height: 48),
+                const SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(
+                    color: HomeUi.emeraldDark,
+                    strokeWidth: 2.8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _SplashWaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..moveTo(0, 26)
+      ..quadraticBezierTo(w * 0.25, -4, w * 0.58, 12)
+      ..quadraticBezierTo(w * 0.84, 24, w, 46)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

@@ -1,6 +1,6 @@
 {
-    "name": "health_app",
-    "short_name": "health_app",
+    "name": "WalkIndia",
+    "short_name": "WalkIndia",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#161719",

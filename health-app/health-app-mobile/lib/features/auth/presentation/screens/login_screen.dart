@@ -162,7 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _registerWithEmail() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_agreeTerms) {
-      _showError('Please agree to TrackFit Terms & Conditions');
+      _showError('Please agree to WalkIndia Terms & Conditions');
       return;
     }
     setState(() => _loading = true);
@@ -579,7 +579,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   // ===========================================================================
-  // SCREEN 2 & 3: "Join TrackFit Today 👤" (Sign In & Sign Up Form)
+  // SCREEN 2 & 3: "Join WalkIndia Today 👤" (Sign In & Sign Up Form)
   // ===========================================================================
   Widget _buildEmailFormScreen() {
     final isSignUp = _currentView == _AuthView.signUp;
@@ -612,7 +612,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Row(
               children: [
                 Text(
-                  isSignUp ? 'Join TrackFit Today' : 'Welcome Back',
+                  isSignUp ? 'Join WalkIndia Today' : 'Welcome Back',
                   style: const TextStyle(
                     color: HomeUi.textPrimary,
                     fontSize: 28,
@@ -737,7 +737,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             text: const TextSpan(
                               style: TextStyle(color: HomeUi.textSecondary, fontSize: 13),
                               children: [
-                                TextSpan(text: 'I agree to TrackFit '),
+                                TextSpan(text: 'I agree to WalkIndia '),
                                 TextSpan(
                                   text: 'Terms & Conditions.',
                                   style: TextStyle(
