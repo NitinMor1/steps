@@ -11,6 +11,7 @@ import '../../../../core/providers/activity_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
 import '../../../../core/providers/meal_checkin_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 
 class ActivityScreen extends ConsumerStatefulWidget {
@@ -87,7 +88,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   const SizedBox(height: 16),
 
                   // Major Stats Summary Strip
-                  _buildMajorStatsGrid(history),
+                  if (historyAsync.isLoading && history.isEmpty)
+                    const ActivityStatsGridShimmer()
+                  else
+                    _buildMajorStatsGrid(history),
                   const SizedBox(height: 16),
 
                   // Bar Chart Card
@@ -190,9 +194,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             height: 165,
             width: double.infinity,
             child: history.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(color: HomeUi.emeraldDark),
-                  )
+                ? const ActivityChartShimmer()
                 : BarChart(
                     BarChartData(
                       alignment: BarChartAlignment.spaceAround,
@@ -334,11 +336,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
             const Spacer(),
             if (isLoading)
-              const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: HomeUi.emeraldDark),
+              const AppShimmer(
+                child: ShimmerBox(width: 44, height: 12, radius: 6),
               ),
           ],
         ),
@@ -346,15 +345,17 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         Container(
           decoration: HomeUi.cardDecoration(radius: 20),
           child: reversed.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Center(
-                    child: Text(
-                      'Start walking or log a meal to build your daily history',
-                      style: TextStyle(color: HomeUi.mutedText, fontSize: 13),
-                    ),
-                  ),
-                )
+              ? (isLoading
+                  ? const ActivityDailyLogShimmer()
+                  : const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(
+                        child: Text(
+                          'Start walking or log a meal to build your daily history',
+                          style: TextStyle(color: HomeUi.mutedText, fontSize: 13),
+                        ),
+                      ),
+                    ))
               : ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),

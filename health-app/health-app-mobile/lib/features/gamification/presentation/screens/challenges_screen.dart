@@ -4,6 +4,7 @@ import '../../../../app/home_ui.dart';
 import '../../../../core/models/challenge_models.dart';
 import '../../../../core/providers/challenges_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 String _fmtNum(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -224,13 +225,7 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                 const SizedBox(height: 18),
 
                 if (challengesAsync.isLoading && allChallenges.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 48),
-                    child: Center(
-                      child:
-                          CircularProgressIndicator(color: HomeUi.emeraldDark),
-                    ),
-                  )
+                  const ChallengesListShimmer()
                 else if (filtered.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(24),

@@ -5,6 +5,7 @@ import '../../../../app/home_ui.dart';
 import '../../../../core/models/health_profile.dart';
 import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/health_calculator.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
@@ -28,9 +29,7 @@ class EditProfileScreen extends ConsumerWidget {
       body: HomeBackdrop(
         child: SafeArea(
           child: profile.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: HomeUi.emeraldDark),
-            ),
+            loading: () => const EditProfileShimmer(),
             error: (error, _) => Center(
               child: Text(
                 'Could not load profile: $error',

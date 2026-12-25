@@ -19,6 +19,7 @@ import '../../../../core/services/health_calculator.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/profile_health_insights.dart';
 import '../../../../core/services/step_tracker_service.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 import '../widgets/meal_balance_section.dart';
 
 // ── Design Tokens (Light Frosted Airy & Emerald-Teal) ──────────────────────
@@ -667,6 +668,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     int goal,
   ) {
     final entries = weeklyAsync.valueOrNull ?? const <DailyActivityEntry>[];
+    if (weeklyAsync.isLoading && entries.isEmpty) {
+      return const WeeklyChartShimmer();
+    }
     final days = entries.length == 7
         ? entries
         : List.generate(7, (i) {

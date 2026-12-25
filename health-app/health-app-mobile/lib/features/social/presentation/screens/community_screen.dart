@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/home_ui.dart';
 import '../../../../core/models/social_models.dart';
 import '../../../../core/providers/social_provider.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 String _fmtNum(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -223,8 +224,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
       color: HomeUi.emeraldDark,
       onRefresh: () async => ref.read(socialActionsProvider).refreshAll(),
       child: battleAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: HomeUi.emeraldDark)),
+        loading: () => const BattlesTabShimmer(),
         error: (err, _) => _ErrorCard(
           message: 'Could not load step games: $err',
           onRetry: () => ref.invalidate(activeBattlesProvider(_battleGroupId)),
@@ -689,11 +689,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
           const SizedBox(height: 14),
 
           leaderboardAsync.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: Center(
-                  child: CircularProgressIndicator(color: HomeUi.emeraldDark)),
-            ),
+            loading: () => const LeaderboardShimmer(),
             error: (err, _) => _ErrorCard(
               message: 'Could not load leaderboard: $err',
               onRetry: () => ref.invalidate(leaderboardProvider),
@@ -942,8 +938,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
           const SizedBox(height: 8),
 
           if (groupsAsync.isLoading)
-            const Center(
-                child: CircularProgressIndicator(color: HomeUi.emeraldDark))
+            const GroupsListShimmer()
           else if (groups.isEmpty)
             _EmptyInlineHint(
               text:
@@ -995,8 +990,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen>
           const SizedBox(height: 8),
 
           if (friendsAsync.isLoading)
-            const Center(
-                child: CircularProgressIndicator(color: HomeUi.emeraldDark))
+            const FriendsListShimmer()
           else if (friends.isEmpty)
             _EmptyInlineHint(
               text:
@@ -2075,9 +2069,9 @@ class _FindFriendsSheetState extends ConsumerState<_FindFriendsSheet> {
             const SizedBox(height: 14),
             Expanded(
               child: resultsAsync.when(
-                loading: () => const Center(
-                    child:
-                        CircularProgressIndicator(color: HomeUi.emeraldDark)),
+                loading: () => const SingleChildScrollView(
+                  child: UserRowsShimmer(itemCount: 5),
+                ),
                 error: (e, _) => Center(
                     child: Text('Search failed: $e',
                         style: const TextStyle(color: HomeUi.mutedText))),
@@ -2191,9 +2185,9 @@ class _GroupMembersSheet extends ConsumerWidget {
             const SizedBox(height: 12),
             Expanded(
               child: membersAsync.when(
-                loading: () => const Center(
-                    child:
-                        CircularProgressIndicator(color: HomeUi.emeraldDark)),
+                loading: () => const SingleChildScrollView(
+                  child: UserRowsShimmer(itemCount: 5),
+                ),
                 error: (e, _) => Center(
                     child: Text('Could not load members: $e',
                         style: const TextStyle(color: HomeUi.mutedText))),

@@ -9,6 +9,7 @@ import '../../../../core/models/health_profile.dart';
 import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/health_calculator.dart';
 import '../../../../core/services/profile_health_insights.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 String _formatSteps(int value) => value.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -61,8 +62,7 @@ class _BmiDetailsScreenState extends ConsumerState<BmiDetailsScreen> {
       body: HomeBackdrop(
         child: SafeArea(
           child: profileAsync.when(
-            loading: () => const Center(
-                child: CircularProgressIndicator(color: HomeUi.emeraldDark)),
+            loading: () => const BmiDetailsShimmer(),
             error: (error, _) => const Center(
                 child: Text('Could not load your health profile.',
                     style: TextStyle(color: HomeUi.textSecondary))),
@@ -1015,10 +1015,7 @@ class _ProgressChartCard extends StatelessWidget {
                 .toList()),
         const SizedBox(height: 15),
         if (loading)
-          const SizedBox(
-              height: 190,
-              child: Center(
-                  child: CircularProgressIndicator(color: HomeUi.emeraldDark)))
+          const BmiChartShimmer()
         else if (data.length < 2 || data.every((point) => point.y == 0))
           const SizedBox(height: 190, child: _NoChartData())
         else

@@ -8,6 +8,7 @@ import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/providers/gamification_provider.dart';
 import '../../../../core/providers/health_profile_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -50,8 +51,7 @@ class ProfileScreen extends ConsumerWidget {
       body: HomeBackdrop(
         child: SafeArea(
           child: profileAsync.when(
-            loading: () => const Center(
-                child: CircularProgressIndicator(color: HomeUi.emeraldDark)),
+            loading: () => const ProfileScreenShimmer(),
             error: (error, _) => _ErrorState(
                 message: 'Could not load profile: $error',
                 onRetry: () => ref.invalidate(healthProfileProvider)),
@@ -430,11 +430,9 @@ class _ProfileMetric extends StatelessWidget {
                   ]),
                   const SizedBox(height: 6),
                   if (loading)
-                    const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: HomeUi.emeraldDark))
+                    const AppShimmer(
+                      child: ShimmerBox(width: 68, height: 24, radius: 7),
+                    )
                   else
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -741,11 +739,7 @@ class _AchievementSection extends StatelessWidget {
                       const AlwaysStoppedAnimation(HomeUi.emeraldDark))),
           const SizedBox(height: 18),
           badgesAsync.when(
-            loading: () => const Center(
-                child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: CircularProgressIndicator(
-                        color: HomeUi.emeraldDark))),
+            loading: () => const BadgesGridShimmer(),
             error: (error, _) => const _InlineState(
                 message: 'Achievements could not be loaded.',
                 icon: Icons.cloud_off_outlined),

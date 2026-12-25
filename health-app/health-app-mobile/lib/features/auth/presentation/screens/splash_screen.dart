@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/home_ui.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/services/step_tracker_service.dart';
+import '../../../../core/widgets/shimmer_skeleton.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -173,14 +174,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   ),
                 ),
                 const SizedBox(height: 48),
-                const SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator(
-                    color: HomeUi.emeraldDark,
-                    strokeWidth: 2.8,
-                  ),
-                ),
+                const SplashShimmerBar(),
               ],
             ),
           ),
