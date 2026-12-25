@@ -86,7 +86,9 @@ class _AajKaBalanceCard extends StatelessWidget {
       WeightVerdictTier.gain => 0.88,
     };
     final weeklyAvgNet = balance.weeklyAvgNetCalories ?? net;
-    final stepsToBalance = balance.extraStepsNeeded;
+    final remainingBudget = balance.remainingBudgetCalories;
+    final isOverBudget = remainingBudget < 0;
+    final hasLogs = balance.loggedCount > 0;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -476,9 +478,14 @@ class _AajKaBalanceCard extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      CustomPaint(
-                        size: const Size(22, 16),
-                        painter: _MiniSneakerPainter(),
+                      Icon(
+                        isOverBudget
+                            ? Icons.warning_amber_rounded
+                            : Icons.restaurant_menu_rounded,
+                        color: isOverBudget
+                            ? _homeAmberAccent
+                            : _homeTealAccent,
+                        size: 20,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -486,21 +493,33 @@ class _AajKaBalanceCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '+${_formatKcal(stepsToBalance > 0 ? stepsToBalance : 2500)} steps',
+                              !hasLogs
+                                  ? 'Daily Budget'
+                                  : (isOverBudget
+                                      ? 'Over Budget'
+                                      : 'Left to Eat'),
                               style: const TextStyle(
-                                color: _homeTextPrimary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            const Text(
-                              'to balance',
-                              style: TextStyle(
                                 color: _homeTextSecondary,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              !hasLogs
+                                  ? '${_formatKcal(balance.dailyBudgetCalories)} kcal'
+                                  : (isOverBudget
+                                      ? '+${_formatKcal(-remainingBudget)} kcal'
+                                      : '${_formatKcal(remainingBudget)} kcal'),
+                              style: TextStyle(
+                                color: isOverBudget
+                                    ? _homeCoralAccent
+                                    : _homeTextPrimary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
                               ),
                             ),
                           ],
@@ -516,45 +535,6 @@ class _AajKaBalanceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MiniSneakerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final shoePath = Path()
-      ..moveTo(w * 0.10, h * 0.74)
-      ..lineTo(w * 0.14, h * 0.34)
-      ..quadraticBezierTo(w * 0.28, h * 0.42, w * 0.42, h * 0.20)
-      ..lineTo(w * 0.56, h * 0.38)
-      ..quadraticBezierTo(w * 0.78, h * 0.45, w * 0.92, h * 0.60)
-      ..quadraticBezierTo(w * 0.96, h * 0.74, w * 0.88, h * 0.80)
-      ..lineTo(w * 0.12, h * 0.80)
-      ..close();
-
-    final paint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF0D9488), Color(0xFF10B981)],
-      ).createShader(Rect.fromLTWH(0, 0, w, h))
-      ..style = PaintingStyle.fill;
-
-    canvas.drawPath(shoePath, paint);
-    canvas.drawLine(
-      Offset(w * 0.10, h * 0.90),
-      Offset(w * 0.90, h * 0.90),
-      Paint()
-        ..color = _homeTealAccent.withOpacity(0.85)
-        ..strokeWidth = 1.8
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class MealCheckinCard extends ConsumerWidget {
